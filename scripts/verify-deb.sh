@@ -15,9 +15,9 @@ for tool in dpkg-deb file desktop-file-validate gzip md5sum; do
 done
 extract="$(mktemp -d)"
 trap 'rm -rf "$extract"' EXIT
-for name in probe probe-desktop; do
+for name in restazy-cli restazy-desktop; do
   asset="$name"
-  [[ "$name" != probe ]] || asset=probe-cli
+  [[ "$name" != restazy-cli ]] || asset=restazy-cli
   package="$output_dir/$asset-$version-linux-x64.deb"
   [[ -f "$package" ]] || die "missing DEB $package"
   [[ "$(dpkg-deb --field "$package" Package)" == "$name" ]] || die "incorrect package name: $package"
@@ -25,9 +25,11 @@ for name in probe probe-desktop; do
   [[ "$(dpkg-deb --field "$package" Architecture)" == amd64 ]] || die "incorrect architecture: $package"
   dpkg-deb --info "$package" >/dev/null
   root="$extract/$name"
+  install_name="$name"
+  [[ "$name" != restazy-desktop ]] || install_name=restazy
   dpkg-deb --extract "$package" "$root"
-  [[ -x "$root/usr/bin/$name" ]] || die "missing executable: $name"
-  description="$(file -b "$root/usr/bin/$name")"
+  [[ -x "$root/usr/bin/$install_name" ]] || die "missing executable: $install_name"
+  description="$(file -b "$root/usr/bin/$install_name")"
   [[ "$description" == *"ELF 64-bit"*"executable"*x86-64* ]] || die "not an x86_64 ELF executable: $name"
   cmp -s "$root/usr/share/doc/$name/copyright" "$repo_root/packaging/deb/copyright" || die "incorrect license: $name"
   cmp -s "$root/usr/share/doc/$name/README.md" "$repo_root/README.md" || die "incorrect README: $name"
@@ -35,16 +37,16 @@ for name in probe probe-desktop; do
   [[ -s "$root/DEBIAN/md5sums" ]] || die "missing md5sums: $name"
   (cd "$root" && md5sum --check --quiet DEBIAN/md5sums) || die "invalid payload checksums: $name"
   changelog="$(gzip -cd "$root/usr/share/doc/$name/changelog.Debian.gz")"
-  [[ "$changelog" == "probe ($deb_version) unstable; urgency=medium"* ]] || die "incorrect changelog: $name"
-  if [[ "$name" == probe ]]; then
-    version_output="$("$root/usr/bin/probe" --version)"
-    [[ "$version_output" == "probe $version" ]] || die "packaged CLI version is '$version_output', expected 'probe $version'"
+  [[ "$changelog" == "$name ($deb_version) unstable; urgency=medium"* ]] || die "incorrect changelog: $name"
+  if [[ "$name" == restazy-cli ]]; then
+    version_output="$("$root/usr/bin/$install_name" --version)"
+    [[ "$version_output" == "restazy-cli $version" ]] || die "packaged CLI version is '$version_output', expected 'restazy-cli $version'"
   else
     depends="$(dpkg-deb --field "$package" Depends)"
     [[ ", $depends," == *", hicolor-icon-theme,"* ]] || die 'missing hicolor-icon-theme dependency'
     [[ ", $depends," == *", libvulkan1,"* ]] || die 'missing Vulkan loader dependency'
     recommends="$(dpkg-deb --field "$package" Recommends)"
-    [[ ", $recommends," == *", probe (= $deb_version),"* ]] || die 'incorrect CLI recommendation'
+    [[ ", $recommends," == *", restazy-cli (= $deb_version),"* ]] || die 'incorrect CLI recommendation'
     for library in libwayland-client0 libwayland-egl1 libegl1; do
       [[ ", $recommends," == *", $library,"* ]] || die "missing $library recommendation"
     done
@@ -57,4 +59,4 @@ for name in probe probe-desktop; do
     done
   fi
 done
-echo "Verified Probe $version CLI and desktop DEBs in $output_dir"
+echo "Verified restazy $version CLI and desktop DEBs in $output_dir"

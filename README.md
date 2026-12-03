@@ -103,7 +103,7 @@ Download the Linux `.deb`, `.rpm`, or `.tar.gz` assets from the release.
 On Debian and Ubuntu, install either or both x86_64 DEB packages with APT:
 
 ```bash
-sudo apt install ./probe-cli-*-linux-x64.deb ./probe-desktop-*-linux-x64.deb
+sudo apt install ./restazy-cli-*-linux-x64.deb ./restazy-desktop-*-linux-x64.deb
 ```
 
 The RPM assets are upstream x86_64 packages for current Fedora, RHEL 10 and
@@ -111,69 +111,69 @@ newer, and current openSUSE Tumbleweed and Leap 15.6 or newer. Install either
 or both:
 
 ```bash
-sudo dnf install ./probe-cli-*-linux-x64.rpm ./probe-desktop-*-linux-x64.rpm
+sudo dnf install ./restazy-cli-*-linux-x64.rpm ./restazy-desktop-*-linux-x64.rpm
 ```
 
 On openSUSE, install the same files with `zypper`:
 
 ```bash
-sudo zypper install ./probe-cli-*-linux-x64.rpm ./probe-desktop-*-linux-x64.rpm
+sudo zypper install ./restazy-cli-*-linux-x64.rpm ./restazy-desktop-*-linux-x64.rpm
 ```
 
 These packages are unsigned upstream builds, so the package manager may ask for
-confirmation. After installation, `probe` and `probe-desktop` are on `PATH`.
+confirmation. After installation, `restazy-cli` and `restazy` are on `PATH`.
 
 The `.tar.gz` archives remain available. Extract one and run the binary from
 the extracted directory:
 
 ```bash
-tar -xzf probe-*.tar.gz
+tar -xzf restazy-*.tar.gz
 ```
 
 If necessary, make the executable runnable:
 
 ```bash
-chmod +x probe
+chmod +x restazy
 ```
 
 Then launch restazy:
 
 ```bash
-./probe
+./restazy
 ```
 
 You can optionally move the executable somewhere on your `PATH`, for example:
 
 ```bash
-sudo mv probe /usr/local/bin/
+sudo mv restazy /usr/local/bin/
 ```
 
 After that, restazy can be launched from anywhere:
 
 ```bash
-probe
+restazy
 ```
 
 ### CLI
 
 restazy also includes a command-line interface.
 
-After downloading the CLI release for your platform, place the `probe` executable somewhere on your `PATH`.
+After downloading the CLI release for your platform, place the `restazy-cli` executable somewhere on your `PATH`.
 
 On macOS and Linux, for example:
 
 ```bash
-chmod +x probe
-sudo mv probe /usr/local/bin/
+chmod +x restazy-cli
+sudo mv restazy-cli /usr/local/bin/
 ```
 
 Then verify the installation:
 
 ```bash
-probe --version
+restazy-cli --version
 ```
 
-On Windows, place `probe.exe` in a directory included in your `PATH`, or add its directory to `PATH`.
+On Windows, place `restazy-cli.exe` in a directory included in your `PATH`, or add its directory to `PATH`.
 
 ## Getting started
 
@@ -206,16 +206,16 @@ shell automation, CI, testing, debugging, and headless environments. It supports
 human-readable output and deterministic, versioned JSON.
 
 ```bash
-probe collection validate ./api
+restazy-cli collection validate ./api
 
-cat collection.yml | probe collection validate - --json
+cat collection.yml | restazy-cli collection validate - --json
 
-probe request list ./api --json
+restazy-cli request list ./api --json
 
-probe request run ./api users/list-users.yml \
+restazy-cli request run ./api users/list-users.yml \
   --environment development --json
 
-probe collection import postman ./postman-collection.json ./imported.yml --json
+restazy-cli collection import postman ./postman-collection.json ./imported.yml --json
 ```
 
 See [docs/CLI.md](docs/CLI.md) for the complete command surface, selectors, JSON

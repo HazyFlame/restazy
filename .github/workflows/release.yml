@@ -89,14 +89,14 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           key: ${{ matrix.platform }}
-      - name: Build probe CLI
-        run: cargo build --release -p probe-cli --bin probe --target ${{ matrix.target }}
+      - name: Build restazy CLI
+        run: cargo build --release -p probe-cli --bin restazy-cli --target ${{ matrix.target }}
       - name: Set package metadata
         id: metadata
         shell: bash
         run: |
           version="${GITHUB_REF_NAME#v}"
-          asset_name="probe-cli-${version}-${{ matrix.platform }}"
+          asset_name="restazy-cli-${version}-${{ matrix.platform }}"
           echo "version=${version}" >> "$GITHUB_OUTPUT"
           echo "asset_name=${asset_name}" >> "$GITHUB_OUTPUT"
       - name: Prepare package directory
@@ -104,11 +104,11 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p dist/package
-          cp "target/${{ matrix.target }}/release/probe${{ matrix.exe }}" dist/package/
+          cp "target/${{ matrix.target }}/release/restazy-cli${{ matrix.exe }}" dist/package/
           cp README.md dist/package/
       - name: Verify CLI starts
         shell: bash
-        run: '"dist/package/probe${{ matrix.exe }}" --help'
+        run: '"dist/package/restazy-cli${{ matrix.exe }}" --help'
       - name: Create tarball
         if: matrix.archive == 'tar.gz'
         shell: bash
@@ -190,7 +190,7 @@ jobs:
         shell: bash
         run: |
           version="${GITHUB_REF_NAME#v}"
-          asset_name="probe-desktop-${version}-${{ matrix.platform }}"
+          asset_name="restazy-desktop-${version}-${{ matrix.platform }}"
           echo "version=${version}" >> "$GITHUB_OUTPUT"
           echo "asset_name=${asset_name}" >> "$GITHUB_OUTPUT"
       - name: Install cargo-bundle
@@ -221,7 +221,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p dist/package
-          cp "target/${{ matrix.target }}/release/probe-desktop${{ matrix.exe }}" dist/package/
+          cp "target/${{ matrix.target }}/release/restazy${{ matrix.exe }}" dist/package/
           cp README.md dist/package/
       - name: Add Linux desktop assets
         if: runner.os == 'Linux'
@@ -282,11 +282,11 @@ jobs:
           set -euo pipefail
           version="${GITHUB_REF_NAME#v}"
           mkdir -p dist/extract/cli dist/extract/desktop
-          tar -xzf "dist/archives/probe-cli-${version}-linux-x64.tar.gz" -C dist/extract/cli
-          tar -xzf "dist/archives/probe-desktop-${version}-linux-x64.tar.gz" -C dist/extract/desktop
+          tar -xzf "dist/archives/restazy-cli-${version}-linux-x64.tar.gz" -C dist/extract/cli
+          tar -xzf "dist/archives/restazy-desktop-${version}-linux-x64.tar.gz" -C dist/extract/desktop
           scripts/build-rpm.sh \
-            --cli dist/extract/cli/probe \
-            --desktop dist/extract/desktop/probe-desktop \
+            --cli dist/extract/cli/restazy-cli \
+            --desktop dist/extract/desktop/restazy \
             --expect-version "$version" \
             --output-dir dist/rpm
       - name: Upload RPM artifacts
@@ -294,8 +294,8 @@ jobs:
         with:
           name: release-rpm-linux-x64
           path: |
-            dist/rpm/probe-cli-*.rpm
-            dist/rpm/probe-desktop-*.rpm
+            dist/rpm/restazy-cli-*.rpm
+            dist/rpm/restazy-desktop-*.rpm
           if-no-files-found: error
 
   package-deb:
@@ -333,12 +333,12 @@ jobs:
           set -euo pipefail
           version="${GITHUB_REF_NAME#v}"
           mkdir -p dist/extract/cli dist/extract/desktop
-          tar -xzf "dist/archives/probe-cli-${version}-linux-x64.tar.gz" -C dist/extract/cli
-          tar -xzf "dist/archives/probe-desktop-${version}-linux-x64.tar.gz" -C dist/extract/desktop
+          tar -xzf "dist/archives/restazy-cli-${version}-linux-x64.tar.gz" -C dist/extract/cli
+          tar -xzf "dist/archives/restazy-desktop-${version}-linux-x64.tar.gz" -C dist/extract/desktop
           export SOURCE_DATE_EPOCH="$(git log -1 --format=%ct)"
           scripts/build-deb.sh \
-            --cli dist/extract/cli/probe \
-            --desktop dist/extract/desktop/probe-desktop \
+            --cli dist/extract/cli/restazy-cli \
+            --desktop dist/extract/desktop/restazy \
             --expect-version "$version" \
             --output-dir dist/deb
       - name: Upload DEB artifacts
@@ -346,8 +346,8 @@ jobs:
         with:
           name: release-deb-linux-x64
           path: |
-            dist/deb/probe-cli-*.deb
-            dist/deb/probe-desktop-*.deb
+            dist/deb/restazy-cli-*.deb
+            dist/deb/restazy-desktop-*.deb
           if-no-files-found: error
 
   publish:

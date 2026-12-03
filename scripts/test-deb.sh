@@ -32,29 +32,29 @@ export SOURCE_DATE_EPOCH=1700000000
 tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
 
-cat >"$tmp/probe.c" <<'EOF'
+cat >"$tmp/restazy-cli.c" <<'EOF'
 #include <stdio.h>
 #include <string.h>
 
 int main(int argc, char **argv) {
     if (argc > 1 && strcmp(argv[1], "--version") == 0) {
-        puts("probe " PROBE_VERSION);
+        puts("restazy-cli " RESTAZY_VERSION);
         return 0;
     }
     if (argc > 1 && strcmp(argv[1], "--help") == 0) {
 #ifdef DESKTOP
-        puts("probe-desktop");
+        puts("restazy");
 #else
-        puts("probe");
+        puts("restazy-cli");
 #endif
         return 0;
     }
     return 0;
 }
 EOF
-gcc "-DPROBE_VERSION=\"$version\"" -o "$tmp/probe" "$tmp/probe.c"
-gcc "-DPROBE_VERSION=\"$version\"" -DDESKTOP -o "$tmp/probe-desktop" "$tmp/probe.c"
-description="$(file -b "$tmp/probe")"
+gcc "-DRESTAZY_VERSION=\"$version\"" -o "$tmp/restazy-cli" "$tmp/restazy-cli.c"
+gcc "-DRESTAZY_VERSION=\"$version\"" -DDESKTOP -o "$tmp/restazy" "$tmp/restazy-cli.c"
+description="$(file -b "$tmp/restazy-cli")"
 case "$description" in
   *x86-64* | *x86_64*) ;;
   *)
@@ -64,20 +64,20 @@ esac
 
 stale="$tmp/stale"
 mkdir -p "$stale"
-printf 'stale-cli\n' >"$stale/probe-cli-${version}-linux-x64.deb"
-printf 'stale-desktop\n' >"$stale/probe-desktop-${version}-linux-x64.deb"
+printf 'stale-cli\n' >"$stale/restazy-cli-${version}-linux-x64.deb"
+printf 'stale-desktop\n' >"$stale/restazy-desktop-${version}-linux-x64.deb"
 set +e
 bash "$repo_root/scripts/build-deb.sh" \
-  --cli "$tmp/probe" \
-  --desktop "$tmp/missing-probe-desktop" \
+  --cli "$tmp/restazy-cli" \
+  --desktop "$tmp/missing-restazy" \
   --output-dir "$stale" \
   >"$tmp/failed.out" 2>"$tmp/failed.err"
 status=$?
 set -e
 [[ "$status" -ne 0 ]] || die "build with a missing desktop binary reported success"
-[[ "$(cat "$stale/probe-cli-${version}-linux-x64.deb")" == "stale-cli" ]] \
+[[ "$(cat "$stale/restazy-cli-${version}-linux-x64.deb")" == "stale-cli" ]] \
   || die "failed build replaced a previous CLI DEB"
-[[ "$(cat "$stale/probe-desktop-${version}-linux-x64.deb")" == "stale-desktop" ]] \
+[[ "$(cat "$stale/restazy-desktop-${version}-linux-x64.deb")" == "stale-desktop" ]] \
   || die "failed build replaced a previous desktop DEB"
 if grep -q 'DEB packages:' "$tmp/failed.out"; then
   die "failed build reported packaged DEBs"
@@ -85,41 +85,41 @@ fi
 
 # A valid ELF with an unavailable runtime library must fail dependency scanning
 # without replacing either previous package.
-printf 'int probe_dependency(void) { return 0; }\n' >"$tmp/dependency.c"
-printf 'extern int probe_dependency(void); int main(void) { return probe_dependency(); }\n' >"$tmp/needs-dependency.c"
-gcc -shared -fPIC -Wl,-soname,libprobe-test-missing.so -o "$tmp/libprobe-test-missing.so" "$tmp/dependency.c"
-gcc -o "$tmp/needs-dependency" "$tmp/needs-dependency.c" -L"$tmp" -l:libprobe-test-missing.so
-rm "$tmp/libprobe-test-missing.so"
-if bash "$repo_root/scripts/build-deb.sh" --cli "$tmp/probe" \
+printf 'int restazy_dependency(void) { return 0; }\n' >"$tmp/dependency.c"
+printf 'extern int restazy_dependency(void); int main(void) { return restazy_dependency(); }\n' >"$tmp/needs-dependency.c"
+gcc -shared -fPIC -Wl,-soname,librestazy-test-missing.so -o "$tmp/librestazy-test-missing.so" "$tmp/dependency.c"
+gcc -o "$tmp/needs-dependency" "$tmp/needs-dependency.c" -L"$tmp" -l:librestazy-test-missing.so
+rm "$tmp/librestazy-test-missing.so"
+if bash "$repo_root/scripts/build-deb.sh" --cli "$tmp/restazy-cli" \
   --desktop "$tmp/needs-dependency" --output-dir "$stale" >"$tmp/dependency.out" 2>&1; then
   die 'build accepted an ELF with a missing runtime dependency'
 fi
 grep -q 'could not determine runtime dependencies' "$tmp/dependency.out" || die 'dependency scanning did not fail as expected'
-[[ "$(cat "$stale/probe-cli-${version}-linux-x64.deb")" == stale-cli ]] || die 'dependency failure replaced CLI output'
-[[ "$(cat "$stale/probe-desktop-${version}-linux-x64.deb")" == stale-desktop ]] || die 'dependency failure replaced desktop output'
+[[ "$(cat "$stale/restazy-cli-${version}-linux-x64.deb")" == stale-cli ]] || die 'dependency failure replaced CLI output'
+[[ "$(cat "$stale/restazy-desktop-${version}-linux-x64.deb")" == stale-desktop ]] || die 'dependency failure replaced desktop output'
 
 output="$tmp/out"
 mkdir -p "$output"
 printf 'unrelated\n' >"$output/other-tool-1.2.3-1.x86_64.deb"
 printf 'keep\n' >"$output/notes.txt"
-printf 'replace-me\n' >"$tmp/stale-probe-deb"
-cp "$tmp/stale-probe-deb" "$output/probe-cli-${version}-linux-x64.deb"
+printf 'replace-me\n' >"$tmp/stale-restazy-cli-deb"
+cp "$tmp/stale-restazy-cli-deb" "$output/restazy-cli-${version}-linux-x64.deb"
 bash "$repo_root/scripts/build-deb.sh" \
-  --cli "$tmp/probe" \
-  --desktop "$tmp/probe-desktop" \
+  --cli "$tmp/restazy-cli" \
+  --desktop "$tmp/restazy" \
   --expect-version "$version" \
   --output-dir "$output"
 [[ "$(cat "$output/other-tool-1.2.3-1.x86_64.deb")" == "unrelated" ]] \
   || die "successful build removed an unrelated DEB"
 [[ "$(cat "$output/notes.txt")" == "keep" ]] \
   || die "successful build removed an unrelated file"
-if cmp -s "$output/probe-cli-${version}-linux-x64.deb" "$tmp/stale-probe-deb"; then
+if cmp -s "$output/restazy-cli-${version}-linux-x64.deb" "$tmp/stale-restazy-cli-deb"; then
   die "successful build kept a stale restazy CLI DEB"
 fi
 
-script_bin="$tmp/not-elf-probe"
+script_bin="$tmp/not-elf-restazy-cli"
 script_desktop="$tmp/not-elf-desktop"
-printf '#!/bin/sh\nprintf "probe\\n"\n' >"$script_bin"
+printf '#!/bin/sh\nprintf "restazy-cli\\n"\n' >"$script_bin"
 cp "$script_bin" "$script_desktop"
 chmod +x "$script_bin" "$script_desktop"
 set +e
@@ -161,12 +161,12 @@ spaced="$tmp/checkout with spaces"
 spaced_bins="$tmp/bin dir"
 stage_tree "$spaced" "$version"
 mkdir -p "$spaced_bins"
-cp "$tmp/probe" "$spaced_bins/probe"
-cp "$tmp/probe-desktop" "$spaced_bins/probe-desktop"
-chmod +x "$spaced_bins/probe" "$spaced_bins/probe-desktop"
+cp "$tmp/restazy-cli" "$spaced_bins/restazy-cli"
+cp "$tmp/restazy" "$spaced_bins/restazy"
+chmod +x "$spaced_bins/restazy-cli" "$spaced_bins/restazy"
 bash "$spaced/scripts/build-deb.sh" \
-  --cli "$spaced_bins/probe" \
-  --desktop "$spaced_bins/probe-desktop" \
+  --cli "$spaced_bins/restazy-cli" \
+  --desktop "$spaced_bins/restazy" \
   --output-dir "$tmp/output with spaces"
 
 prerelease="0.11.0-beta.1+build.7"
@@ -174,8 +174,8 @@ deb_prerelease="0.11.0~beta.1-1"
 stage_tree "$tmp/prerelease" "$prerelease"
 set +e
 bash "$tmp/prerelease/scripts/build-deb.sh" \
-  --cli "$tmp/probe" \
-  --desktop "$tmp/probe-desktop" \
+  --cli "$tmp/restazy-cli" \
+  --desktop "$tmp/restazy" \
   --expect-version "$deb_prerelease" \
   --output-dir "$tmp/prerelease-out" \
   >"$tmp/prerelease-expect.out" 2>"$tmp/prerelease-expect.err"
@@ -185,53 +185,53 @@ set -e
   || die "--expect-version accepted the converted DEB version"
 grep -q 'does not match expected version' "$tmp/prerelease-expect.err" \
   || die "--expect-version did not reject the converted DEB version"
-if bash "$tmp/prerelease/scripts/build-deb.sh" --cli "$tmp/probe" \
-  --desktop "$tmp/probe-desktop" --output-dir "$tmp/wrong-version" >"$tmp/version.out" 2>&1; then
+if bash "$tmp/prerelease/scripts/build-deb.sh" --cli "$tmp/restazy-cli" \
+  --desktop "$tmp/restazy" --output-dir "$tmp/wrong-version" >"$tmp/version.out" 2>&1; then
   die 'packaging accepted a CLI binary with the wrong --version'
 fi
 grep -q 'packaged CLI version' "$tmp/version.out" || die 'version verification did not fail'
-gcc "-DPROBE_VERSION=\"$prerelease\"" -o "$tmp/prerelease-probe" "$tmp/probe.c"
+gcc "-DRESTAZY_VERSION=\"$prerelease\"" -o "$tmp/prerelease-restazy-cli" "$tmp/restazy-cli.c"
 bash "$tmp/prerelease/scripts/build-deb.sh" \
-  --cli "$tmp/prerelease-probe" \
-  --desktop "$tmp/probe-desktop" \
+  --cli "$tmp/prerelease-restazy-cli" \
+  --desktop "$tmp/restazy" \
   --expect-version "$prerelease" \
   --output-dir "$tmp/prerelease-out"
 packaged_deb_version="$(
   dpkg-deb --field \
-    "$tmp/prerelease-out/probe-cli-${prerelease}-linux-x64.deb" Version
+    "$tmp/prerelease-out/restazy-cli-${prerelease}-linux-x64.deb" Version
 )"
 [[ "$packaged_deb_version" == "$deb_prerelease" ]] \
   || die "prerelease DEB version is ${packaged_deb_version}, expected ${deb_prerelease}"
-[[ -f "$tmp/prerelease-out/probe-desktop-${prerelease}-linux-x64.deb" ]] \
+[[ -f "$tmp/prerelease-out/restazy-desktop-${prerelease}-linux-x64.deb" ]] \
   || die "prerelease desktop asset did not keep the SemVer filename"
 
 # Packaging the same bytes at different input mtimes must be reproducible.
-touch -d '@1800000000' "$tmp/probe" "$tmp/probe-desktop"
-bash "$repo_root/scripts/build-deb.sh" --cli "$tmp/probe" --desktop "$tmp/probe-desktop" \
+touch -d '@1800000000' "$tmp/restazy-cli" "$tmp/restazy"
+bash "$repo_root/scripts/build-deb.sh" --cli "$tmp/restazy-cli" --desktop "$tmp/restazy" \
   --output-dir "$tmp/reproduced"
-for asset in probe-cli probe-desktop; do
+for asset in restazy-cli restazy-desktop; do
   cmp "$output/$asset-$version-linux-x64.deb" "$tmp/reproduced/$asset-$version-linux-x64.deb" \
     || die "non-reproducible $asset package"
 done
 
 # Inspect dependency metadata derived from real dynamically linked stand-ins.
-for asset in probe-cli probe-desktop; do
+for asset in restazy-cli restazy-desktop; do
   dependencies="$(dpkg-deb --field "$output/$asset-$version-linux-x64.deb" Depends)"
   [[ "$dependencies" == *"libc6 (>= "* ]] || die 'missing detected libc dependency'
   [[ "$dependencies" != *'-dev'* ]] || die 'build dependency leaked into runtime metadata'
 done
 mkdir -p "$tmp/extracted-cli" "$tmp/extracted-desktop"
-dpkg-deb --extract "$output/probe-cli-$version-linux-x64.deb" "$tmp/extracted-cli"
-dpkg-deb --extract "$output/probe-desktop-$version-linux-x64.deb" "$tmp/extracted-desktop"
-cmp "$tmp/probe" "$tmp/extracted-cli/usr/bin/probe"
-cmp "$tmp/probe-desktop" "$tmp/extracted-desktop/usr/bin/probe-desktop"
+dpkg-deb --extract "$output/restazy-cli-$version-linux-x64.deb" "$tmp/extracted-cli"
+dpkg-deb --extract "$output/restazy-desktop-$version-linux-x64.deb" "$tmp/extracted-desktop"
+cmp "$tmp/restazy-cli" "$tmp/extracted-cli/usr/bin/restazy-cli"
+cmp "$tmp/restazy" "$tmp/extracted-desktop/usr/bin/restazy"
 # Verifier rejects a package whose control metadata no longer matches its name.
 mkdir -p "$tmp/tampered"
-cp "$output/probe-desktop-$version-linux-x64.deb" "$tmp/tampered/"
-dpkg-deb --control "$output/probe-cli-$version-linux-x64.deb" "$tmp/extracted-cli/DEBIAN"
+cp "$output/restazy-desktop-$version-linux-x64.deb" "$tmp/tampered/"
+dpkg-deb --control "$output/restazy-cli-$version-linux-x64.deb" "$tmp/extracted-cli/DEBIAN"
 sed -i 's/^Architecture: amd64$/Architecture: arm64/' "$tmp/extracted-cli/DEBIAN/control"
 chmod 0755 "$tmp/extracted-cli/DEBIAN"
-dpkg-deb --root-owner-group --build "$tmp/extracted-cli" "$tmp/tampered/probe-cli-$version-linux-x64.deb" >/dev/null
+dpkg-deb --root-owner-group --build "$tmp/extracted-cli" "$tmp/tampered/restazy-cli-$version-linux-x64.deb" >/dev/null
 if bash "$repo_root/scripts/verify-deb.sh" "$tmp/tampered" >"$tmp/tampered.out" 2>&1; then
   die 'verification accepted incorrect package architecture'
 fi
@@ -239,11 +239,11 @@ grep -q 'incorrect architecture' "$tmp/tampered.out" || die 'verifier failed for
 # Each library loaded by name must be represented in desktop metadata.
 for library in libvulkan1 libwayland-client0 libwayland-egl1 libegl1; do
   root="$tmp/without-$library"
-  dpkg-deb --raw-extract "$output/probe-desktop-$version-linux-x64.deb" "$root"
+  dpkg-deb --raw-extract "$output/restazy-desktop-$version-linux-x64.deb" "$root"
   sed -i "s/, $library//" "$root/DEBIAN/control"
   chmod 0755 "$root/DEBIAN"
-  dpkg-deb --root-owner-group --build "$root" "$tmp/tampered/probe-desktop-$version-linux-x64.deb" >/dev/null
-  cp "$output/probe-cli-$version-linux-x64.deb" "$tmp/tampered/"
+  dpkg-deb --root-owner-group --build "$root" "$tmp/tampered/restazy-desktop-$version-linux-x64.deb" >/dev/null
+  cp "$output/restazy-cli-$version-linux-x64.deb" "$tmp/tampered/"
   if bash "$repo_root/scripts/verify-deb.sh" "$tmp/tampered" >"$tmp/library.out" 2>&1; then
     die "verifier accepted missing $library metadata"
   fi
@@ -251,11 +251,11 @@ for library in libvulkan1 libwayland-client0 libwayland-egl1 libegl1; do
 done
 # A payload edit must invalidate the generated md5sums.
 root="$tmp/changed-payload"
-dpkg-deb --raw-extract "$output/probe-cli-$version-linux-x64.deb" "$root"
-printf 'changed\n' >>"$root/usr/bin/probe"
+dpkg-deb --raw-extract "$output/restazy-cli-$version-linux-x64.deb" "$root"
+printf 'changed\n' >>"$root/usr/bin/restazy-cli"
 chmod 0755 "$root/DEBIAN"
-dpkg-deb --root-owner-group --build "$root" "$tmp/tampered/probe-cli-$version-linux-x64.deb" >/dev/null
-cp "$output/probe-desktop-$version-linux-x64.deb" "$tmp/tampered/"
+dpkg-deb --root-owner-group --build "$root" "$tmp/tampered/restazy-cli-$version-linux-x64.deb" >/dev/null
+cp "$output/restazy-desktop-$version-linux-x64.deb" "$tmp/tampered/"
 if bash "$repo_root/scripts/verify-deb.sh" "$tmp/tampered" >"$tmp/payload.out" 2>&1; then
   die 'verifier accepted a modified payload'
 fi
@@ -264,4 +264,4 @@ if bash "$repo_root/scripts/verify-deb.sh" "$stale" >"$tmp/verify.out" 2>&1; the
   die 'verification accepted stale non-packages'
 fi
 
-echo "DEB packaging checks passed for Probe ${version}"
+echo "DEB packaging checks passed for restazy ${version}"

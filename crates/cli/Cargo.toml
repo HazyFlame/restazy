@@ -6,7 +6,7 @@ license.workspace = true
 rust-version.workspace = true
 
 [[bin]]
-name = "probe"
+name = "restazy-cli"
 path = "src/main.rs"
 
 [[bench]]

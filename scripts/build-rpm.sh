@@ -11,9 +11,9 @@ Release filenames keep that SemVer. The RPM Version field uses tilde
 prerelease syntax, so 0.11.0-beta.1 is packaged as 0.11.0~beta.1.
 
 Options:
-  --cli PATH           Prebuilt probe binary (default: target/release/probe)
-  --desktop PATH       Prebuilt probe-desktop binary
-                       (default: target/release/probe-desktop)
+  --cli PATH           Prebuilt restazy CLI binary (default: target/release/restazy-cli)
+  --desktop PATH       Prebuilt restazy desktop binary
+                       (default: target/release/restazy)
   --output-dir DIR     Directory for the release RPM files (default: dist/rpm)
   --expect-version VER Fail when Cargo.toml is not VER
   -h, --help           Show this help message
@@ -75,8 +75,8 @@ if [[ -n "$expect_version" && "$expect_version" != "$version" ]]; then
   die "workspace version ${version} does not match expected version ${expect_version}"
 fi
 
-cli_bin="${cli_bin:-$repo_root/target/release/probe}"
-desktop_bin="${desktop_bin:-$repo_root/target/release/probe-desktop}"
+cli_bin="${cli_bin:-$repo_root/target/release/restazy-cli}"
+desktop_bin="${desktop_bin:-$repo_root/target/release/restazy}"
 output_dir="${output_dir:-$repo_root/dist/rpm}"
 
 [[ -f "$cli_bin" ]] || die "CLI binary not found: ${cli_bin}"
@@ -136,14 +136,14 @@ if ! rpmbuild -bb \
   --target x86_64 \
   --define "_topdir ${topdir}" \
   --define "_tmppath ${topdir}/TMP" \
-  --define "probe_version ${rpm_version}" \
-  --define "probe_changelog_date ${changelog_date}" \
-  --define "probe_cli ${cli_bin}" \
-  --define "probe_desktop ${desktop_bin}" \
-  --define "probe_desktop_file ${repo_root}/packaging/linux/dev.restazy.desktop.desktop" \
-  --define "probe_license ${repo_root}/LICENSE" \
-  --define "probe_readme ${repo_root}/README.md" \
-  --define "probe_icon_root ${repo_root}/crates/desktop/assets/app-icon/linux/hicolor" \
+  --define "restazy_version ${rpm_version}" \
+  --define "restazy_changelog_date ${changelog_date}" \
+  --define "restazy_cli ${cli_bin}" \
+  --define "restazy_desktop ${desktop_bin}" \
+  --define "restazy_desktop_file ${repo_root}/packaging/linux/dev.restazy.desktop.desktop" \
+  --define "restazy_license ${repo_root}/LICENSE" \
+  --define "restazy_readme ${repo_root}/README.md" \
+  --define "restazy_icon_root ${repo_root}/crates/desktop/assets/app-icon/linux/hicolor" \
   "$repo_root/packaging/rpm/restazy.spec" \
   >"$stage/rpmbuild.log" 2>&1; then
   cat "$stage/rpmbuild.log" >&2
@@ -171,12 +171,12 @@ while IFS= read -r rpm_path; do
   [[ "$packaged_version" == "$rpm_version" ]] \
     || die "${name} RPM version ${packaged_version} does not match ${rpm_version} for workspace version ${version}"
   case "$name" in
-    probe)
-      [[ -z "$cli_rpm" ]] || die "this build produced more than one probe RPM"
+    restazy-cli)
+      [[ -z "$cli_rpm" ]] || die "this build produced more than one restazy-cli RPM"
       cli_rpm="$rpm_path"
       ;;
-    probe-desktop)
-      [[ -z "$desktop_rpm" ]] || die "this build produced more than one probe-desktop RPM"
+    restazy-desktop)
+      [[ -z "$desktop_rpm" ]] || die "this build produced more than one restazy-desktop RPM"
       desktop_rpm="$rpm_path"
       ;;
     *)
@@ -186,25 +186,25 @@ while IFS= read -r rpm_path; do
 done < <(find "$produced" -maxdepth 1 -type f -name '*.rpm')
 
 [[ -n "$cli_rpm" && -n "$desktop_rpm" ]] \
-  || die "this build did not produce both the probe and probe-desktop RPMs"
+  || die "this build did not produce both the restazy-cli and restazy-desktop RPMs"
 
 release_dir="$stage/release"
 mkdir -p "$release_dir"
-cp -p "$cli_rpm" "$release_dir/probe-cli-${version}-${platform}.rpm"
-cp -p "$desktop_rpm" "$release_dir/probe-desktop-${version}-${platform}.rpm"
+cp -p "$cli_rpm" "$release_dir/restazy-cli-${version}-${platform}.rpm"
+cp -p "$desktop_rpm" "$release_dir/restazy-desktop-${version}-${platform}.rpm"
 
 "$repo_root/scripts/verify-rpm.sh" "$release_dir"
 
 mkdir -p "$output_dir"
 rm -f \
-  "$output_dir/probe-cli-${version}-${platform}.rpm" \
-  "$output_dir/probe-desktop-${version}-${platform}.rpm"
-cp -p "$release_dir/probe-cli-${version}-${platform}.rpm" \
-  "$output_dir/probe-cli-${version}-${platform}.rpm"
-cp -p "$release_dir/probe-desktop-${version}-${platform}.rpm" \
-  "$output_dir/probe-desktop-${version}-${platform}.rpm"
+  "$output_dir/restazy-cli-${version}-${platform}.rpm" \
+  "$output_dir/restazy-desktop-${version}-${platform}.rpm"
+cp -p "$release_dir/restazy-cli-${version}-${platform}.rpm" \
+  "$output_dir/restazy-cli-${version}-${platform}.rpm"
+cp -p "$release_dir/restazy-desktop-${version}-${platform}.rpm" \
+  "$output_dir/restazy-desktop-${version}-${platform}.rpm"
 "$repo_root/scripts/verify-rpm.sh" "$output_dir"
 
 echo "RPM packages:"
-echo "  $output_dir/probe-cli-${version}-${platform}.rpm"
-echo "  $output_dir/probe-desktop-${version}-${platform}.rpm"
+echo "  $output_dir/restazy-cli-${version}-${platform}.rpm"
+echo "  $output_dir/restazy-desktop-${version}-${platform}.rpm"

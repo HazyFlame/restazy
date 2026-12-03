@@ -1,6 +1,6 @@
 Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
 Upstream-Name: restazy
-Source: https://github.com/crizant/probe
+Source: https://github.com/crizant/restazy
 
 Files: *
 Copyright: 2026 restazy contributors

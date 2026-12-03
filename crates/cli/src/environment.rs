@@ -138,7 +138,7 @@ pub(crate) fn set_description(
 ) -> Result<CommandOutput, CliError> {
     if description.is_unchanged() {
         return Err(CliError::invalid_arguments(
-            "invalid command; run 'probe --help' for usage",
+            "invalid command; run 'restazy-cli --help' for usage",
         ));
     }
     let mut loaded = load(input, stdin)?;

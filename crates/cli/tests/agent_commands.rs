@@ -43,7 +43,7 @@ fn output_retrying_text_file_busy(command: &mut Command) -> std::process::Output
                 attempt += 1;
                 thread::sleep(DELAY);
             }
-            Err(error) => panic!("failed to spawn moved probe binary: {error}"),
+            Err(error) => panic!("failed to spawn moved restazy CLI binary: {error}"),
         }
     }
 }
@@ -56,7 +56,7 @@ fn moved_binary_installs_offline_without_a_repository_or_working_directory_depen
     let home = temporary_path("agent-home");
     fs::create_dir(&home).unwrap();
     let binary = home.join("probe");
-    fs::copy(env!("CARGO_BIN_EXE_probe"), &binary).unwrap();
+    fs::copy(env!("CARGO_BIN_EXE_restazy-cli"), &binary).unwrap();
     let invoke = |force: bool| {
         let mut command = Command::new(&binary);
         command

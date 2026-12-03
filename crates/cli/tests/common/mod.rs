@@ -31,7 +31,7 @@ pub(crate) fn postman_fixture(path: &str) -> PathBuf {
 }
 
 pub(crate) fn probe() -> Command {
-    Command::new(env!("CARGO_BIN_EXE_probe"))
+    Command::new(env!("CARGO_BIN_EXE_restazy-cli"))
 }
 
 // Mask only the elapsed time and its effect on column padding. Validate the

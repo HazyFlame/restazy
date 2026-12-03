@@ -22,8 +22,8 @@ Test packaging with `bash scripts/test-rpm.sh`, which uses stand-in binaries.
 ## Linux DEB Packages
 
 The release job packages existing Linux tarball binaries as
-`probe-cli-<version>-linux-x64.deb` and `probe-desktop-<version>-linux-x64.deb`.
-Package names are `probe` and `probe-desktop`, architecture `amd64`; executables
+`restazy-cli-<version>-linux-x64.deb` and `restazy-desktop-<version>-linux-x64.deb`.
+Package names are `restazy-cli` and `restazy-desktop`, architecture `amd64`; executables
 install in `/usr/bin`. Desktop also installs the desktop file and hicolor icons.
 
 On Debian/Ubuntu amd64, install `dpkg-dev`, `binutils`, `file`,
@@ -31,7 +31,7 @@ On Debian/Ubuntu amd64, install `dpkg-dev`, `binutils`, `file`,
 also need `gcc` and `libc6-dev` for ELF stand-ins.
 
 ```bash
-scripts/build-deb.sh --cli path/to/probe --desktop path/to/probe-desktop \
+scripts/build-deb.sh --cli path/to/restazy-cli --desktop path/to/restazy \
   --output-dir dist/deb
 scripts/verify-deb.sh dist/deb
 bash scripts/test-deb.sh

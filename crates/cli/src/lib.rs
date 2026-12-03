@@ -115,7 +115,7 @@ pub const fn help() -> &'static str {
     concat!(
         "restazy - a fast, native, local-first API client\n",
         "\n",
-        "Usage: probe [OPTIONS] <COMMAND>\n",
+        "Usage: restazy-cli [OPTIONS] <COMMAND>\n",
         "\n",
         "Commands:\n",
         "  agent skill install [--force]            Install the bundled restazy agent skill\n",
@@ -198,14 +198,14 @@ pub const fn help() -> &'static str {
     )
 }
 
-/// Returns the probe CLI version, sourced from the Cargo workspace version.
+/// Returns the restazy CLI version, sourced from the Cargo workspace version.
 #[must_use]
 pub const fn version() -> &'static str {
     env!("CARGO_PKG_VERSION")
 }
 
 const AGENT_HELP: &str = concat!(
-    "Usage: probe agent <COMMAND>\n",
+    "Usage: restazy-cli agent <COMMAND>\n",
     "\n",
     "Commands:\n",
     "  skill install [--force] [--json]  Install the bundled skill in ~/.agents/skills/probe\n",
@@ -214,7 +214,7 @@ const AGENT_HELP: &str = concat!(
 );
 
 const COLLECTION_HELP: &str = concat!(
-    "Usage: probe collection <COMMAND>\n",
+    "Usage: restazy-cli collection <COMMAND>\n",
     "\n",
     "Commands:\n",
     "  create <path> [--name <name>]  Create an empty bundled OpenCollection YAML file\n",
@@ -234,7 +234,7 @@ const COLLECTION_HELP: &str = concat!(
 );
 
 const REQUEST_HELP: &str = concat!(
-    "Usage: probe request <COMMAND>\n",
+    "Usage: restazy-cli request <COMMAND>\n",
     "\n",
     "Commands:\n",
     "  list <path|->                 List requests and repository selectors\n",
@@ -278,7 +278,7 @@ const REQUEST_HELP: &str = concat!(
 );
 
 const FOLDER_HELP: &str = concat!(
-    "Usage: probe folder <COMMAND>\n",
+    "Usage: restazy-cli folder <COMMAND>\n",
     "\n",
     "Commands:\n",
     "  list <path|->                 List folders and repository selectors\n",
@@ -293,7 +293,7 @@ const FOLDER_HELP: &str = concat!(
 );
 
 const ENVIRONMENT_HELP: &str = concat!(
-    "Usage: probe environment <COMMAND>\n",
+    "Usage: restazy-cli environment <COMMAND>\n",
     "\n",
     "Commands:\n",
     "  list <path|->                 List environments\n",
@@ -463,9 +463,9 @@ where
     }
     if args == ["-V"] || args == ["--version"] {
         let output = CommandOutput {
-            human: format!("probe {}\n", version()),
+            human: format!("restazy-cli {}\n", version()),
             json: json!({
-                "name": "probe",
+                "name": "restazy-cli",
                 "version": version()
             }),
         };
@@ -476,7 +476,7 @@ where
     match parse_command(args).and_then(|command| {
         if stdin_is_terminal && matches!(&command, Command::ImportCurl { file: None, .. }) {
             return Err(CliError::invalid_arguments(
-                "cURL import requires piped or redirected stdin; pipe a cURL command into probe request import curl or use --file <path>",
+                "cURL import requires piped or redirected stdin; pipe a cURL command into restazy-cli request import curl or use --file <path>",
             ));
         }
         execute(command, stdin, live)
@@ -681,7 +681,9 @@ fn execute(
                     &input,
                     &environment,
                     name.as_deref().ok_or_else(|| {
-                        CliError::invalid_arguments("invalid command; run 'probe --help' for usage")
+                        CliError::invalid_arguments(
+                            "invalid command; run 'restazy-cli --help' for usage",
+                        )
                     })?,
                     stdin,
                 )
@@ -735,7 +737,7 @@ mod tests {
             let output = super::run(args);
             assert_eq!(output.exit_code, 0);
             assert!(output.stderr.is_empty());
-            assert!(output.stdout.contains("Usage: probe agent <COMMAND>"));
+            assert!(output.stdout.contains("Usage: restazy-cli agent <COMMAND>"));
             assert!(output.stdout.contains("install [--force] [--json]"));
         }
         let output = super::run(["agent", "skill", "install", "--unknown", "--json"]);

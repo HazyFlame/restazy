@@ -31,25 +31,25 @@ command -v rpmbuild >/dev/null 2>&1 || die "rpmbuild is required"
 tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
 
-cat >"$tmp/probe.c" <<'EOF'
+cat >"$tmp/restazy-cli.c" <<'EOF'
 #include <stdio.h>
 #include <string.h>
 
 int main(int argc, char **argv) {
     if (argc > 1 && strcmp(argv[1], "--help") == 0) {
 #ifdef DESKTOP
-        puts("probe-desktop");
+        puts("restazy");
 #else
-        puts("probe");
+        puts("restazy-cli");
 #endif
         return 0;
     }
     return 0;
 }
 EOF
-gcc -o "$tmp/probe" "$tmp/probe.c"
-gcc -DDESKTOP -o "$tmp/probe-desktop" "$tmp/probe.c"
-description="$(file -b "$tmp/probe")"
+gcc -o "$tmp/restazy-cli" "$tmp/restazy-cli.c"
+gcc -DDESKTOP -o "$tmp/restazy" "$tmp/restazy-cli.c"
+description="$(file -b "$tmp/restazy-cli")"
 case "$description" in
   *x86-64* | *x86_64*) ;;
   *)
@@ -59,20 +59,20 @@ esac
 
 stale="$tmp/stale"
 mkdir -p "$stale"
-printf 'stale-cli\n' >"$stale/probe-cli-${version}-linux-x64.rpm"
-printf 'stale-desktop\n' >"$stale/probe-desktop-${version}-linux-x64.rpm"
+printf 'stale-cli\n' >"$stale/restazy-cli-${version}-linux-x64.rpm"
+printf 'stale-desktop\n' >"$stale/restazy-desktop-${version}-linux-x64.rpm"
 set +e
 bash "$repo_root/scripts/build-rpm.sh" \
-  --cli "$tmp/probe" \
-  --desktop "$tmp/missing-probe-desktop" \
+  --cli "$tmp/restazy-cli" \
+  --desktop "$tmp/missing-restazy" \
   --output-dir "$stale" \
   >"$tmp/failed.out" 2>"$tmp/failed.err"
 status=$?
 set -e
 [[ "$status" -ne 0 ]] || die "build with a missing desktop binary reported success"
-[[ "$(cat "$stale/probe-cli-${version}-linux-x64.rpm")" == "stale-cli" ]] \
+[[ "$(cat "$stale/restazy-cli-${version}-linux-x64.rpm")" == "stale-cli" ]] \
   || die "failed build replaced a previous CLI RPM"
-[[ "$(cat "$stale/probe-desktop-${version}-linux-x64.rpm")" == "stale-desktop" ]] \
+[[ "$(cat "$stale/restazy-desktop-${version}-linux-x64.rpm")" == "stale-desktop" ]] \
   || die "failed build replaced a previous desktop RPM"
 if grep -q 'RPM packages:' "$tmp/failed.out"; then
   die "failed build reported packaged RPMs"
@@ -82,24 +82,24 @@ output="$tmp/out"
 mkdir -p "$output"
 printf 'unrelated\n' >"$output/other-tool-1.2.3-1.x86_64.rpm"
 printf 'keep\n' >"$output/notes.txt"
-printf 'replace-me\n' >"$tmp/stale-probe-rpm"
-cp "$tmp/stale-probe-rpm" "$output/probe-cli-${version}-linux-x64.rpm"
+printf 'replace-me\n' >"$tmp/stale-restazy-cli-rpm"
+cp "$tmp/stale-restazy-cli-rpm" "$output/restazy-cli-${version}-linux-x64.rpm"
 bash "$repo_root/scripts/build-rpm.sh" \
-  --cli "$tmp/probe" \
-  --desktop "$tmp/probe-desktop" \
+  --cli "$tmp/restazy-cli" \
+  --desktop "$tmp/restazy" \
   --expect-version "$version" \
   --output-dir "$output"
 [[ "$(cat "$output/other-tool-1.2.3-1.x86_64.rpm")" == "unrelated" ]] \
   || die "successful build removed an unrelated RPM"
 [[ "$(cat "$output/notes.txt")" == "keep" ]] \
   || die "successful build removed an unrelated file"
-if cmp -s "$output/probe-cli-${version}-linux-x64.rpm" "$tmp/stale-probe-rpm"; then
+if cmp -s "$output/restazy-cli-${version}-linux-x64.rpm" "$tmp/stale-restazy-cli-rpm"; then
   die "successful build kept a stale restazy CLI RPM"
 fi
 
-script_bin="$tmp/not-elf-probe"
+script_bin="$tmp/not-elf-restazy-cli"
 script_desktop="$tmp/not-elf-desktop"
-printf '#!/bin/sh\nprintf "probe\\n"\n' >"$script_bin"
+printf '#!/bin/sh\nprintf "restazy-cli\\n"\n' >"$script_bin"
 cp "$script_bin" "$script_desktop"
 chmod +x "$script_bin" "$script_desktop"
 set +e
@@ -141,12 +141,12 @@ spaced="$tmp/checkout with spaces"
 spaced_bins="$tmp/bin dir"
 stage_tree "$spaced" "$version"
 mkdir -p "$spaced_bins"
-cp "$tmp/probe" "$spaced_bins/probe"
-cp "$tmp/probe-desktop" "$spaced_bins/probe-desktop"
-chmod +x "$spaced_bins/probe" "$spaced_bins/probe-desktop"
+cp "$tmp/restazy-cli" "$spaced_bins/restazy-cli"
+cp "$tmp/restazy" "$spaced_bins/restazy"
+chmod +x "$spaced_bins/restazy-cli" "$spaced_bins/restazy"
 bash "$spaced/scripts/build-rpm.sh" \
-  --cli "$spaced_bins/probe" \
-  --desktop "$spaced_bins/probe-desktop" \
+  --cli "$spaced_bins/restazy-cli" \
+  --desktop "$spaced_bins/restazy" \
   --output-dir "$tmp/spaced-out"
 
 prerelease="0.11.0-beta.1"
@@ -154,8 +154,8 @@ rpm_prerelease="0.11.0~beta.1"
 stage_tree "$tmp/prerelease" "$prerelease"
 set +e
 bash "$tmp/prerelease/scripts/build-rpm.sh" \
-  --cli "$tmp/probe" \
-  --desktop "$tmp/probe-desktop" \
+  --cli "$tmp/restazy-cli" \
+  --desktop "$tmp/restazy" \
   --expect-version "$rpm_prerelease" \
   --output-dir "$tmp/prerelease-out" \
   >"$tmp/prerelease-expect.out" 2>"$tmp/prerelease-expect.err"
@@ -166,17 +166,17 @@ set -e
 grep -q 'does not match expected version' "$tmp/prerelease-expect.err" \
   || die "--expect-version did not reject the converted RPM version"
 bash "$tmp/prerelease/scripts/build-rpm.sh" \
-  --cli "$tmp/probe" \
-  --desktop "$tmp/probe-desktop" \
+  --cli "$tmp/restazy-cli" \
+  --desktop "$tmp/restazy" \
   --expect-version "$prerelease" \
   --output-dir "$tmp/prerelease-out"
 packaged_rpm_version="$(
   rpm -qp --queryformat '%{VERSION}' \
-    "$tmp/prerelease-out/probe-cli-${prerelease}-linux-x64.rpm"
+    "$tmp/prerelease-out/restazy-cli-${prerelease}-linux-x64.rpm"
 )"
 [[ "$packaged_rpm_version" == "$rpm_prerelease" ]] \
   || die "prerelease RPM version is ${packaged_rpm_version}, expected ${rpm_prerelease}"
-[[ -f "$tmp/prerelease-out/probe-desktop-${prerelease}-linux-x64.rpm" ]] \
+[[ -f "$tmp/prerelease-out/restazy-desktop-${prerelease}-linux-x64.rpm" ]] \
   || die "prerelease desktop asset did not keep the SemVer filename"
 
-echo "RPM packaging checks passed for Probe ${version}"
+echo "RPM packaging checks passed for restazy ${version}"

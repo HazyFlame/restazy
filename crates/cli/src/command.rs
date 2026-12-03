@@ -1574,7 +1574,7 @@ fn duplicate_option(option: &str) -> CliError {
 }
 
 fn invalid_command() -> CliError {
-    CliError::invalid_arguments("invalid command; run 'probe --help' for usage")
+    CliError::invalid_arguments("invalid command; run 'restazy-cli --help' for usage")
 }
 
 #[cfg(test)]

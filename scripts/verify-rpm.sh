@@ -5,7 +5,7 @@ usage() {
   cat <<'EOF'
 Usage: scripts/verify-rpm.sh OUTPUT_DIR
 
-Check the Probe CLI and desktop RPMs for the workspace version in OUTPUT_DIR.
+Check the restazy CLI and desktop RPMs for the workspace version in OUTPUT_DIR.
 Other files in that directory are ignored.
 Release filenames use the workspace SemVer. The RPM Version field uses the
 tilde form of a prerelease, so 0.11.0-beta.1 is 0.11.0~beta.1.
@@ -37,8 +37,8 @@ version="$(workspace_version "$repo_root/Cargo.toml")" \
 rpm_version="$(rpm_version_from_semver "$version")" \
   || die "workspace version ${version} cannot be packaged as an RPM"
 
-cli_rpm="${output_dir}/probe-cli-${version}-linux-x64.rpm"
-desktop_rpm="${output_dir}/probe-desktop-${version}-linux-x64.rpm"
+cli_rpm="${output_dir}/restazy-cli-${version}-linux-x64.rpm"
+desktop_rpm="${output_dir}/restazy-desktop-${version}-linux-x64.rpm"
 [[ -f "$cli_rpm" ]] || die "missing CLI RPM ${cli_rpm}"
 [[ -f "$desktop_rpm" ]] || die "missing desktop RPM ${desktop_rpm}"
 
@@ -58,8 +58,8 @@ check_rpm_identity() {
     || die "$(basename "$rpm_path") architecture is ${arch}; RPM packages support only x86_64"
 }
 
-check_rpm_identity "$cli_rpm" probe
-check_rpm_identity "$desktop_rpm" probe-desktop
+check_rpm_identity "$cli_rpm" restazy-cli
+check_rpm_identity "$desktop_rpm" restazy-desktop
 
 package_requires() {
   local rpm_path="$1"
@@ -91,10 +91,10 @@ reject_distro_package_requires "$desktop_rpm" "$desktop_requires"
 grep -Fx 'hicolor-icon-theme' <<<"$desktop_requires" >/dev/null \
   || die "desktop RPM does not require hicolor-icon-theme"
 
-payload_contains "$cli_rpm" "/usr/bin/probe"
-payload_contains "$cli_rpm" "/usr/share/licenses/probe/LICENSE"
-payload_contains "$desktop_rpm" "/usr/bin/probe-desktop"
-payload_contains "$desktop_rpm" "/usr/share/licenses/probe-desktop/LICENSE"
+payload_contains "$cli_rpm" "/usr/bin/restazy-cli"
+payload_contains "$cli_rpm" "/usr/share/licenses/restazy-cli/LICENSE"
+payload_contains "$desktop_rpm" "/usr/bin/restazy"
+payload_contains "$desktop_rpm" "/usr/share/licenses/restazy-desktop/LICENSE"
 payload_contains "$desktop_rpm" "/usr/share/applications/dev.restazy.desktop.desktop"
 for size in 16 24 32 48 64 128 256 512; do
   payload_contains "$desktop_rpm" \
@@ -107,18 +107,18 @@ mkdir -p "$extract/cli" "$extract/desktop"
 rpm2cpio "$cli_rpm" | (cd "$extract/cli" && cpio -id --quiet)
 rpm2cpio "$desktop_rpm" | (cd "$extract/desktop" && cpio -id --quiet)
 
-[[ -x "$extract/cli/usr/bin/probe" ]] || die "packaged CLI binary is not executable"
-[[ -x "$extract/desktop/usr/bin/probe-desktop" ]] || die "packaged desktop binary is not executable"
-help_output="$("$extract/cli/usr/bin/probe" --help)"
+[[ -x "$extract/cli/usr/bin/restazy-cli" ]] || die "packaged CLI binary is not executable"
+[[ -x "$extract/desktop/usr/bin/restazy" ]] || die "packaged desktop binary is not executable"
+help_output="$("$extract/cli/usr/bin/restazy-cli" --help)"
 [[ -n "$help_output" ]] || die "packaged CLI binary produced no --help output"
 
 cmp -s \
   "$extract/desktop/usr/share/applications/dev.restazy.desktop.desktop" \
   "$repo_root/packaging/linux/dev.restazy.desktop.desktop" \
   || die "packaged desktop file does not match packaging/linux/dev.restazy.desktop.desktop"
-cmp -s "$extract/cli/usr/share/licenses/probe/LICENSE" "$repo_root/LICENSE" \
+cmp -s "$extract/cli/usr/share/licenses/restazy-cli/LICENSE" "$repo_root/LICENSE" \
   || die "packaged CLI license does not match LICENSE"
-cmp -s "$extract/desktop/usr/share/licenses/probe-desktop/LICENSE" "$repo_root/LICENSE" \
+cmp -s "$extract/desktop/usr/share/licenses/restazy-desktop/LICENSE" "$repo_root/LICENSE" \
   || die "packaged desktop license does not match LICENSE"
 for size in 16 24 32 48 64 128 256 512; do
   cmp -s \
@@ -127,4 +127,4 @@ for size in 16 24 32 48 64 128 256 512; do
     || die "packaged ${size}x${size} icon does not match the repository icon"
 done
 
-echo "Verified Probe ${version} CLI and desktop RPMs in ${output_dir}"
+echo "Verified restazy ${version} CLI and desktop RPMs in ${output_dir}"

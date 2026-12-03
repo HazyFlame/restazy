@@ -23,7 +23,7 @@ The benchmark groups measure separate boundaries:
 - `request_lookup`: in-memory lookup through a session-only `RequestKey`, cycling
   across the loaded workspace.
 - `cli_startup/help`: operating-system process creation and restazy startup through
-  rendering `probe --help`.
+  rendering `restazy-cli --help`.
 - `environment_resolution`: resolving a three-level `extends` chain of 10, 100, and
   500 variables. The leaf interpolates a parent value, so nested variable resolution
   is included.
@@ -78,7 +78,7 @@ cargo run -p probe-cli --example generate_performance_fixtures -- \
 On macOS, record peak resident memory while loading the 10,000-request workspace:
 
 ```bash
-/usr/bin/time -l target/release/probe collection validate \
+/usr/bin/time -l target/release/restazy-cli collection validate \
   target/performance-fixtures/workspace-10000.yml --quiet
 ```
 
@@ -105,7 +105,7 @@ release build were:
 | Workspace construction | 2.73 µs | 20.46 µs | 364.21 µs |
 | Request lookup | 1.23 ns | 1.44 ns | 1.83 ns |
 
-`probe --help` process startup measured 2.58 ms. Loading and validating the generated
+`restazy-cli --help` process startup measured 2.58 ms. Loading and validating the generated
 10,000-request fixture peaked at 222,199,808 bytes resident memory (about 212 MiB).
 These values are a local reference, not regression thresholds.
 
@@ -202,7 +202,7 @@ cargo build --release -p probe-cli
 cargo run -p probe-cli --example generate_performance_fixtures -- \
   target/performance-fixtures
 for run in 1 2 3 4 5; do
-  /usr/bin/time -l target/release/probe collection validate \
+  /usr/bin/time -l target/release/restazy-cli collection validate \
     target/performance-fixtures/workspace-10000.yml --quiet
 done
 ```

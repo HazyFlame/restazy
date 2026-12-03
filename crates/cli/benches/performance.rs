@@ -137,13 +137,13 @@ fn structural_preparation(criterion: &mut Criterion) {
 }
 
 fn cli_startup(criterion: &mut Criterion) {
-    let probe = env!("CARGO_BIN_EXE_probe");
+    let probe = env!("CARGO_BIN_EXE_restazy-cli");
     criterion.bench_function("cli_startup/help", |bencher| {
         bencher.iter(|| {
             let output = Command::new(probe)
                 .arg("--help")
                 .output()
-                .expect("benchmark must start the probe binary");
+                .expect("benchmark must start the restazy CLI binary");
             assert!(output.status.success());
             black_box(output);
         });

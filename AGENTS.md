@@ -81,11 +81,11 @@ make the smallest coherent change.
 
 Cloud agents use Rust 1.95.0 from `rust-toolchain.toml`. Linux builds need the
 GPUI packages from CI (`.github/workflows/ci.yml`) plus `mesa-vulkan-drivers`, so
-`probe-desktop` can open on a software Vulkan device, and `xdg-desktop-portal`
+`restazy` can open on a software Vulkan device, and `xdg-desktop-portal`
 with `xdg-desktop-portal-gtk`, so desktop file dialogs work. Unset
 `CARGO_TARGET_DIR` and use the workspace `target/` directory. See
 [Development](docs/DEVELOPMENT.md).
 
-The CLI is the headless check: `target/debug/probe collection validate` and
-`target/debug/probe request run`. `target/debug/probe-desktop` needs `DISPLAY`.
+The CLI is the headless check: `target/debug/restazy-cli collection validate` and
+`target/debug/restazy-cli request run`. `target/debug/restazy` needs `DISPLAY`.
 CLI terminal-width tests need `script` and `stty`, which Ubuntu already provides.

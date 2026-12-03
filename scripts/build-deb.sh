@@ -11,9 +11,9 @@ Release filenames keep that SemVer. The DEB Version field uses tilde
 prerelease syntax, so 0.11.0-beta.1 is packaged as 0.11.0~beta.1-1.
 
 Options:
-  --cli PATH           Prebuilt probe binary (default: target/release/probe)
-  --desktop PATH       Prebuilt probe-desktop binary
-                       (default: target/release/probe-desktop)
+  --cli PATH           Prebuilt restazy CLI binary (default: target/release/restazy-cli)
+  --desktop PATH       Prebuilt restazy desktop binary
+                       (default: target/release/restazy)
   --output-dir DIR     Directory for the release DEB files (default: dist/deb)
   --expect-version VER Fail when Cargo.toml is not VER
   -h, --help           Show this help message
@@ -75,8 +75,8 @@ if [[ -n "$expect_version" && "$expect_version" != "$version" ]]; then
   die "workspace version ${version} does not match expected version ${expect_version}"
 fi
 
-cli_bin="${cli_bin:-$repo_root/target/release/probe}"
-desktop_bin="${desktop_bin:-$repo_root/target/release/probe-desktop}"
+cli_bin="${cli_bin:-$repo_root/target/release/restazy-cli}"
+desktop_bin="${desktop_bin:-$repo_root/target/release/restazy}"
 output_dir="${output_dir:-$repo_root/dist/deb}"
 
 [[ -f "$cli_bin" ]] || die "CLI binary not found: ${cli_bin}"
@@ -110,27 +110,27 @@ trap 'rm -rf "$stage"' EXIT
 mkdir -p "$stage/release" "$stage/debian"
 # dpkg-shlibdeps expects a Debian source control file, even with -O.
 cat >"$stage/debian/control" <<'EOF'
-Source: probe
+Source: restazy
 Section: devel
 Priority: optional
-Maintainer: restazy Contributors <probe@users.noreply.github.com>
+Maintainer: restazy Contributors <restazy@users.noreply.github.com>
 
-Package: probe
+Package: restazy-cli
 Architecture: amd64
 Description: Fast, native, local-first API client
 EOF
 
 package_binary() {
-  local name="$1" binary="$2" asset="$3"
+  local name="$1" binary="$2" install_name="$3" asset="$4"
   local root="$stage/debian/$name" dependencies synopsis details
   mkdir -p "$root/DEBIAN"
-  install -D -p -m 0755 "$binary" "$root/usr/bin/$name"
+  install -D -p -m 0755 "$binary" "$root/usr/bin/$install_name"
   install -D -p -m 0644 "$repo_root/packaging/deb/copyright" "$root/usr/share/doc/$name/copyright"
   install -D -p -m 0644 "$repo_root/README.md" "$root/usr/share/doc/$name/README.md"
   # Analyze the staged ELF, not a build dependency list. Missing libraries or
   # missing Debian shlibs/symbols metadata are fatal; never guess dependencies.
   if ! dependencies="$(cd "$stage" && LC_ALL=C dpkg-shlibdeps -O \
-    "-edebian/$name/usr/bin/$name" 2>"$stage/$name-shlibdeps.log")"; then
+    "-edebian/$name/usr/bin/$install_name" 2>"$stage/$name-shlibdeps.log")"; then
     cat "$stage/$name-shlibdeps.log" >&2
     die "could not determine runtime dependencies for $name"
   fi
@@ -143,7 +143,7 @@ package_binary() {
   [[ "$dependencies" == shlibs:Depends=* ]] \
     || die "dpkg-shlibdeps did not return Depends for $name"
   dependencies="${dependencies#shlibs:Depends=}"
-  if [[ "$name" == probe-desktop ]]; then
+  if [[ "$name" == restazy-desktop ]]; then
     # GPUI loads these libraries by name; ELF DT_NEEDED scanning cannot see
     # them. Vulkan is required for rendering; Wayland/EGL are optional on X11.
     dependencies="${dependencies:+$dependencies, }hicolor-icon-theme, libvulkan1"
@@ -156,7 +156,7 @@ package_binary() {
         "$root/usr/share/icons/hicolor/${size}x${size}/apps/dev.restazy.desktop.png"
     done
   fi
-  if [[ "$name" == probe ]]; then
+  if [[ "$name" == restazy-cli ]]; then
     synopsis='command-line client for local API collections'
     details=' Validate OpenCollection collections and run HTTP requests from the terminal.
  restazy keeps API collections and environments in local files, with structured
@@ -168,11 +168,11 @@ package_binary() {
  and shares the same request engine as the restazy command-line client.'
   fi
   cat >"$root/usr/share/doc/$name/changelog.Debian" <<EOF
-probe ($deb_version) unstable; urgency=medium
+$name ($deb_version) unstable; urgency=medium
 
   * Package upstream restazy $version prebuilt Linux binaries.
 
- -- restazy Contributors <probe@users.noreply.github.com>  $changelog_date
+ -- restazy Contributors <restazy@users.noreply.github.com>  $changelog_date
 EOF
   gzip -n -9 "$root/usr/share/doc/$name/changelog.Debian"
   cat >"$root/DEBIAN/control" <<EOF
@@ -181,15 +181,15 @@ Version: $deb_version
 Architecture: amd64
 Section: devel
 Priority: optional
-Maintainer: restazy Contributors <probe@users.noreply.github.com>
-Homepage: https://github.com/crizant/probe
+Maintainer: restazy Contributors <restazy@users.noreply.github.com>
+Homepage: https://github.com/crizant/restazy
 Installed-Size: $(du -sk "$root/usr" | awk '{print $1}')
 EOF
   if [[ -n "$dependencies" ]]; then
     printf 'Depends: %s\n' "$dependencies" >>"$root/DEBIAN/control"
   fi
-  if [[ "$name" == probe-desktop ]]; then
-    printf 'Recommends: probe (= %s), libwayland-client0, libwayland-egl1, libegl1\n' "$deb_version" >>"$root/DEBIAN/control"
+  if [[ "$name" == restazy-desktop ]]; then
+    printf 'Recommends: restazy-cli (= %s), libwayland-client0, libwayland-egl1, libegl1\n' "$deb_version" >>"$root/DEBIAN/control"
   fi
   cat >>"$root/DEBIAN/control" <<EOF
 Description: $synopsis
@@ -206,19 +206,19 @@ EOF
   dpkg-deb --root-owner-group -Zxz --build "$root" \
     "$stage/release/$asset-$version-linux-x64.deb"
   dpkg-deb --extract "$stage/release/$asset-$version-linux-x64.deb" "$stage/check-$name"
-  cmp -s "$binary" "$stage/check-$name/usr/bin/$name" \
+  cmp -s "$binary" "$stage/check-$name/usr/bin/$install_name" \
     || die "packaged $name differs from the supplied binary"
 }
 
-package_binary probe "$cli_bin" probe-cli
-package_binary probe-desktop "$desktop_bin" probe-desktop
+package_binary restazy-cli "$cli_bin" restazy-cli restazy-cli
+package_binary restazy-desktop "$desktop_bin" restazy restazy-desktop
 "$repo_root/scripts/verify-deb.sh" "$stage/release"
 
 mkdir -p "$output_dir"
-for asset in probe-cli probe-desktop; do
+for asset in restazy-cli restazy-desktop; do
   cp -p "$stage/release/$asset-$version-linux-x64.deb" "$output_dir/$asset-$version-linux-x64.deb"
 done
 "$repo_root/scripts/verify-deb.sh" "$output_dir"
 echo "DEB packages:"
-echo "  $output_dir/probe-cli-$version-linux-x64.deb"
-echo "  $output_dir/probe-desktop-$version-linux-x64.deb"
+echo "  $output_dir/restazy-cli-$version-linux-x64.deb"
+echo "  $output_dir/restazy-desktop-$version-linux-x64.deb"

@@ -16,6 +16,9 @@ Release dates use Australia/Brisbane time (UTC+10).
 ### Changed
 
 - Renamed the app to restazy and replaced its icon with the new logo.
+- Renamed build and release artifacts: the desktop binary is `restazy` and the CLI
+  binary is `restazy-cli`; archives, packages, and installed paths use the same
+  restazy names.
 - The default `Content-Type` request header follows the selected raw body type:
   `application/json` for JSON and `text/xml` for XML.
 

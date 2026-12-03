@@ -73,7 +73,7 @@ fn install_at(home: Option<&Path>, force: bool) -> Result<CommandOutput, CliErro
         return Err(CliError {
             category: "agent_skill_exists",
             message: format!(
-                "restazy agent skill at {} differs or is incomplete; use 'probe agent skill install --force' to replace its files",
+                "restazy agent skill at {} differs or is incomplete; use 'restazy-cli agent skill install --force' to replace its files",
                 destination.display()
             ),
             exit_code: PERSISTENCE_EXIT_CODE,
@@ -276,7 +276,11 @@ mod tests {
             let error = home.install(false).unwrap_err();
             assert_eq!(error.category, "agent_skill_exists");
             assert_eq!(error.exit_code, PERSISTENCE_EXIT_CODE);
-            assert!(error.message.contains("probe agent skill install --force"));
+            assert!(
+                error
+                    .message
+                    .contains("restazy-cli agent skill install --force")
+            );
             assert_eq!(fs::read_to_string(&path).unwrap(), "modified");
             let output = home.install(true).unwrap();
             assert_eq!(output.json["installed"], true);

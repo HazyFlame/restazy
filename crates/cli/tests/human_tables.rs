@@ -118,7 +118,7 @@ fn request_details_use_narrow_stdout_terminal_and_piped_fallback() {
         let terminal = Command::new("script").args(["-q", "-e", "-c",
             "stty rows 24 cols \"$PROBE_TABLE_WIDTH\"; \"$PROBE_TABLE_BINARY\" request get \"$PROBE_TABLE_COLLECTION\" items/0/items/0", "/dev/null"])
             .env("PROBE_TABLE_WIDTH", width.to_string())
-            .env("PROBE_TABLE_BINARY", env!("CARGO_BIN_EXE_probe"))
+            .env("PROBE_TABLE_BINARY", env!("CARGO_BIN_EXE_restazy-cli"))
             .env("PROBE_TABLE_COLLECTION", &collection).output().unwrap();
         assert!(terminal.status.success(), "{terminal:?}");
         let human = String::from_utf8(terminal.stdout)
@@ -146,7 +146,7 @@ fn request_details_use_narrow_stdout_terminal_and_piped_fallback() {
     let destination = temporary_path("redirected-request-get.txt");
     let redirected = Command::new("script").args(["-q", "-e", "-c",
         "stty rows 24 cols 20; \"$PROBE_TABLE_BINARY\" request get \"$PROBE_TABLE_COLLECTION\" items/0/items/0 > \"$PROBE_TABLE_OUTPUT\"", "/dev/null"])
-        .env("PROBE_TABLE_BINARY", env!("CARGO_BIN_EXE_probe"))
+        .env("PROBE_TABLE_BINARY", env!("CARGO_BIN_EXE_restazy-cli"))
         .env("PROBE_TABLE_COLLECTION", &collection).env("PROBE_TABLE_OUTPUT", &destination).output().unwrap();
     assert!(redirected.status.success(), "{redirected:?}");
     let piped = probe()
@@ -172,7 +172,7 @@ fn response_summary_bounds_long_reason_in_a_narrow_terminal() {
     let collection = runtime_fixture(&url);
     let terminal = Command::new("script").args(["-q", "-e", "-c",
         "stty rows 24 cols 32; \"$PROBE_TABLE_BINARY\" request run \"$PROBE_TABLE_COLLECTION\" items/0 --environment local", "/dev/null"])
-        .env("PROBE_TABLE_BINARY", env!("CARGO_BIN_EXE_probe"))
+        .env("PROBE_TABLE_BINARY", env!("CARGO_BIN_EXE_restazy-cli"))
         .env("PROBE_TABLE_COLLECTION", &collection).output().unwrap();
     assert!(terminal.status.success(), "{terminal:?}");
     let human = String::from_utf8(terminal.stdout)
@@ -258,7 +258,7 @@ fn terminal_size_is_used_only_when_stdout_is_a_terminal() {
             "stty rows 24 cols 42; \"$PROBE_TABLE_BINARY\" request list \"$PROBE_TABLE_COLLECTION\"",
             "/dev/null",
         ])
-        .env("PROBE_TABLE_BINARY", env!("CARGO_BIN_EXE_probe"))
+        .env("PROBE_TABLE_BINARY", env!("CARGO_BIN_EXE_restazy-cli"))
         .env("PROBE_TABLE_COLLECTION", &collection)
         .output()
         .unwrap();
@@ -279,7 +279,7 @@ fn terminal_size_is_used_only_when_stdout_is_a_terminal() {
             "stty rows 24 cols 42; \"$PROBE_TABLE_BINARY\" request list \"$PROBE_TABLE_COLLECTION\" > \"$PROBE_TABLE_OUTPUT\"",
             "/dev/null",
         ])
-        .env("PROBE_TABLE_BINARY", env!("CARGO_BIN_EXE_probe"))
+        .env("PROBE_TABLE_BINARY", env!("CARGO_BIN_EXE_restazy-cli"))
         .env("PROBE_TABLE_COLLECTION", &collection)
         .env("PROBE_TABLE_OUTPUT", &destination)
         .output()
