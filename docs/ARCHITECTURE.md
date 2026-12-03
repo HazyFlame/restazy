@@ -331,7 +331,7 @@ saved. Destructive operations require confirmation when data or drafts would be 
 
 ### Desktop Session Restoration
 
-Probe stores a small, versioned session document in the platform application-data
+restazy stores a small, versioned session document in the platform application-data
 directory. It contains presentation metadata such as recent collection paths,
 repository selectors, selected environments, pane state, and orientation. It is never
 stored in OpenCollection YAML. Request, collection, and folder tabs share one ordered
@@ -360,7 +360,7 @@ theme = "system"
 
 `theme` selects the desktop appearance:
 
-- `system` is the default. Probe uses Porcelain Honey or Graphite Honey to match
+- `system` is the default. restazy uses Porcelain Honey or Graphite Honey to match
   the OS appearance, and keeps following later OS appearance changes.
 - `light` uses Porcelain Honey.
 - `dark` uses Graphite Honey.
@@ -515,10 +515,10 @@ Response retention and history policies remain outside the frontend and can evol
 changing request construction.
 
 The desktop response cache has a 512 MiB global quota. Cache sessions hold filesystem leases so
-multiple Probe processes do not recover or delete one another's live responses. Initialization and
+multiple restazy processes do not recover or delete one another's live responses. Initialization and
 subsequent reservations remove session directories whose lease was released by a crash. Quota
 accounting includes live response files from every active session. If a response cannot fit in the
-remaining quota, Probe deletes its partial spool, continues draining the network response, and
+remaining quota, restazy deletes its partial spool, continues draining the network response, and
 returns the 16 MiB preview with a retention warning; existing retained responses are not evicted.
 
 
@@ -612,17 +612,17 @@ JSONL, GPUI, or desktop entity types.
 
 ## Secrets
 
-OpenCollection secret declarations (`secret: true`) contain no value, and Probe never
+OpenCollection secret declarations (`secret: true`) contain no value, and restazy never
 writes a secret value to collection YAML or the desktop session. Values come only from
 a runtime `SecretProvider` supplied by the interface:
 
 - The CLI offers the process-environment provider (`--secret-provider env`); its
   contract is in [CLI.md](CLI.md).
-- The desktop uses `NativeSecretProvider` over the Probe-owned `credentials` service,
+- The desktop uses `NativeSecretProvider` over the restazy-owned `credentials` service,
   which exposes `CredentialId::for_workspace` and `CredentialStore::{set,delete,get}`
   over `keyring` 4. Setting an existing key replaces it; deleting a missing key returns
   `NotFound`. There is no plaintext file or process-environment fallback when the
-  native store is unavailable. The adapter maps backend diagnostics to safe Probe
+  native store is unavailable. The adapter maps backend diagnostics to safe restazy
   errors and then to core's diagnostic-free `SecretError`.
 
 `keyring` is a desktop-only dependency, so the CLI dependency graph does not include
@@ -649,7 +649,7 @@ the raw path nor variable names appear in the native entry key. The canonical pa
 survives relative paths and symlinks, but a workspace move or rename changes its
 identity and leaves the old credential behind. Environment and variable names are the
 only durable identities, so renaming either also requires storing the value again.
-Inherited declarations are scoped to the selected effective environment. Probe never
+Inherited declarations are scoped to the selected effective environment. restazy never
 migrates or deletes credentials implicitly: deleting a stored value keeps its
 declaration, and removing a declaration keeps its stored value.
 
@@ -673,7 +673,7 @@ or Environment Manager that initiated them is still open:
 - execution records the identities the native store returned or did not return.
   Store errors are omitted, so a transient failure does not erase metadata.
 
-Credentials created or deleted outside Probe are not discovered until one of those
+Credentials created or deleted outside restazy are not discovered until one of those
 operations observes them. This avoids an operating-system credential query every time
 a placeholder is painted.
 
@@ -729,7 +729,7 @@ Delete cannot overwrite that newer state.
 
 ### Secret Material
 
-Probe does not present secret values. Presentation requests, dry runs, and summaries
+restazy does not present secret values. Presentation requests, dry runs, and summaries
 keep `{{name}}` references; `SecretValue` redacts its formatting; response redaction
 follows [HTTP Execution](#http-execution). Desktop value entry is masked, starts
 empty, and never reveals a stored value. Secret material exists in ordinary process
@@ -753,7 +753,7 @@ Persistence uses stable `.NAME.probe-lock` sidecars beside each document, under
 its canonical parent directory, and standard-library exclusive file locks.
 Sidecar, atomic-write, and new-file staging names must fit the filesystem's path
 and component-length limits. An oversized name fails with a filesystem I/O error;
-Probe does not provide a separate long-filename fallback for locking.
+restazy does not provide a separate long-filename fallback for locking.
 Environment renames acquire both sidecars in sorted path order, deduplicating an
 identical path. Sidecars remain after unlock: unlinking one could split a held
 lock from a waiting writer. They must not be removed while writers are running.
@@ -771,7 +771,7 @@ be regular files owned by the effective user, with no group/other permissions
 and exactly one hard link; symlinks are rejected during open. Unsafe existing
 files are rejected rather than repaired or replaced. Consequently, two Unix
 users editing the same shared document cannot both save: the second user's lock
-open or ownership validation fails. Probe does not fall back to a per-user lock,
+open or ownership validation fails. restazy does not fall back to a per-user lock,
 which would allow concurrent saves. On Windows, sidecars inherit workspace ACLs;
 users allowed to open the same sidecar coordinate through the same lock, and
 reparse-point lock files are rejected. Unix ownership checks have no Windows
@@ -780,7 +780,7 @@ ACL equivalent here.
 The workspace directory and its ancestors must be trusted. A user with permission
 to replace lock files or ancestor directories can defeat advisory coordination.
 Network filesystems must support the platform's file-locking semantics. All
-concurrent writers must use this locking scheme: older Probe versions using
+concurrent writers must use this locking scheme: older restazy versions using
 temporary-directory locks do not coordinate with these sidecars. Upgrade all
 writers together while no saves are running. Atomic replacement and loaded-byte
 conflict detection remain in place, including when lock acquisition fails.
@@ -806,7 +806,7 @@ dirty deletion, and ambiguous rename require an explicit choice. Invalid or part
 written files never replace the last valid workspace.
 
 Accepted reloads rebuild runtime keys and resolve repository selectors for tabs and
-presentation state. Confident file renames may remap selectors. Successful Probe writes
+presentation state. Confident file renames may remap selectors. Successful restazy writes
 refresh the baseline, so their watcher events reconcile as no-ops.
 
 ### Client certificates for HTTP and GraphQL
@@ -827,7 +827,7 @@ Preparation retains borrowed resolution inputs and the provider. Certificate sco
 are built only when converting to HTTP/GraphQL execution. Each enabled domain is
 interpolated before matching, then only the winning entry's paths and passphrase
 are interpolated. The format-independent core template resolver follows the existing
-selected/inherited Probe environment variables, invocation overrides, nested
+selected/inherited restazy environment variables, invocation overrides, nested
 references, secret declarations, and strict/non-strict semantics; it adds no
 variable scopes.
 
@@ -843,7 +843,7 @@ certificates. Desktop
 WebSocket and Copy as cURL snapshots omit certificate declarations, including
 those inside environments. WebSocket transport remains unchanged.
 
-The matching rules below are Probe's own execution contract; OpenCollection does
+The matching rules below are restazy's own execution contract; OpenCollection does
 not define a matching algorithm. Matching applies only to HTTPS. Hostnames are
 ASCII case-insensitive and anchored at both ends. A wildcard must be the entire
 leftmost label: `*.example.com` matches one or more subdomain labels, including
@@ -854,7 +854,7 @@ Variables and `--var` overrides can resolve a domain to a broad pattern such as
 `*.com`, so users should control those values carefully. An empty or
 whitespace-only resolved domain silently matches nothing.
 Trailing dots are significant: `example.com` does not match `example.com.`, while
-`example.com.` does. Probe uses the parsed URL hostname without stripping its dot.
+`example.com.` does. restazy uses the parsed URL hostname without stripping its dot.
 Portless patterns allow any port; an explicit port must equal the effective HTTPS
 port (443 when omitted). IPv4 and bracketed IPv6 literals are supported.
 A valid unbracketed IPv6 literal such as `::1` is interpreted as a whole IPv6 host
@@ -864,12 +864,12 @@ IPv6 port, for example `[::1]:8443`. Domain patterns contain only ASCII letters,
 digits, dots, hyphens, `*`, colons and brackets;
 schemes, paths, userinfo, queries, fragments and regex syntax are not patterns.
 Thus `example.com` never matches `example.com.evil.test`.
-Probe deliberately restricts wildcard placement and avoids URL prefix matching.
+restazy deliberately restricts wildcard placement and avoids URL prefix matching.
 The upstream OpenCollection schema defines certificate fields but
 no matching algorithm: see [certificate schema](https://github.com/opencollection-dev/opencollection/blob/535a5c5803da7a3fe1d575fff23350b4a7c43c6a/packages/oc-schema/src/opencollection.schema.json)
 and [Bruno transport](https://github.com/usebruno/bruno/blob/fd0e623bb6a1cf62a08bfd06c7ea9b61e25f303e/packages/bruno-electron/src/ipc/network/cert-utils.js).
-Bruno interpolates certificate strings with broader variable scopes than Probe;
-Probe uses only its existing environment and invocation variable system.
+Bruno interpolates certificate strings with broader variable scopes than restazy;
+restazy uses only its existing environment and invocation variable system.
 
 `probe-http` receives only a selected `ClientIdentity` (PEM or PKCS#12). Absolute paths remain
 absolute; relative paths use `ExecutionOptions.base_directory`, shared with body

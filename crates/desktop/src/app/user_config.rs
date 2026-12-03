@@ -4,21 +4,28 @@ impl gpui_kit::Global for LoadedUserConfig {}
 
 impl ProbeApp {
     pub(super) fn save_settings(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let Some(ApplicationDialog::Settings { theme: mode }) = self.application_dialog else {
+        let Some(ApplicationDialog::Settings { theme, verify_ssl }) = self.application_dialog
+        else {
             return;
         };
-        if self.saving_user_config || self.user_config.theme == mode {
+        if self.saving_user_config
+            || (self.user_config.theme == theme && self.user_config.verify_ssl == verify_ssl)
+        {
             return;
         }
-        let previous = self.user_config.theme;
+        let previous = self.user_config.clone();
+        let mut next = previous.clone();
+        next.theme = theme;
+        next.verify_ssl = verify_ssl;
+        let next_for_save = next.clone();
         self.saving_user_config = true;
         cx.notify();
         cx.spawn_in(window, async move |view, window| {
             let result = window
-                .background_spawn(async move { UserConfig::save_theme(previous, mode) })
+                .background_spawn(async move { UserConfig::save(previous, next_for_save) })
                 .await;
             let _ = view.update_in(window, |view, window, cx| {
-                view.complete_settings_save(mode, result, window, cx);
+                view.complete_settings_save(next, result, window, cx);
             });
         })
         .detach();
@@ -26,7 +33,7 @@ impl ProbeApp {
 
     fn complete_settings_save(
         &mut self,
-        mode: ThemeMode,
+        config: UserConfig,
         result: Result<(), String>,
         window: &mut Window,
         cx: &mut Context<Self>,
@@ -34,7 +41,7 @@ impl ProbeApp {
         self.saving_user_config = false;
         match result {
             Ok(()) => {
-                self.apply_theme_mode(mode, window, cx);
+                self.apply_settings(config, window, cx);
                 cx.set_global(LoadedUserConfig {
                     config: self.user_config.clone(),
                     error: None,
@@ -48,9 +55,9 @@ impl ProbeApp {
         cx.notify();
     }
 
-    fn apply_theme_mode(&mut self, mode: ThemeMode, window: &mut Window, cx: &mut Context<Self>) {
-        self.user_config.theme = mode;
-        cx.set_window_appearance(appearance_override(mode));
+    fn apply_settings(&mut self, config: UserConfig, window: &mut Window, cx: &mut Context<Self>) {
+        self.user_config = config;
+        cx.set_window_appearance(appearance_override(self.user_config.theme));
         Theme::sync_theme(self.theme(window), cx);
         window.refresh();
         cx.notify();
@@ -82,6 +89,7 @@ mod tests {
                 view.show_application_dialog(
                     ApplicationDialog::Settings {
                         theme: ThemeMode::System,
+                        verify_ssl: true,
                     },
                     window,
                     cx,
@@ -151,7 +159,8 @@ mod tests {
                 assert!(matches!(
                     view.application_dialog,
                     Some(ApplicationDialog::Settings {
-                        theme: ThemeMode::Dark
+                        theme: ThemeMode::Dark,
+                        verify_ssl: true,
                     })
                 ));
             })
@@ -167,6 +176,26 @@ mod tests {
     }
 
     #[gpui_kit::test]
+    fn ssl_bypass_switch_is_a_draft_until_saved(cx: &mut TestAppContext) {
+        init_settings_test(cx);
+        let window = settings_window(cx);
+        show_settings(window, cx);
+        click_settings_control(window, cx, "settings-verify-ssl");
+        window
+            .update(cx, |view, _, _| {
+                assert!(view.user_config.verify_ssl);
+                assert!(matches!(
+                    view.application_dialog,
+                    Some(ApplicationDialog::Settings {
+                        verify_ssl: false,
+                        ..
+                    })
+                ));
+            })
+            .unwrap();
+    }
+
+    #[gpui_kit::test]
     fn settings_save_keeps_draft_on_failure_and_applies_only_after_success(
         cx: &mut TestAppContext,
     ) {
@@ -177,6 +206,7 @@ mod tests {
                 view.show_application_dialog(
                     ApplicationDialog::Settings {
                         theme: ThemeMode::Dark,
+                        verify_ssl: true,
                     },
                     window,
                     cx,
@@ -186,7 +216,10 @@ mod tests {
                 assert!(view.application_dialog.is_some());
                 assert_eq!(view.user_config.theme, ThemeMode::System);
                 view.complete_settings_save(
-                    ThemeMode::Dark,
+                    UserConfig {
+                        theme: ThemeMode::Dark,
+                        verify_ssl: true,
+                    },
                     Err("Could not save settings".into()),
                     window,
                     cx,
@@ -196,10 +229,19 @@ mod tests {
                 assert!(matches!(
                     view.application_dialog,
                     Some(ApplicationDialog::Settings {
-                        theme: ThemeMode::Dark
+                        theme: ThemeMode::Dark,
+                        verify_ssl: true,
                     })
                 ));
-                view.complete_settings_save(ThemeMode::Dark, Ok(()), window, cx);
+                view.complete_settings_save(
+                    UserConfig {
+                        theme: ThemeMode::Dark,
+                        verify_ssl: true,
+                    },
+                    Ok(()),
+                    window,
+                    cx,
+                );
                 assert_eq!(view.user_config.theme, ThemeMode::Dark);
                 assert_eq!(
                     view.theme(window).appearance,
@@ -278,6 +320,7 @@ mod tests {
                         _ => view.show_application_dialog(
                             ApplicationDialog::Settings {
                                 theme: ThemeMode::Dark,
+                                verify_ssl: true,
                             },
                             window,
                             cx,
@@ -306,7 +349,8 @@ mod tests {
                         _ => assert!(matches!(
                             view.application_dialog,
                             Some(ApplicationDialog::Settings {
-                                theme: ThemeMode::Dark
+                                theme: ThemeMode::Dark,
+                                verify_ssl: true,
                             })
                         )),
                     }

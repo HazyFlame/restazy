@@ -7,20 +7,20 @@ license.workspace = true
 rust-version.workspace = true
 
 [package.metadata.bundle]
-name = "Probe"
-identifier = "dev.probe.desktop"
+name = "restazy"
+identifier = "dev.restazy.desktop"
 icon = [
-    "crates/desktop/assets/app-icon/macos/Probe.icns",
-    "crates/desktop/assets/app-icon/windows/Probe.ico",
-    "crates/desktop/assets/app-icon/linux/hicolor/32x32/apps/dev.probe.desktop.png",
-    "crates/desktop/assets/app-icon/linux/hicolor/128x128/apps/dev.probe.desktop.png",
-    "crates/desktop/assets/app-icon/linux/hicolor/256x256/apps/dev.probe.desktop.png",
-    "crates/desktop/assets/app-icon/linux/hicolor/512x512/apps/dev.probe.desktop.png",
+    "crates/desktop/assets/app-icon/macos/restazy.icns",
+    "crates/desktop/assets/app-icon/windows/restazy.ico",
+    "crates/desktop/assets/app-icon/linux/hicolor/32x32/apps/dev.restazy.desktop.png",
+    "crates/desktop/assets/app-icon/linux/hicolor/128x128/apps/dev.restazy.desktop.png",
+    "crates/desktop/assets/app-icon/linux/hicolor/256x256/apps/dev.restazy.desktop.png",
+    "crates/desktop/assets/app-icon/linux/hicolor/512x512/apps/dev.restazy.desktop.png",
 ]
 category = "Developer Tool"
 short_description = "A fast, native, local-first API client"
-long_description = "Probe is a native API client for working with local OpenCollection workspaces."
-linux_startup_wm_class = "dev.probe.desktop"
+long_description = "restazy is a native API client for working with local OpenCollection workspaces."
+linux_startup_wm_class = "dev.restazy.desktop"
 
 [features]
 # Opt-in instrumentation; ordinary desktop builds contain no benchmark hooks.

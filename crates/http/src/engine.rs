@@ -49,7 +49,7 @@ impl HttpEngine {
     /// Creates an engine with the default redirect policy.
     pub fn new() -> Result<Self, HttpError> {
         Ok(Self {
-            default_client: build_client(true, DEFAULT_MAX_REDIRECTS, None)?,
+            default_client: build_client(true, DEFAULT_MAX_REDIRECTS, None, true)?,
         })
     }
 
@@ -260,17 +260,19 @@ impl HttpEngine {
     ) -> Result<Client, HttpError> {
         let follow = settings.follow_redirects.unwrap_or(true);
         let maximum = settings.max_redirects.unwrap_or(DEFAULT_MAX_REDIRECTS);
+        let verify_ssl = options.verify_ssl;
         if let Some(identity) = &options.client_identity {
             return build_client(
                 follow,
                 maximum,
                 Some((identity.load(options).await?, identity.clone())),
+                verify_ssl,
             );
         }
-        if follow && maximum == DEFAULT_MAX_REDIRECTS {
+        if verify_ssl && follow && maximum == DEFAULT_MAX_REDIRECTS {
             Ok(self.default_client.clone())
         } else {
-            build_client(follow, maximum, None)
+            build_client(follow, maximum, None, verify_ssl)
         }
     }
 }
@@ -284,15 +286,23 @@ fn build_client(
     follow_redirects: bool,
     maximum: usize,
     identity: Option<(reqwest::Identity, crate::ClientIdentity)>,
+    verify_ssl: bool,
 ) -> Result<Client, HttpError> {
-    configure_client(Client::builder(), follow_redirects, maximum, identity)
+    configure_client_with_verification(
+        Client::builder(),
+        follow_redirects,
+        maximum,
+        identity,
+        verify_ssl,
+    )
 }
 
-fn configure_client(
+fn configure_client_with_verification(
     builder: reqwest::ClientBuilder,
     follow_redirects: bool,
     maximum: usize,
     identity: Option<(reqwest::Identity, crate::ClientIdentity)>,
+    verify_ssl: bool,
 ) -> Result<Client, HttpError> {
     let authenticated = identity.is_some();
     let policy = if !follow_redirects {
@@ -303,6 +313,13 @@ fn configure_client(
         Policy::limited(maximum)
     };
     let mut builder = builder.redirect(policy);
+    if !verify_ssl {
+        // Explicit opt-out for local self-signed endpoints. The default client
+        // is never reused in this mode.
+        builder = builder
+            .danger_accept_invalid_certs(true)
+            .danger_accept_invalid_hostnames(true);
+    }
     if let Some((identity, _)) = identity {
         // Proxy TLS must never inherit the host-scoped client certificate resolver.
         builder = builder.no_proxy().identity(identity);

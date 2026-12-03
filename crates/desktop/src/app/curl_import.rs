@@ -26,7 +26,73 @@ impl CurlImport {
     }
 }
 
+/// True when an address-bar value should be treated as a pasted cURL command.
+fn is_curl_input(value: &str) -> bool {
+    let value = value.trim_start();
+    value.len() > 4
+        && value[..4].eq_ignore_ascii_case("curl")
+        && matches!(value.as_bytes()[4], b' ' | b'\t' | b'\n' | b'\r' | b'\\')
+}
+
+/// Applies a parsed cURL command to an existing request without replacing its
+/// metadata or documentation.
+fn apply_imported_curl(target: &mut Request, parsed: Request) {
+    target.method = parsed.method;
+    target.url = parsed.url;
+    target.headers = parsed.headers;
+    target.query_parameters = parsed.query_parameters;
+    target.path_parameters = parsed.path_parameters;
+    target.kind = parsed.kind;
+    target.authentication = parsed.authentication;
+    target.settings = parsed.settings;
+}
+
 impl ProbeApp {
+    /// Handles URL-bar edits, importing a pasted cURL command when present.
+    pub(super) fn apply_url_bar_input(
+        &mut self,
+        key: RequestKey,
+        value: gpui_kit::SharedString,
+        cx: &mut Context<Self>,
+    ) {
+        let input = value.as_ref();
+        let websocket = self
+            .loaded_workspace
+            .as_ref()
+            .and_then(|loaded| loaded.workspace().request(key))
+            .is_some_and(|request| request.kind.is_websocket());
+        if websocket || !is_curl_input(input) {
+            self.edit_request(key, |request| apply_url_bar_value(request, input), cx);
+            return;
+        }
+        match parse_curl(input) {
+            Ok(parsed) if matches!(parsed.kind, probe_core::RequestKind::Http { .. }) => {
+                self.edit_request(key, |request| apply_imported_curl(request, parsed), cx);
+                self.show_toast(
+                    ToastIntent::Success,
+                    "cURL command imported into this request.",
+                    cx,
+                );
+            }
+            Ok(_) => {
+                self.show_toast(
+                    ToastIntent::Error,
+                    "Only HTTP cURL commands can be imported into the address bar.",
+                    cx,
+                );
+                cx.notify();
+            }
+            Err(error) => {
+                self.show_toast(
+                    ToastIntent::Error,
+                    format!("Cannot import cURL: {error}"),
+                    cx,
+                );
+                cx.notify();
+            }
+        }
+    }
+
     pub(super) fn curl_import_in_progress(&self) -> bool {
         self.structure_task.is_some()
             && self
@@ -295,6 +361,40 @@ impl ProbeApp {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn address_bar_only_imports_curl_prefixed_input() {
+        assert!(is_curl_input("curl https://example.test"));
+        assert!(is_curl_input("  CURL -X POST https://example.test"));
+        assert!(!is_curl_input("curl"));
+        assert!(!is_curl_input("https://example.test"));
+        assert!(!is_curl_input("curlx https://example.test"));
+    }
+
+    #[test]
+    fn address_bar_import_replaces_request_fields_but_keeps_metadata() {
+        let name = "Existing request".to_owned();
+        let mut target = Request {
+            metadata: probe_core::ItemMetadata {
+                name: Some(name.clone()),
+                ..Default::default()
+            },
+            ..Request::default()
+        };
+        let parsed = parse_curl(
+            "curl -X PUT 'https://example.test/items?draft=1' -H 'Accept: text/xml' --data-raw '<a/>'",
+        )
+        .unwrap();
+        apply_imported_curl(&mut target, parsed);
+        assert_eq!(target.metadata.name, Some(name));
+        assert_eq!(target.method.as_deref(), Some("PUT"));
+        assert_eq!(
+            target.url.as_deref(),
+            Some("https://example.test/items?draft=1")
+        );
+        assert!(target.headers.iter().any(|header| header.name == "Accept"));
+        assert!(target.http_body().is_some());
+    }
 
     #[test]
     fn warns_for_literal_authentication_and_cookies_without_exposing_values() {

@@ -308,7 +308,7 @@ fn legacy_expect_migration_also_applies_to_non_run_commands() {
             assert_eq!(value["error"]["category"], "invalid_arguments");
             assert_eq!(
                 value["error"]["message"],
-                "--expect was removed after Probe v1.1.1; migrate to --assert 'response.status equals 200' (repeat --assert for AND checks)"
+                "--expect was removed after restazy v1.1.1; migrate to --assert 'response.status equals 200' (repeat --assert for AND checks)"
             );
             assert!(output.stderr.is_empty());
         }

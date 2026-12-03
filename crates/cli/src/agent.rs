@@ -73,7 +73,7 @@ fn install_at(home: Option<&Path>, force: bool) -> Result<CommandOutput, CliErro
         return Err(CliError {
             category: "agent_skill_exists",
             message: format!(
-                "Probe agent skill at {} differs or is incomplete; use 'probe agent skill install --force' to replace its files",
+                "restazy agent skill at {} differs or is incomplete; use 'probe agent skill install --force' to replace its files",
                 destination.display()
             ),
             exit_code: PERSISTENCE_EXIT_CODE,
@@ -121,7 +121,7 @@ fn output(path: PathBuf, changed: bool) -> CommandOutput {
         "Already installed"
     };
     CommandOutput {
-        human: format!("{action} Probe agent skill\nPath: {}\n", path.display()),
+        human: format!("{action} restazy agent skill\nPath: {}\n", path.display()),
         json: json!({ "installed": true, "changed": changed, "path": path, "version": version() }),
     }
 }
@@ -166,7 +166,7 @@ fn filesystem_error(path: &Path, error: io::Error) -> CliError {
     CliError {
         category: "persistence_error",
         message: format!(
-            "cannot install Probe agent skill at {}: {error}",
+            "cannot install restazy agent skill at {}: {error}",
             path.display()
         ),
         exit_code: PERSISTENCE_EXIT_CODE,

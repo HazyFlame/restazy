@@ -5,10 +5,7 @@ fn about_app_icon() -> Arc<gpui_kit::Image> {
     ICON.get_or_init(|| {
         Arc::new(gpui_kit::Image::from_bytes(
             gpui_kit::ImageFormat::Png,
-            include_bytes!(
-                "../../../assets/app-icon/linux/hicolor/128x128/apps/dev.probe.desktop.png"
-            )
-            .to_vec(),
+            include_bytes!("../../../assets/app-icon/source/restazy-logo.png").to_vec(),
         ))
     })
     .clone()
@@ -23,7 +20,7 @@ impl ProbeApp {
         cx: &mut Context<Self>,
     ) -> gpui_kit::Div {
         let settings_theme = match self.application_dialog {
-            Some(ApplicationDialog::Settings { theme }) => Some(theme),
+            Some(ApplicationDialog::Settings { theme, .. }) => Some(theme),
             _ => None,
         };
         let mut actions = components::dialog_actions(theme);
@@ -191,54 +188,113 @@ impl ProbeApp {
                 });
         }
 
-        if let ApplicationDialog::Settings { theme: draft_theme } = dialog {
+        if let ApplicationDialog::Settings {
+            theme: draft_theme,
+            verify_ssl: draft_verify_ssl,
+        } = dialog
+        {
             content = content.p(px(theme.metrics.spacing_4 + theme.metrics.spacing_1));
-            let view = cx.weak_entity();
-            content = content.child(
-                div()
-                    .mt(px(theme.metrics.spacing_4))
-                    .flex()
-                    .items_center()
-                    .justify_between()
-                    .gap(px(theme.metrics.spacing_3))
-                    .child(
-                        div()
-                            .text_size(px(theme.typography.body_size))
-                            .font_weight(FontWeight::MEDIUM)
-                            .text_color(theme.colors.text.secondary)
-                            .child("Theme mode"),
-                    )
-                    .child(
-                        div().w(px(180.0)).flex_none().child(
-                            components::dropdown(
-                                theme,
-                                "settings-theme-mode",
-                                "Theme mode",
-                                Some(*draft_theme),
-                                vec![
-                                    (ThemeMode::System, "System".to_owned()),
-                                    (ThemeMode::Light, "Light".to_owned()),
-                                    (ThemeMode::Dark, "Dark".to_owned()),
-                                ],
-                                180.0,
-                                move |mode, _, cx| {
-                                    if let Some(mode) = mode.copied() {
-                                        let _ = view.update(cx, |view, cx| {
+            let theme_view = cx.weak_entity();
+            let ssl_view = cx.weak_entity();
+            content = content
+                .child(
+                    div()
+                        .mt(px(theme.metrics.spacing_4))
+                        .flex()
+                        .items_center()
+                        .justify_between()
+                        .gap(px(theme.metrics.spacing_3))
+                        .child(
+                            div()
+                                .text_size(px(theme.typography.body_size))
+                                .font_weight(FontWeight::MEDIUM)
+                                .text_color(theme.colors.text.secondary)
+                                .child("Theme mode"),
+                        )
+                        .child(
+                            div().w(px(180.0)).flex_none().child(
+                                components::dropdown(
+                                    theme,
+                                    "settings-theme-mode",
+                                    "Theme mode",
+                                    Some(*draft_theme),
+                                    vec![
+                                        (ThemeMode::System, "System".to_owned()),
+                                        (ThemeMode::Light, "Light".to_owned()),
+                                        (ThemeMode::Dark, "Dark".to_owned()),
+                                    ],
+                                    180.0,
+                                    move |mode, _, cx| {
+                                        if let Some(mode) = mode.copied() {
+                                            let _ = theme_view.update(cx, |view, cx| {
+                                                if !view.saving_user_config
+                                                    && let Some(ApplicationDialog::Settings {
+                                                        theme, ..
+                                                    }) = &mut view.application_dialog
+                                                {
+                                                    *theme = mode;
+                                                    cx.notify();
+                                                }
+                                            });
+                                        }
+                                    },
+                                )
+                                .disabled(self.saving_user_config),
+                            ),
+                        ),
+                )
+                .child(
+                    div()
+                        .mt(px(theme.metrics.spacing_3))
+                        .flex()
+                        .items_center()
+                        .justify_between()
+                        .gap(px(theme.metrics.spacing_3))
+                        .child(
+                            div()
+                                .min_w(px(0.0))
+                                .flex()
+                                .flex_col()
+                                .gap(px(theme.metrics.spacing_1))
+                                .child(
+                                    div()
+                                        .text_size(px(theme.typography.body_size))
+                                        .font_weight(FontWeight::MEDIUM)
+                                        .text_color(theme.colors.text.secondary)
+                                        .child("Bypass SSL verification"),
+                                )
+                                .child(
+                                    div()
+                                        .text_size(px(theme.typography.caption_size))
+                                        .text_color(theme.colors.text.muted)
+                                        .child("Accept self-signed certificates. Use only for trusted local endpoints."),
+                                ),
+                        )
+                        .child(
+                            div()
+                                .id("settings-verify-ssl")
+                                .debug_selector(|| "settings-verify-ssl".into())
+                                .child(components::switch(
+                                    theme,
+                                    "settings-verify-ssl",
+                                    "Bypass SSL verification",
+                                    !*draft_verify_ssl,
+                                    self.saving_user_config,
+                                    move |checked, _, cx| {
+                                        let _ = ssl_view.update(cx, |view, cx| {
                                             if !view.saving_user_config
-                                                && let Some(ApplicationDialog::Settings { theme }) =
-                                                    &mut view.application_dialog
+                                                && let Some(ApplicationDialog::Settings {
+                                                    verify_ssl, ..
+                                                }) = &mut view.application_dialog
                                             {
-                                                *theme = mode;
+                                                *verify_ssl = !checked;
                                                 cx.notify();
                                             }
                                         });
-                                    }
-                                },
-                            )
-                            .disabled(self.saving_user_config),
+                                    },
+                                )),
                         ),
-                    ),
-            );
+                );
         }
 
         if let Some(specs) = dialog.action_specs() {

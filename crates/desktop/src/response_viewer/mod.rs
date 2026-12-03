@@ -21,7 +21,7 @@ use crate::response_inspector::{
 };
 use encode::page_bytes;
 pub(crate) use encode::{encode_base64, encode_hex};
-pub(crate) use prepare::{PrettyBody, prepare_document, pretty_body};
+pub(crate) use prepare::{PrettyBody, prepare_document, pretty_body, pretty_xml_text};
 use probe_http::ResponseHeader;
 pub(crate) use search::join_header_lines;
 

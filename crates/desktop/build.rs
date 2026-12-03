@@ -1,6 +1,6 @@
 use std::{env, error::Error, ffi::OsStr};
 
-const WINDOWS_ICON: &str = "assets/app-icon/windows/Probe.ico";
+const WINDOWS_ICON: &str = "assets/app-icon/windows/restazy.ico";
 
 fn main() -> Result<(), Box<dyn Error>> {
     println!("cargo::rerun-if-changed={WINDOWS_ICON}");

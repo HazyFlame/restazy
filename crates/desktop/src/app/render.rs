@@ -92,7 +92,7 @@ impl Render for ProbeApp {
             .size_full()
             .relative()
             .track_focus(&self.focus_handle)
-            .key_context("Probe")
+            .key_context("restazy")
             .bg(theme.colors.surfaces.window)
             .text_color(theme.colors.text.primary)
             .font_family(theme.typography.interface_family)
@@ -211,6 +211,7 @@ impl Render for ProbeApp {
                     view.show_application_dialog(
                         ApplicationDialog::Settings {
                             theme: view.user_config.theme,
+                            verify_ssl: view.user_config.verify_ssl,
                         },
                         window,
                         cx,

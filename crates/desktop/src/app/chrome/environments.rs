@@ -1204,7 +1204,7 @@ impl ProbeApp {
                     input.update(cx, |input, cx| input.focus(window, cx));
                 })
                 .child(Input::new(&dialog.input)))
-            .child(components::dialog_description(theme, "Stored in your system credential store. The value is never saved to this collection or displayed by Probe.")
+            .child(components::dialog_description(theme, "Stored in your system credential store. The value is never saved to this collection or displayed by restazy.")
                 .mt(px(theme.metrics.spacing_2)))
             .when_some(dialog.error, |content, error| content.child(
                 components::dialog_description(theme, error).mt(px(theme.metrics.spacing_2)).text_color(theme.colors.status.error)

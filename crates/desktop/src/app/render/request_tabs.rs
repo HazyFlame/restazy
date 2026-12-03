@@ -432,8 +432,113 @@ impl ProbeApp {
         else {
             return;
         };
+        let previous = request.http_body().and_then(BodyEditorKind::from_body);
         self.request_editor.switch_body_kind(key, request, kind);
+        sync_content_type_header(request, previous, kind);
         self.persistence.edited(key);
         cx.notify();
+    }
+}
+
+/// Keeps a single default `Content-Type` header aligned with the selected raw
+/// body type. A header with a user-chosen value is never overwritten.
+fn sync_content_type_header(
+    request: &mut Request,
+    previous: Option<BodyEditorKind>,
+    next: BodyEditorKind,
+) {
+    let next_value = body_content_type(next);
+    let previous_value = previous.and_then(body_content_type);
+    let existing = request
+        .headers
+        .iter()
+        .position(|header| header.name.eq_ignore_ascii_case("content-type"));
+
+    match (existing, next_value) {
+        (Some(index), Some(value)) => {
+            let header = &mut request.headers[index];
+            if previous_value.is_none_or(|previous| {
+                header.value.trim().is_empty() || header.value.eq_ignore_ascii_case(previous)
+            }) {
+                header.value = value.to_owned();
+                header.disabled = false;
+            }
+        }
+        (Some(index), None) => {
+            let removable = request.headers[index].value.trim().is_empty()
+                || previous_value.is_some_and(|previous| {
+                    request.headers[index].value.eq_ignore_ascii_case(previous)
+                });
+            if removable {
+                request.headers.remove(index);
+            }
+        }
+        (None, Some(value)) => request.headers.insert(
+            0,
+            Header {
+                name: "Content-Type".to_owned(),
+                value: value.to_owned(),
+                disabled: false,
+            },
+        ),
+        (None, None) => {}
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn request_with_header(value: &str) -> Request {
+        Request {
+            headers: vec![Header {
+                name: "Content-Type".into(),
+                value: value.into(),
+                disabled: false,
+            }],
+            ..Request::default()
+        }
+    }
+
+    #[test]
+    fn content_type_header_follows_json_and_xml_body_changes() {
+        let mut request = Request::default();
+        sync_content_type_header(&mut request, None, BodyEditorKind::Json);
+        assert_eq!(request.headers[0].value, "application/json");
+        sync_content_type_header(
+            &mut request,
+            Some(BodyEditorKind::Json),
+            BodyEditorKind::Xml,
+        );
+        assert_eq!(request.headers.len(), 1);
+        assert_eq!(request.headers[0].value, "text/xml");
+        sync_content_type_header(
+            &mut request,
+            Some(BodyEditorKind::Xml),
+            BodyEditorKind::Json,
+        );
+        assert_eq!(request.headers[0].value, "application/json");
+    }
+
+    #[test]
+    fn custom_content_type_header_is_preserved() {
+        let mut request = request_with_header("application/vnd.custom+json");
+        sync_content_type_header(
+            &mut request,
+            Some(BodyEditorKind::Json),
+            BodyEditorKind::Xml,
+        );
+        assert_eq!(request.headers[0].value, "application/vnd.custom+json");
+    }
+
+    #[test]
+    fn default_content_type_header_is_removed_without_a_raw_body() {
+        let mut request = request_with_header("text/xml");
+        sync_content_type_header(
+            &mut request,
+            Some(BodyEditorKind::Xml),
+            BodyEditorKind::None,
+        );
+        assert!(request.headers.is_empty());
     }
 }

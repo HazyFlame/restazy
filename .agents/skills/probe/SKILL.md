@@ -1,13 +1,13 @@
 ---
 name: probe
-description: Use Probe CLI to inspect, edit, validate, and execute OpenCollection API collections. Prefer Probe commands over manually editing OpenCollection YAML when Probe supports the operation.
+description: Use restazy CLI to inspect, edit, validate, and execute OpenCollection API collections. Prefer restazy commands over manually editing OpenCollection YAML when restazy supports the operation.
 ---
 
-# Probe
+# restazy
 
-Use Probe as the primary interface for working with OpenCollection API collections.
+Use restazy as the primary interface for working with OpenCollection API collections.
 
-Probe is designed to be scriptable and agent-friendly. Prefer structured CLI commands and `--json` output over parsing human-readable output.
+restazy is designed to be scriptable and agent-friendly. Prefer structured CLI commands and `--json` output over parsing human-readable output.
 
 ## Core workflow
 
@@ -21,13 +21,13 @@ When modifying an existing request:
 6. Execute the request only when execution is appropriate.
 7. Consult the [CLI reference](references/cli.md) for response assertions and bounded WebSocket execution.
 
-Do not manually edit OpenCollection YAML unless Probe cannot perform the required operation.
+Do not manually edit OpenCollection YAML unless restazy cannot perform the required operation.
 
 ## CLI reference
 
-Before inventing a command, flag, or behavior, consult the full Probe CLI documentation.
+Before inventing a command, flag, or behavior, consult the full restazy CLI documentation.
 
-- In the Probe repository: [docs/CLI.md](../../../docs/CLI.md)
+- In the restazy repository: [docs/CLI.md](../../../docs/CLI.md)
 - When installed as an agent skill: `references/cli.md`
 
 Treat that documentation as the source of truth for CLI syntax and edge cases.
@@ -171,7 +171,7 @@ probe request run <path> <selector> \
   --json
 ```
 
-Dry runs use Probe's normal request preparation path but do not open a network connection.
+Dry runs use restazy's normal request preparation path but do not open a network connection.
 
 Prefer dry runs before live execution when:
 
@@ -211,7 +211,7 @@ Do not replace a secret reference such as:
 
 with a literal credential.
 
-When CLI secret resolution is required and the process environment is the intended provider, Probe supports:
+When CLI secret resolution is required and the process environment is the intended provider, restazy supports:
 
 ```bash
 --secret-provider env
@@ -225,11 +225,11 @@ Prefer environment-based secret injection over passing secret values directly on
 
 For agent workflows, prefer `--json` whenever the command supports it.
 
-Use structured fields and stable error categories from Probe output. Do not scrape human-readable output when equivalent JSON is available.
+Use structured fields and stable error categories from restazy output. Do not scrape human-readable output when equivalent JSON is available.
 
 ## GraphQL
 
-Probe stores GraphQL requests natively in OpenCollection.
+restazy stores GraphQL requests natively in OpenCollection.
 
 Use the GraphQL-specific request fields rather than manually converting GraphQL requests into generic HTTP bodies.
 
@@ -242,11 +242,11 @@ Available request fields include:
 --graphql-extensions
 ```
 
-Do not convert an existing HTTP request into GraphQL, or GraphQL into HTTP, using `request set` if Probe does not support that conversion. Recreate the request when protocol conversion is required.
+Do not convert an existing HTTP request into GraphQL, or GraphQL into HTTP, using `request set` if restazy does not support that conversion. Recreate the request when protocol conversion is required.
 
 ## Collection and folder metadata
 
-Use Probe commands to modify collection and folder metadata rather than editing YAML directly:
+Use restazy commands to modify collection and folder metadata rather than editing YAML directly:
 
 ```bash
 probe collection get
@@ -262,7 +262,7 @@ Respect the distinction between setting a value, setting JSON null where support
 
 ## Imports
 
-Probe can import supported external API-client formats.
+restazy can import supported external API-client formats.
 
 Use the dedicated import commands instead of manually converting files:
 
@@ -301,7 +301,7 @@ request list
 
 Skip unnecessary steps when the task does not require them.
 
-The goal is to use Probe as the authoritative interface for OpenCollection operations, while keeping changes deterministic, inspectable, and safe.
+The goal is to use restazy as the authoritative interface for OpenCollection operations, while keeping changes deterministic, inspectable, and safe.
 ## WebSocket execution
 
 Consult the [CLI reference](references/cli.md) for bounded WebSocket execution,

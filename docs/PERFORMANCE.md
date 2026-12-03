@@ -22,7 +22,7 @@ The benchmark groups measure separate boundaries:
   timed.
 - `request_lookup`: in-memory lookup through a session-only `RequestKey`, cycling
   across the loaded workspace.
-- `cli_startup/help`: operating-system process creation and Probe startup through
+- `cli_startup/help`: operating-system process creation and restazy startup through
   rendering `probe --help`.
 - `environment_resolution`: resolving a three-level `extends` chain of 10, 100, and
   500 variables. The leaf interpolates a parent value, so nested variable resolution
@@ -67,7 +67,7 @@ Generated files are named `workspace-100.yml`, `workspace-1000.yml`, and
 
 ## Peak memory
 
-Build Probe and generate the fixtures first:
+Build restazy and generate the fixtures first:
 
 ```bash
 cargo build --release -p probe-cli
@@ -311,7 +311,7 @@ Ordinary builds contain no hooks. Feature-enabled builds behave normally unless
 
 Two milestones are recorded:
 
-- `first_frame`: the callback following the initial Probe view's rendered frame.
+- `first_frame`: the callback following the initial restazy view's rendered frame.
 - `session_ready`: the callback following a frame with the session loaded,
   collection integrated, saved tab selected, and pending tab reveal processed.
   Empty sessions wait for the session read to finish too. Restore failures fail
@@ -344,7 +344,7 @@ Record the commit, dirty-worktree state, date, CPU, Rust version, theme, and dis
 refresh rate with a baseline. Compare the same machine and build profile. These
 repeated launches primarily measure warm filesystem/OS caches; collect the first
 launch after reboot separately when investigating cold startup. Do not infer cold
-startup by deleting Probe's user data or flushing system caches. There is no CI
+startup by deleting restazy's user data or flushing system caches. There is no CI
 latency threshold until representative baselines are stable.
 
 ### Desktop reference run (2026-10-16)

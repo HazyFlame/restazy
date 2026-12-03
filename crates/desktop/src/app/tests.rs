@@ -303,7 +303,7 @@ fn yaak_fixture(name: &str) -> PathBuf {
 fn about_dialog_describes_the_app_and_offers_done() {
     let dialog = ApplicationDialog::About;
 
-    assert_eq!(dialog.title(), "Probe");
+    assert_eq!(dialog.title(), "restazy");
     assert!(dialog.description().contains("API client"));
     assert_eq!(dialog.action_specs().unwrap()[0].label, "Done");
     assert_eq!(
@@ -747,7 +747,7 @@ fn macos_system_menu_delegates_services_to_the_operating_system() {
             .iter()
             .map(|menu| menu.name.to_string())
             .collect::<Vec<_>>(),
-        ["Probe", "File", "Edit", "View", "Window"]
+        ["restazy", "File", "Edit", "View", "Window"]
     );
     assert!(menus[0].items.iter().any(|item| {
         matches!(
@@ -902,7 +902,7 @@ fn import_diagnostics_aggregate_repeated_issues() {
             resource_type: "http_request".to_owned(),
             resource_id: Some(format!("rq_{index}")),
             field: Some("description".to_owned()),
-            message: "request descriptions cannot be represented by the current Probe domain"
+            message: "request descriptions cannot be represented by the current restazy domain"
                 .to_owned(),
         })
         .collect::<Vec<_>>();

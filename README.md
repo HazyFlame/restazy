@@ -1,11 +1,11 @@
-# Probe
+# restazy
 
 [![Latest release](https://img.shields.io/github/v/release/crizant/probe)](https://github.com/crizant/probe/releases/latest)
 [![CI](https://github.com/crizant/probe/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/crizant/probe/actions/workflows/ci.yml)
 [![GitHub stars](https://img.shields.io/github/stars/crizant/probe)](https://github.com/crizant/probe)
 [![License: Apache-2.0](https://img.shields.io/github/license/crizant/probe)](LICENSE)
 
-<img src="docs/assets/probe-app-icon.png" alt="Probe app icon" width="128" height="128" />
+<img src="docs/assets/probe-app-icon.png" alt="restazy app icon" width="128" height="128" />
 
 A fast, native, local-first API client for macOS, Windows, and Linux.
 
@@ -19,9 +19,9 @@ The project provides two first-class interfaces:
 
 Both interfaces use the same Rust application and domain layers.
 
-![Probe CLI demo](demo/demo.gif)
+![restazy CLI demo](demo/demo.gif)
 
-![Probe screenshot](docs/assets/screenshot.png)
+![restazy screenshot](docs/assets/screenshot.png)
 
 ## Goals
 
@@ -60,41 +60,41 @@ To check response status codes and JSON fields, follow
 
 ## Installation
 
-Download the latest version of Probe for your platform from the [GitHub Releases](https://github.com/crizant/probe/releases) page.
+Download the latest version of restazy for your platform from the [GitHub Releases](https://github.com/crizant/probe/releases) page.
 
 ### macOS
 
-Download the macOS release and move **Probe.app** to your Applications folder.
+Download the macOS release and move **restazy.app** to your Applications folder.
 
-Probe is currently distributed without Apple code signing or notarization. Because of this, macOS may prevent the application from opening and show a warning that the developer cannot be verified.
+restazy is currently distributed without Apple code signing or notarization. Because of this, macOS may prevent the application from opening and show a warning that the developer cannot be verified.
 
-To open Probe:
+To open restazy:
 
-1. Try to open **Probe.app** normally.
+1. Try to open **restazy.app** normally.
 2. Open **System Settings → Privacy & Security**.
-3. Scroll down to the Security section and find the message about Probe being blocked.
+3. Scroll down to the Security section and find the message about restazy being blocked.
 4. Click **Open Anyway**, then confirm by clicking **Open**.
 
-Alternatively, right-click **Probe.app** in Finder and choose **Open**. Depending on your macOS version, this may allow you to open the application anyway.
+Alternatively, right-click **restazy.app** in Finder and choose **Open**. Depending on your macOS version, this may allow you to open the application anyway.
 
 > [!NOTE]
-> Probe is a free and open-source project. Apple requires a paid Apple Developer Program membership to distribute a properly signed and notarized macOS application. At the moment, I don't plan to pay the recurring developer fee for this free project, so macOS releases are distributed unsigned.
+> restazy is a free and open-source project. Apple requires a paid Apple Developer Program membership to distribute a properly signed and notarized macOS application. At the moment, I don't plan to pay the recurring developer fee for this free project, so macOS releases are distributed unsigned.
 >
-> If you prefer not to run an unsigned binary, you can inspect the source code and build Probe yourself.
+> If you prefer not to run an unsigned binary, you can inspect the source code and build restazy yourself.
 
 ### Windows
 
-Download the Windows release, extract the archive, and run **Probe.exe**.
+Download the Windows release, extract the archive, and run **restazy.exe**.
 
-Because Probe is currently distributed without a code-signing certificate, Windows may display a Microsoft Defender SmartScreen warning when you launch it for the first time.
+Because restazy is currently distributed without a code-signing certificate, Windows may display a Microsoft Defender SmartScreen warning when you launch it for the first time.
 
 If SmartScreen blocks the application:
 
 1. Click **More info** on the warning.
-2. Verify that the application is **Probe**.
+2. Verify that the application is **restazy**.
 3. Click **Run anyway**.
 
-Probe does not require installation and can be run directly from the extracted folder.
+restazy does not require installation and can be run directly from the extracted folder.
 
 ### Linux
 
@@ -136,7 +136,7 @@ If necessary, make the executable runnable:
 chmod +x probe
 ```
 
-Then launch Probe:
+Then launch restazy:
 
 ```bash
 ./probe
@@ -148,7 +148,7 @@ You can optionally move the executable somewhere on your `PATH`, for example:
 sudo mv probe /usr/local/bin/
 ```
 
-After that, Probe can be launched from anywhere:
+After that, restazy can be launched from anywhere:
 
 ```bash
 probe
@@ -156,7 +156,7 @@ probe
 
 ### CLI
 
-Probe also includes a command-line interface.
+restazy also includes a command-line interface.
 
 After downloading the CLI release for your platform, place the `probe` executable somewhere on your `PATH`.
 
@@ -182,7 +182,7 @@ collection directory, select a request, and send it. Choose an environment when
 requests use variables.
 
 For workspaces stored in Git, add `.*.probe-lock` to the repository's `.gitignore`.
-It covers Probe's persistent lock sidecars in all nested directories. Keep these
+It covers restazy's persistent lock sidecars in all nested directories. Keep these
 local files out of commits: checked-out sidecars can have permissions that prevent
 Unix saves, or belong to another user in a shared checkout. Leave sidecars in place while writers are running; see
 [the persistence locking policy](docs/ARCHITECTURE.md#persistence-and-filesystem-synchronization).
@@ -231,12 +231,12 @@ schemas, and exit codes.
 
 GPUI provides the native application and rendering framework.
 
-Probe uses GPUI Kit's unstyled `gpui_kit::base` layer for interaction, focus,
+restazy uses GPUI Kit's unstyled `gpui_kit::base` layer for interaction, focus,
 accessibility, and default chrome tokens. GPUI Kit coordinates the GPUI and base
 versions; see the [dependency policy](docs/DEVELOPMENT.md#dependencies).
 
-Desktop chrome uses Probe's Porcelain Honey light theme and Graphite Honey dark
-theme through Probe's semantic theme. Domain colors (HTTP methods, status,
+Desktop chrome uses restazy's Porcelain Honey light theme and Graphite Honey dark
+theme through restazy's semantic theme. Domain colors (HTTP methods, status,
 syntax) stay distinct.
 
 ## Development

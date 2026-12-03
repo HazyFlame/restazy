@@ -24,7 +24,7 @@ use std::path::PathBuf;
 pub const MAX_IN_MEMORY_RESPONSE_BYTES: usize = 16 * 1024 * 1024;
 
 /// Filesystem context used while constructing request bodies.
-#[derive(Clone, Debug, Default, Eq, PartialEq)]
+#[derive(Clone, Debug, Eq, PartialEq)]
 pub struct ExecutionOptions {
     /// Base directory for relative request-body file paths.
     pub base_directory: Option<PathBuf>,
@@ -34,4 +34,30 @@ pub struct ExecutionOptions {
     ///
     /// When absent, the complete large body is drained without being retained.
     pub response_cache: Option<ResponseCache>,
+    /// Whether TLS certificates and hostnames are verified. Defaults to `true`.
+    ///
+    /// Disabling verification accepts any certificate and is intended only for
+    /// local development against self-signed endpoints.
+    pub verify_ssl: bool,
+}
+
+impl Default for ExecutionOptions {
+    fn default() -> Self {
+        Self {
+            base_directory: None,
+            client_identity: None,
+            response_cache: None,
+            verify_ssl: true,
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::ExecutionOptions;
+
+    #[test]
+    fn ssl_verification_is_on_by_default() {
+        assert!(ExecutionOptions::default().verify_ssl);
+    }
 }

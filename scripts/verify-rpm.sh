@@ -95,10 +95,10 @@ payload_contains "$cli_rpm" "/usr/bin/probe"
 payload_contains "$cli_rpm" "/usr/share/licenses/probe/LICENSE"
 payload_contains "$desktop_rpm" "/usr/bin/probe-desktop"
 payload_contains "$desktop_rpm" "/usr/share/licenses/probe-desktop/LICENSE"
-payload_contains "$desktop_rpm" "/usr/share/applications/dev.probe.desktop.desktop"
+payload_contains "$desktop_rpm" "/usr/share/applications/dev.restazy.desktop.desktop"
 for size in 16 24 32 48 64 128 256 512; do
   payload_contains "$desktop_rpm" \
-    "/usr/share/icons/hicolor/${size}x${size}/apps/dev.probe.desktop.png"
+    "/usr/share/icons/hicolor/${size}x${size}/apps/dev.restazy.desktop.png"
 done
 
 extract="$(mktemp -d)"
@@ -113,17 +113,17 @@ help_output="$("$extract/cli/usr/bin/probe" --help)"
 [[ -n "$help_output" ]] || die "packaged CLI binary produced no --help output"
 
 cmp -s \
-  "$extract/desktop/usr/share/applications/dev.probe.desktop.desktop" \
-  "$repo_root/packaging/linux/dev.probe.desktop.desktop" \
-  || die "packaged desktop file does not match packaging/linux/dev.probe.desktop.desktop"
+  "$extract/desktop/usr/share/applications/dev.restazy.desktop.desktop" \
+  "$repo_root/packaging/linux/dev.restazy.desktop.desktop" \
+  || die "packaged desktop file does not match packaging/linux/dev.restazy.desktop.desktop"
 cmp -s "$extract/cli/usr/share/licenses/probe/LICENSE" "$repo_root/LICENSE" \
   || die "packaged CLI license does not match LICENSE"
 cmp -s "$extract/desktop/usr/share/licenses/probe-desktop/LICENSE" "$repo_root/LICENSE" \
   || die "packaged desktop license does not match LICENSE"
 for size in 16 24 32 48 64 128 256 512; do
   cmp -s \
-    "$extract/desktop/usr/share/icons/hicolor/${size}x${size}/apps/dev.probe.desktop.png" \
-    "$repo_root/crates/desktop/assets/app-icon/linux/hicolor/${size}x${size}/apps/dev.probe.desktop.png" \
+    "$extract/desktop/usr/share/icons/hicolor/${size}x${size}/apps/dev.restazy.desktop.png" \
+    "$repo_root/crates/desktop/assets/app-icon/linux/hicolor/${size}x${size}/apps/dev.restazy.desktop.png" \
     || die "packaged ${size}x${size} icon does not match the repository icon"
 done
 

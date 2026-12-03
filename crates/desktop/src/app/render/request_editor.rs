@@ -283,11 +283,7 @@ impl ProbeApp {
                                             .with_path_values(&request.path_parameters),
                                         move |value, _, input_cx| {
                                             let _ = url_view.update(input_cx, |view, cx| {
-                                                view.edit_request(
-                                                    key,
-                                                    |request| apply_url_bar_value(request, &value),
-                                                    cx,
-                                                );
+                                                view.apply_url_bar_input(key, value, cx);
                                             });
                                         },
                                     )),

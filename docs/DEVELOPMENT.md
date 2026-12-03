@@ -97,12 +97,12 @@ required CI checks before merging. Stop when the requested work and checks pass.
 ## Final Quality Checks
 
 [Rust-TOPS](https://github.com/Hedronite/rust-tops/blob/v0.1.3/RUST_TOPS.md) is the
-review protocol; [rust-tops.yaml](../rust-tops.yaml) describes Probe's gates.
+review protocol; [rust-tops.yaml](../rust-tops.yaml) describes restazy's gates.
 [CI](../.github/workflows/ci.yml) owns full coverage, CRAP, advisories, and applicable
 mutation checks. Local quality reruns are for failures, coverage gaps, or higher-risk
 changes; coverage also runs workspace tests. Use CI's pinned tool versions when
 installing tools. Use these commands and scripts rather than `cargo tops gate`,
-which duplicates checks and does not enforce Probe's configured thresholds.
+which duplicates checks and does not enforce restazy's configured thresholds.
 
 ### Coverage and CRAP
 

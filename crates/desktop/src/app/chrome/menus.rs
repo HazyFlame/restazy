@@ -276,7 +276,7 @@ impl ProbeApp {
                 id: "desktop-help-menu-popup",
                 label: "Help",
                 width: 190.0,
-                items: vec![DesktopMenuItem::action("About Probe", AboutProbe)],
+                items: vec![DesktopMenuItem::action("About restazy", AboutProbe)],
             },
         }
     }

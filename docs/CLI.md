@@ -75,7 +75,7 @@ No new flag is required. For example,
 `domain: localhost:8443` matches `https://localhost:8443/private`; relative
 `certificateFilePath`, `privateKeyFilePath`, and `pkcs12FilePath` resolve from the workspace base
 directory after interpolation. Certificate domain, path, and passphrase strings
-accept Probe environment variables, `--var` overrides, and secret variables.
+accept restazy environment variables, `--var` overrides, and secret variables.
 `--dry-run` does not resolve secrets used only by certificates, read identity
 files, or decrypt keys. Variables and `--var` overrides can resolve a domain to a
 broad pattern such as `*.com`, so control those values carefully. A domain that
@@ -99,14 +99,14 @@ config:
       passphrase: "{{certPassword}}"
 ```
 
-`agent skill install` installs the Probe agent skill in the current user's
+`agent skill install` installs the restazy agent skill in the current user's
 `~/.agents/skills/probe/`, with `SKILL.md` and `references/cli.md`. Both the
 canonical skill and this CLI reference are embedded in the executable, so the
-installed files match that Probe CLI version without network access or a repository.
+installed files match that restazy CLI version without network access or a repository.
 Identical installations succeed without writing files (`changed: false` in JSON).
 Differing or incomplete existing installations return `agent_skill_exists` (exit 7);
 use `--force` to replace only the two owned files, preserving other content.
-Reinstall with `--force` after upgrading Probe to update the installed skill.
+Reinstall with `--force` after upgrading restazy to update the installed skill.
 JSON includes `installed: true`, `changed`, `path`, and `version` alongside
 `schemaVersion`. `changed` is true for a new or updated installation and false
 when the existing files already match.
@@ -138,7 +138,7 @@ Import is strict by default. Unsupported or unknown data returns
 `unsupported_import` without creating the destination. `--allow-partial` explicitly
 permits those omissions and returns every deterministic compatibility diagnostic in
 `warnings`. Authentication kinds that OpenCollection can store are preserved even if
-Probe's current HTTP engine cannot execute them; those appear as warning diagnostics,
+restazy's current HTTP engine cannot execute them; those appear as warning diagnostics,
 not silent data loss.
 
 `request import curl` imports one POSIX cURL command into an existing bundled or
@@ -300,7 +300,7 @@ Configured text/JSON/XML messages execute as text frames. The official OpenColle
 [WebSocket message schema](https://github.com/opencollection-dev/opencollection/blob/535a5c5803da7a3fe1d575fff23350b4a7c43c6a/packages/oc-schema/src/opencollection.schema.json)
 and [types](https://github.com/opencollection-dev/opencollection/blob/535a5c5803da7a3fe1d575fff23350b4a7c43c6a/packages/oc-types/src/requests/websocket.ts)
 define `binary` message data as a string without an encoding contract. Configured
-binary messages therefore remain unsupported (`UnsupportedBinaryMessage`); Probe
+binary messages therefore remain unsupported (`UnsupportedBinaryMessage`); restazy
 does not assume that persisted data is Base64. Explicit runtime binary input through
 the CLI and desktop is supported independently. Sent and received binary frames use
 the existing Base64 representation: `> [binary/base64] AAEC` or
@@ -374,7 +374,7 @@ Human output shows counts of passed, failed, errored, and disabled assertions.
 codes. Runs with no assertions retain their existing output and exit behavior.
 `--assert` is rejected for WebSocket and `--dry-run`.
 
-### Breaking change from Probe v1.1.1
+### Breaking change from restazy v1.1.1
 
 `--expect` has been removed. Replace `--expect status=200` with
 `--assert 'response.status equals 200'`. The old `status=200|201` OR shorthand has
@@ -386,8 +386,8 @@ change a previously successful run into exit 9; use `--no-assertions` to skip th
 checks. This is a breaking change from v1.1.1, not a backward-compatible 1.x change.
 The next release requires a major version bump under semver.
 
-Probe supports OpenCollection-native GraphQL items (`info.type: graphql` with a `graphql` section).
-Their protocol identity and body stay native when saved. At execution time Probe resolves the same
+restazy supports OpenCollection-native GraphQL items (`info.type: graphql` with a `graphql` section).
+Their protocol identity and body stay native when saved. At execution time restazy resolves the same
 URL, headers, authentication, environment, and runtime variables used by HTTP requests, then prepares
 a GraphQL-over-HTTP request for the shared HTTP engine. `POST` uses a JSON envelope and `GET` uses
 the `query`, `variables`, `operationName`, and `extensions` URL parameters. An HTTP `200` response
@@ -402,7 +402,7 @@ for operation name, pass a JSON string (e.g. `"Viewer"`) to set it or JSON `null
 flags on create also imply that protocol. `request set` cannot convert between HTTP and GraphQL
 protocols; recreate the request instead. OpenCollection 1.0.0
 formally defines `query` and JSON-string `variables` in the
-native GraphQL body. Probe also preserves `operationName` and `extensions` there as forward-compatible
+native GraphQL body. restazy also preserves `operationName` and `extensions` there as forward-compatible
 GraphQL-over-HTTP fields; strict OpenCollection 1.0.0 schema validators may reject those two fields.
 
 `request set` and `request create` also replace headers, query parameters, path
@@ -436,7 +436,7 @@ interpolated, and also work without `--environment`. If a name is repeated, the 
 wins. Runtime variables are never written to the environment or collection source.
 
 An enabled OpenCollection variable declared with `secret: true` has no value in the
-collection file. For `request run --environment <name> --secret-provider env`, Probe
+collection file. For `request run --environment <name> --secret-provider env`, restazy
 reads its effective logical name from the process environment. For example, a
 declaration named `apiToken` reads the process variable `apiToken`; the request
 continues to use `{{apiToken}}`. Inherited declarations and overrides follow the
@@ -567,7 +567,7 @@ existing environment. `--name` on rename is the new identity, matching `environm
 Parent environments cannot be deleted or renamed; that failure is `environment_in_use`.
 Stdin workspaces cannot be persisted.
 
-Before committing, Probe compares the source file with the exact bytes that were
+Before committing, restazy compares the source file with the exact bytes that were
 loaded. If another process changed it, the command fails with `workspace_modified`
 instead of overwriting the external edit. Unknown YAML fields are retained, although
 comments and original formatting may change when the YAML document is serialized.
@@ -627,7 +627,7 @@ Validation succeeds when a valid collection contains future item, body, or param
 types or unsupported authentication fields. `warnings` identifies each retained YAML
 location with a structural `path`, a stable `code`, and the unsupported `value`.
 Authentication warnings can describe values retained in the projected request but
-ignored by Probe's HTTP execution engine.
+ignored by restazy's HTTP execution engine.
 The human output lists up to 20 warnings and the total count. Unknown source values
 remain in the YAML when supported fields are edited and saved.
 
@@ -691,7 +691,7 @@ change type without incrementing the version.
 Postman v2.0 uses `postman_collection_v2_0` as `sourceFormat`.
 `projectionWarnings` uses the same `{path, code, value}` shape as validation
 warnings for values preserved in the created OpenCollection file but unsupported
-by Probe's runtime.
+by restazy's runtime.
 
 `request list --json` returns a `requests` array. Each entry has nullable `method`,
 `name`, and `url` fields plus a string `selector` and a `type` field (`http` or `graphql`).

@@ -113,12 +113,12 @@ impl CommandOutput {
 #[must_use]
 pub const fn help() -> &'static str {
     concat!(
-        "Probe - a fast, native, local-first API client\n",
+        "restazy - a fast, native, local-first API client\n",
         "\n",
         "Usage: probe [OPTIONS] <COMMAND>\n",
         "\n",
         "Commands:\n",
-        "  agent skill install [--force]            Install the bundled Probe agent skill\n",
+        "  agent skill install [--force]            Install the bundled restazy agent skill\n",
         "  collection create <path>            Create an empty bundled collection\n",
         "  collection import postman <source> <destination>  Import a Postman collection\n",
         "  collection import yaak <source> <destination>     Import a Yaak workspace\n",
@@ -190,7 +190,7 @@ pub const fn help() -> &'static str {
         "      --index <index>        Zero-based insertion position (omit to append)\n",
         "      --workspace <id>       Select a workspace from a multi-workspace import\n",
         "      --allow-partial        Explicitly allow lossy import conversion\n",
-        "      --force               Replace existing Probe agent skill files\n",
+        "      --force               Replace existing restazy agent skill files\n",
         "      --json                Emit versioned JSON (live WebSocket: NDJSON)\n",
         "  -q, --quiet               Suppress successful command output\n",
         "  -h, --help                Print help\n",

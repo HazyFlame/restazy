@@ -48,11 +48,11 @@ for name in probe probe-desktop; do
     for library in libwayland-client0 libwayland-egl1 libegl1; do
       [[ ", $recommends," == *", $library,"* ]] || die "missing $library recommendation"
     done
-    desktop_file=usr/share/applications/dev.probe.desktop.desktop
-    cmp -s "$root/$desktop_file" "$repo_root/packaging/linux/dev.probe.desktop.desktop" || die 'incorrect desktop file'
+    desktop_file=usr/share/applications/dev.restazy.desktop.desktop
+    cmp -s "$root/$desktop_file" "$repo_root/packaging/linux/dev.restazy.desktop.desktop" || die 'incorrect desktop file'
     desktop-file-validate "$root/$desktop_file"
     for size in 16 24 32 48 64 128 256 512; do
-      icon="hicolor/${size}x${size}/apps/dev.probe.desktop.png"
+      icon="hicolor/${size}x${size}/apps/dev.restazy.desktop.png"
       cmp -s "$root/usr/share/icons/$icon" "$repo_root/crates/desktop/assets/app-icon/linux/$icon" || die "incorrect icon: $size"
     done
   fi

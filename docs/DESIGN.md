@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Probe should feel at home on each supported operating system while retaining a clear,
+restazy should feel at home on each supported operating system while retaining a clear,
 consistent product identity. On macOS, the application follows the current Apple
 Human Interface Guidelines and uses familiar macOS interaction patterns. On Windows,
 it follows Microsoft Windows App Design and Fluent Design conventions. On Linux, it
@@ -56,14 +56,14 @@ Windows App Design guidance and Fluent Design conventions. In particular, verify
 - display scaling, text scaling, accessibility roles, and screen-reader behavior;
 - taskbar, notifications, file associations, and other shell integration when used.
 
-GPUI does not make Probe a WinUI application, but Probe should reproduce the relevant
+GPUI does not make restazy a WinUI application, but restazy should reproduce the relevant
 observable behavior and conventions faithfully. Do not add Fluent visual effects when
 the corresponding behavior, accessibility, performance, or fallback cannot be
 supported reliably.
 
 ## Cross-Desktop Linux Behavior
 
-Linux does not have one universal HIG or native widget appearance. Probe therefore
+Linux does not have one universal HIG or native widget appearance. restazy therefore
 uses a cross-desktop baseline:
 
 - follow applicable freedesktop.org standards for desktop integration;
@@ -75,7 +75,7 @@ uses a cross-desktop baseline:
   drag-and-drop behavior;
 - verify important workflows on both GNOME and KDE Plasma where practical.
 
-Probe must not switch between a GTK/Adwaita imitation and a Qt/Breeze imitation based
+restazy must not switch between a GTK/Adwaita imitation and a Qt/Breeze imitation based
 on the detected desktop. It retains one coherent visual identity and adapts integration
 and interaction where there is a meaningful desktop convention. When GNOME and KDE
 guidance differs, prefer the least surprising cross-desktop behavior and document any
@@ -95,16 +95,16 @@ API.
 ## Component Architecture
 
 Longbridge `gpui-base` provides reusable behavior, accessibility, and default
-chrome tokens where an appropriate primitive exists. Probe maps Porcelain Honey
+chrome tokens where an appropriate primitive exists. restazy maps Porcelain Honey
 (light) and Graphite Honey (dark) onto the semantic theme model and composes
 feature views. Do not use Longbridge `gpui-component`.
 
 ```text
 Longbridge gpui-base primitives
         ↓
-Probe semantic tokens (Porcelain Honey / Graphite Honey)
+restazy semantic tokens (Porcelain Honey / Graphite Honey)
         ↓
-Probe styled component
+restazy styled component
         ↓
 feature view
 ```
@@ -135,7 +135,7 @@ focused, selected, inactive, and disabled behavior where relevant.
 
 ## Built-In Themes
 
-The desktop foundation ships with Porcelain Honey (light), based on Probe's
+The desktop foundation ships with Porcelain Honey (light), based on restazy's
 creamy app icon background, and Graphite Honey (dark), a graphite companion theme
 with the same golden-orange accent system, as complete semantic theme models.
 With the user configuration `theme` set to `system` (the default), built-in
@@ -146,7 +146,7 @@ leaves that appearance to the OS. Every token has a fallback value. HTTP
 method, status, and syntax colors remain distinct from chrome. See
 [user configuration](ARCHITECTURE.md#user-configuration).
 
-Settings opens from Probe → Settings on macOS or File → Settings on Windows/Linux
+Settings opens from restazy → Settings on macOS or File → Settings on Windows/Linux
 (Command+, / Ctrl+,). Its Theme mode row has the label on the left and a
 System/Light/Dark dropdown on the right. Save (Command+Enter / Ctrl+Enter) applies
 and persists changes; Cancel or Escape discards them. Save is disabled until a
@@ -171,7 +171,7 @@ Resolved placeholders use the syntax string color and no underline. Unresolved
 placeholders use the status error color and a 1px underline, so the state stays
 visible without color.
 
-Unresolved covers an environment variable that is absent or disabled, a secret Probe
+Unresolved covers an environment variable that is absent or disabled, a secret restazy
 has learned is not stored, a path-parameter row that is missing, disabled, or still
 blank, and every `{{name}}` when no environment is selected or environment resolution
 failed. An environment variable set to an empty string is resolved. A secret is

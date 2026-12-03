@@ -3,7 +3,7 @@
 Assertions check whether a response matches what you expect, such as a successful
 status code or a particular JSON field. Each assertion has an **Expression** (what
 to read), an **Operator** (how to compare), and usually an **Expected Value**.
-Probe supports assertions for HTTP and GraphQL requests.
+restazy supports assertions for HTTP and GraphQL requests.
 
 ## Write your first assertion
 
@@ -18,7 +18,7 @@ Suppose your API returns status `200` and this JSON body:
 }
 ```
 
-1. Open the request in Probe and select its **Assertions** tab.
+1. Open the request in restazy and select its **Assertions** tab.
 2. Click **Add Assertion**.
 3. Enter `response.status` in **Expression**, choose `equals`, and enter `200`
    in **Expected Value**. Keep the assertion enabled. You can add a description,
@@ -70,7 +70,7 @@ that variable is available in the request's selected environment.
 ### Understand failures and errors
 
 A **failed** check means the response value was read successfully but did not
-match. An **error** means Probe could not evaluate the check. Common causes are:
+match. An **error** means restazy could not evaluate the check. Common causes are:
 
 - **Missing property:** the field or array entry does not exist. `isNull` checks
   an existing field containing JSON `null`; it does not test whether a field is
@@ -100,7 +100,7 @@ operation. HTTP and GraphQL use the same completed transport response; GraphQL's
 evaluator through the application execution boundary before response redaction.
 Collection persistence and the YAML format are unchanged. See [CLI](CLI.md) for
 `--assert`, `--no-assertions`, structured results, exit codes, and the breaking
-migration from Probe v1.1.1's removed `--expect` flag.
+migration from restazy v1.1.1's removed `--expect` flag.
 
 Each input declaration produces one result in source order, with its zero-based
 index and `Passed`, `Failed`, `Disabled`, or `Error(AssertionError)` outcome.
@@ -110,7 +110,7 @@ Errors have structured categories and value-free `Display` diagnostics. Disabled
 assertions do not parse expressions, resolve values, or inspect the response.
 Failures and errors do not stop subsequent assertions. Input data is immutable.
 
-## Upstream contract and Probe's subset
+## Upstream contract and restazy's subset
 
 Reviewed OpenCollection 1.0.0 at upstream commit
 [`535a5c5803da7a3fe1d575fff23350b4a7c43c6a`](https://github.com/opencollection-dev/opencollection/tree/535a5c5803da7a3fe1d575fff23350b4a7c43c6a).
@@ -122,7 +122,7 @@ and [schema](https://github.com/opencollection-dev/opencollection/blob/535a5c580
 declare string expressions, operators, and optional string values. They do not
 specify an expression grammar, numeric precision, coercion, missing-property
 behavior, string-length units, literal quoting, or interpolation semantics.
-The rules below are Probe's supported evaluation subset, not additional upstream
+The rules below are restazy's supported evaluation subset, not additional upstream
 requirements or YAML extensions.
 
 Supported expressions:

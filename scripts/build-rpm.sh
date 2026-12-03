@@ -5,7 +5,7 @@ usage() {
   cat <<'EOF'
 Usage: scripts/build-rpm.sh [OPTIONS]
 
-Package prebuilt Linux x86_64 Probe binaries as CLI and desktop RPMs.
+Package prebuilt Linux x86_64 restazy binaries as CLI and desktop RPMs.
 The package version is the workspace version in Cargo.toml.
 Release filenames keep that SemVer. The RPM Version field uses tilde
 prerelease syntax, so 0.11.0-beta.1 is packaged as 0.11.0~beta.1.
@@ -116,8 +116,8 @@ require_linux_x86_64 "$desktop_bin"
 platform="linux-x64"
 
 for tool_path in \
-  "$repo_root/packaging/rpm/probe.spec" \
-  "$repo_root/packaging/linux/dev.probe.desktop.desktop" \
+  "$repo_root/packaging/rpm/restazy.spec" \
+  "$repo_root/packaging/linux/dev.restazy.desktop.desktop" \
   "$repo_root/LICENSE" \
   "$repo_root/README.md" \
   "$repo_root/crates/desktop/assets/app-icon/linux/hicolor"; do
@@ -130,7 +130,7 @@ topdir="$stage/rpmbuild"
 mkdir -p "$topdir"/{BUILD,BUILDROOT,RPMS,SOURCES,SPECS,SRPMS,TMP}
 
 changelog_date="$(LC_ALL=C date +"%a %b %e %Y")"
-echo "Packaging Probe ${version} RPMs from the supplied binaries"
+echo "Packaging restazy ${version} RPMs from the supplied binaries"
 
 if ! rpmbuild -bb \
   --target x86_64 \
@@ -140,11 +140,11 @@ if ! rpmbuild -bb \
   --define "probe_changelog_date ${changelog_date}" \
   --define "probe_cli ${cli_bin}" \
   --define "probe_desktop ${desktop_bin}" \
-  --define "probe_desktop_file ${repo_root}/packaging/linux/dev.probe.desktop.desktop" \
+  --define "probe_desktop_file ${repo_root}/packaging/linux/dev.restazy.desktop.desktop" \
   --define "probe_license ${repo_root}/LICENSE" \
   --define "probe_readme ${repo_root}/README.md" \
   --define "probe_icon_root ${repo_root}/crates/desktop/assets/app-icon/linux/hicolor" \
-  "$repo_root/packaging/rpm/probe.spec" \
+  "$repo_root/packaging/rpm/restazy.spec" \
   >"$stage/rpmbuild.log" 2>&1; then
   cat "$stage/rpmbuild.log" >&2
   die "rpmbuild failed"

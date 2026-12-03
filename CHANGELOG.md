@@ -1,10 +1,23 @@
 # Changelog
 
-User-facing changes in Probe, newest release first. This changelog follows
+User-facing changes in restazy, newest release first. This changelog follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Release dates use Australia/Brisbane time (UTC+10).
 
 ## [Unreleased]
+
+### Added
+
+- Beautify JSON and XML request bodies from a button beside the body type tabs.
+- Import a pasted cURL command directly from the request address bar.
+- Optional setting to bypass SSL certificate and hostname verification for local
+  self-signed endpoints.
+
+### Changed
+
+- Renamed the app to restazy and replaced its icon with the new logo.
+- The default `Content-Type` request header follows the selected raw body type:
+  `application/json` for JSON and `text/xml` for XML.
 
 ## [2.4.3] - 2026-11-06
 
@@ -199,7 +212,7 @@ Release dates use Australia/Brisbane time (UTC+10).
   truncation; existing CLI JSON fields, quiet diagnostics, flags, and exit codes
   are unchanged.
 
-### Breaking changes from Probe v1.1.1
+### Breaking changes from restazy v1.1.1
 
 - Live CLI HTTP/GraphQL runs now evaluate persisted OpenCollection assertions.
   Disabled checks do not affect success; `--no-assertions` skips collection checks.
@@ -242,7 +255,7 @@ Release dates use Australia/Brisbane time (UTC+10).
   and secret support. Modern PBES2/PBKDF2 AES-CBC containers are supported;
   legacy PBE encryption and multi-identity selection remain unsupported.
 
-- Client certificate domains, PEM paths, and passphrases now support Probe
+- Client certificate domains, PEM paths, and passphrases now support restazy
   environment variables and `--var` overrides, including secret variables.
   Dry-run and Copy as cURL leave certificate-only secrets unresolved.
 
@@ -369,7 +382,7 @@ Release dates use Australia/Brisbane time (UTC+10).
   native terminology.
 
 - OpenCollection WebSocket requests (`info.type: websocket`) now load as native
-  requests in bundled and unbundled collections. Probe keeps their URL, headers,
+  requests in bundled and unbundled collections. restazy keeps their URL, headers,
   authentication, message or message variants, docs, and settings when you edit
   and save them. Native WebSocket requests execute through both the CLI and desktop.
 
@@ -394,7 +407,7 @@ Release dates use Australia/Brisbane time (UTC+10).
   keeps the light theme and `dark` keeps the dark theme when the OS appearance
   changes, and on macOS the native window chrome follows that choice.
 
-- `probe agent skill install` installs the bundled Probe agent skill and matching CLI
+- `probe agent skill install` installs the bundled restazy agent skill and matching CLI
   reference locally; `--force` updates an existing installation.
 
 ### Changed

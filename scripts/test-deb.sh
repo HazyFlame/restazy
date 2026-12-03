@@ -114,7 +114,7 @@ bash "$repo_root/scripts/build-deb.sh" \
 [[ "$(cat "$output/notes.txt")" == "keep" ]] \
   || die "successful build removed an unrelated file"
 if cmp -s "$output/probe-cli-${version}-linux-x64.deb" "$tmp/stale-probe-deb"; then
-  die "successful build kept a stale Probe CLI DEB"
+  die "successful build kept a stale restazy CLI DEB"
 fi
 
 script_bin="$tmp/not-elf-probe"
@@ -144,8 +144,8 @@ stage_tree() {
   cp -p "$repo_root/scripts/build-deb.sh" "$dest/scripts/build-deb.sh"
   cp -p "$repo_root/scripts/verify-deb.sh" "$dest/scripts/verify-deb.sh"
   cp -p "$repo_root/scripts/workspace-version.sh" "$dest/scripts/workspace-version.sh"
-  cp -p "$repo_root/packaging/linux/dev.probe.desktop.desktop" \
-    "$dest/packaging/linux/dev.probe.desktop.desktop"
+  cp -p "$repo_root/packaging/linux/dev.restazy.desktop.desktop" \
+    "$dest/packaging/linux/dev.restazy.desktop.desktop"
   cp -p "$repo_root/packaging/deb/copyright" "$dest/packaging/deb/copyright"
   cp -p "$repo_root/LICENSE" "$dest/LICENSE"
   cp -p "$repo_root/README.md" "$dest/README.md"

@@ -94,7 +94,7 @@ impl ProbeApp {
                         .rounded(px(theme.metrics.radius_small))
                         .bg(theme.colors.surfaces.window)
                         .text_color(theme.colors.text.secondary)
-                        .child("Configured binary messages can be stored, but Probe cannot send them yet."),
+                        .child("Configured binary messages can be stored, but restazy cannot send them yet."),
                 );
             }
             let view = cx.weak_entity();

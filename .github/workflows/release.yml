@@ -199,23 +199,18 @@ jobs:
       - name: Build macOS app bundle
         if: runner.os == 'macOS'
         run: cargo bundle --release -p probe-desktop --format osx --target ${{ matrix.target }}
-      - name: Compile native macOS icon
-        if: runner.os == 'macOS'
-        run: python3 scripts/compile-macos-icon.py "target/${{ matrix.target }}/release/bundle/osx/Probe.app"
       - name: Ad-hoc sign macOS app bundle
         if: runner.os == 'macOS'
-        run: codesign --force --deep --sign - "target/${{ matrix.target }}/release/bundle/osx/Probe.app"
+        run: codesign --force --deep --sign - "target/${{ matrix.target }}/release/bundle/osx/restazy.app"
       - name: Verify signed macOS app bundle
         if: runner.os == 'macOS'
-        run: |
-          python3 scripts/compile-macos-icon.py --verify-only "target/${{ matrix.target }}/release/bundle/osx/Probe.app"
-          codesign --verify --deep --strict "target/${{ matrix.target }}/release/bundle/osx/Probe.app"
+        run: codesign --verify --deep --strict "target/${{ matrix.target }}/release/bundle/osx/restazy.app"
       - name: Package macOS app bundle
         if: runner.os == 'macOS'
         run: |
           mkdir -p dist
           ditto -c -k --sequesterRsrc --keepParent \
-            "target/${{ matrix.target }}/release/bundle/osx/Probe.app" \
+            "target/${{ matrix.target }}/release/bundle/osx/restazy.app" \
             "dist/${{ steps.metadata.outputs.asset_name }}.zip"
       - name: Build desktop binary
         if: runner.os != 'macOS'
@@ -236,7 +231,7 @@ jobs:
           mkdir -p dist/package/share/applications
           mkdir -p dist/package/share/icons
           cp -R crates/desktop/assets/app-icon/linux/hicolor dist/package/share/icons/
-          cp packaging/linux/dev.probe.desktop.desktop dist/package/share/applications/
+          cp packaging/linux/dev.restazy.desktop.desktop dist/package/share/applications/
       - name: Create desktop tarball
         if: matrix.archive == 'tar.gz'
         shell: bash
@@ -390,7 +385,7 @@ jobs:
           else
             gh release create "$GITHUB_REF_NAME" \
               --verify-tag \
-              --title "Probe $GITHUB_REF_NAME" \
+              --title "restazy $GITHUB_REF_NAME" \
               --notes-file "$RUNNER_TEMP/release-notes.md" \
               dist/*
           fi

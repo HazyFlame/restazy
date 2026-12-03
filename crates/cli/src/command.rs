@@ -1517,7 +1517,7 @@ fn missing_value(option: &str) -> CliError {
 
 fn legacy_expect() -> CliError {
     CliError::invalid_arguments(
-        "--expect was removed after Probe v1.1.1; migrate to --assert 'response.status equals 200' (repeat --assert for AND checks)",
+        "--expect was removed after restazy v1.1.1; migrate to --assert 'response.status equals 200' (repeat --assert for AND checks)",
     )
 }
 

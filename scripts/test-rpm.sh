@@ -94,7 +94,7 @@ bash "$repo_root/scripts/build-rpm.sh" \
 [[ "$(cat "$output/notes.txt")" == "keep" ]] \
   || die "successful build removed an unrelated file"
 if cmp -s "$output/probe-cli-${version}-linux-x64.rpm" "$tmp/stale-probe-rpm"; then
-  die "successful build kept a stale Probe CLI RPM"
+  die "successful build kept a stale restazy CLI RPM"
 fi
 
 script_bin="$tmp/not-elf-probe"
@@ -124,9 +124,9 @@ stage_tree() {
   cp -p "$repo_root/scripts/build-rpm.sh" "$dest/scripts/build-rpm.sh"
   cp -p "$repo_root/scripts/verify-rpm.sh" "$dest/scripts/verify-rpm.sh"
   cp -p "$repo_root/scripts/workspace-version.sh" "$dest/scripts/workspace-version.sh"
-  cp -p "$repo_root/packaging/rpm/probe.spec" "$dest/packaging/rpm/probe.spec"
-  cp -p "$repo_root/packaging/linux/dev.probe.desktop.desktop" \
-    "$dest/packaging/linux/dev.probe.desktop.desktop"
+  cp -p "$repo_root/packaging/rpm/restazy.spec" "$dest/packaging/rpm/restazy.spec"
+  cp -p "$repo_root/packaging/linux/dev.restazy.desktop.desktop" \
+    "$dest/packaging/linux/dev.restazy.desktop.desktop"
   cp -p "$repo_root/LICENSE" "$dest/LICENSE"
   cp -p "$repo_root/README.md" "$dest/README.md"
   cp -R "$repo_root/crates/desktop/assets/app-icon/linux/hicolor" \

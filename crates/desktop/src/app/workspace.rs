@@ -737,7 +737,7 @@ impl ProbeApp {
             (ApplicationDialog::FilesystemConflict { .. }, ApplicationDialogAction::KeepLocal) => {
                 self.show_toast(
                     ToastIntent::Warning,
-                    "Kept local edits. Probe will not overwrite the changed disk files; resolve the conflict before saving.",
+                    "Kept local edits. restazy will not overwrite the changed disk files; resolve the conflict before saving.",
                     cx,
                 );
             }

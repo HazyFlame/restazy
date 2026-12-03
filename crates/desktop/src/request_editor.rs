@@ -492,7 +492,7 @@ pub(crate) enum BodyEditorKind {
 }
 
 impl BodyEditorKind {
-    fn from_body(body: &RequestBody) -> Option<Self> {
+    pub(crate) fn from_body(body: &RequestBody) -> Option<Self> {
         match body {
             RequestBody::Single(Body::Raw(raw)) => Some(match raw.kind {
                 RawBodyKind::Json => Self::Json,
@@ -539,6 +539,15 @@ fn new_body_for_kind(
         BodyEditorKind::File => Body::File(Vec::new()),
     };
     Some(RequestBody::Single(body))
+}
+
+/// Content type kept in sync with the default header for raw body kinds.
+pub(crate) fn body_content_type(kind: BodyEditorKind) -> Option<&'static str> {
+    match kind {
+        BodyEditorKind::Json => Some("application/json"),
+        BodyEditorKind::Xml => Some("text/xml"),
+        _ => None,
+    }
 }
 
 pub(crate) fn body_kind(request: &Request) -> &'static str {

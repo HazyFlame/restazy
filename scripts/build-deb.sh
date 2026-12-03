@@ -5,7 +5,7 @@ usage() {
   cat <<'EOF'
 Usage: scripts/build-deb.sh [OPTIONS]
 
-Package prebuilt Linux x86_64 Probe binaries as CLI and desktop DEBs.
+Package prebuilt Linux x86_64 restazy binaries as CLI and desktop DEBs.
 The package version is the workspace version in Cargo.toml.
 Release filenames keep that SemVer. The DEB Version field uses tilde
 prerelease syntax, so 0.11.0-beta.1 is packaged as 0.11.0~beta.1-1.
@@ -113,7 +113,7 @@ cat >"$stage/debian/control" <<'EOF'
 Source: probe
 Section: devel
 Priority: optional
-Maintainer: Probe Contributors <probe@users.noreply.github.com>
+Maintainer: restazy Contributors <probe@users.noreply.github.com>
 
 Package: probe
 Architecture: amd64
@@ -147,32 +147,32 @@ package_binary() {
     # GPUI loads these libraries by name; ELF DT_NEEDED scanning cannot see
     # them. Vulkan is required for rendering; Wayland/EGL are optional on X11.
     dependencies="${dependencies:+$dependencies, }hicolor-icon-theme, libvulkan1"
-    install -D -p -m 0644 "$repo_root/packaging/linux/dev.probe.desktop.desktop" \
-      "$root/usr/share/applications/dev.probe.desktop.desktop"
-    desktop-file-validate "$root/usr/share/applications/dev.probe.desktop.desktop"
+    install -D -p -m 0644 "$repo_root/packaging/linux/dev.restazy.desktop.desktop" \
+      "$root/usr/share/applications/dev.restazy.desktop.desktop"
+    desktop-file-validate "$root/usr/share/applications/dev.restazy.desktop.desktop"
     for size in 16 24 32 48 64 128 256 512; do
       install -D -p -m 0644 \
-        "$repo_root/crates/desktop/assets/app-icon/linux/hicolor/${size}x${size}/apps/dev.probe.desktop.png" \
-        "$root/usr/share/icons/hicolor/${size}x${size}/apps/dev.probe.desktop.png"
+        "$repo_root/crates/desktop/assets/app-icon/linux/hicolor/${size}x${size}/apps/dev.restazy.desktop.png" \
+        "$root/usr/share/icons/hicolor/${size}x${size}/apps/dev.restazy.desktop.png"
     done
   fi
   if [[ "$name" == probe ]]; then
     synopsis='command-line client for local API collections'
     details=' Validate OpenCollection collections and run HTTP requests from the terminal.
- Probe keeps API collections and environments in local files, with structured
+ restazy keeps API collections and environments in local files, with structured
  output for scripts and automation.'
   else
     synopsis='native desktop client for local API collections'
     details=' Create and run HTTP requests in a native graphical interface.
- Probe manages OpenCollection collections and environments in local files
- and shares the same request engine as the Probe command-line client.'
+ restazy manages OpenCollection collections and environments in local files
+ and shares the same request engine as the restazy command-line client.'
   fi
   cat >"$root/usr/share/doc/$name/changelog.Debian" <<EOF
 probe ($deb_version) unstable; urgency=medium
 
-  * Package upstream Probe $version prebuilt Linux binaries.
+  * Package upstream restazy $version prebuilt Linux binaries.
 
- -- Probe Contributors <probe@users.noreply.github.com>  $changelog_date
+ -- restazy Contributors <probe@users.noreply.github.com>  $changelog_date
 EOF
   gzip -n -9 "$root/usr/share/doc/$name/changelog.Debian"
   cat >"$root/DEBIAN/control" <<EOF
@@ -181,7 +181,7 @@ Version: $deb_version
 Architecture: amd64
 Section: devel
 Priority: optional
-Maintainer: Probe Contributors <probe@users.noreply.github.com>
+Maintainer: restazy Contributors <probe@users.noreply.github.com>
 Homepage: https://github.com/crizant/probe
 Installed-Size: $(du -sk "$root/usr" | awk '{print $1}')
 EOF

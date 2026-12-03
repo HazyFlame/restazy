@@ -6,6 +6,7 @@
 #![forbid(unsafe_code)]
 
 mod app;
+mod body_format;
 mod components;
 mod credential_presence;
 pub mod credentials;

@@ -102,7 +102,8 @@ use crate::{
     persistence::PersistenceState,
     request_editor::{
         BodyEditorKind, EditorSection, RequestEditorState, apply_url_bar_value, auth_label,
-        auth_value, body_kind, raw_body_mut, set_auth_property, set_authentication, url_bar_value,
+        auth_value, body_content_type, body_kind, raw_body_mut, set_auth_property,
+        set_authentication, url_bar_value,
     },
     response_inspector::{
         InspectSelection, inspect_json_file, inspect_response_body, inspect_xml_file,
@@ -130,8 +131,8 @@ use crate::{
     user_config::{LoadedUserConfig, ThemeMode, UserConfig},
 };
 
-const APPLICATION_ID: &str = "dev.probe.desktop";
-const APPLICATION_NAME: &str = "Probe";
+const APPLICATION_ID: &str = "dev.restazy.desktop";
+const APPLICATION_NAME: &str = "restazy";
 const WORKSPACE_SWITCHER_MENU_WIDTH: f32 = 300.0;
 const RESPONSE_ELAPSED_REFRESH_INTERVAL: Duration = Duration::from_millis(50);
 const REQUEST_TAB_TOOLTIP_DELAY: Duration = Duration::from_millis(200);
@@ -791,7 +792,7 @@ fn open_probe_window(startup: LoadedUserConfig, cx: &mut App) {
             view
         },
     )
-    .expect("failed to open Probe's application window");
+    .expect("failed to open restazy's application window");
 }
 
 #[cfg(target_os = "macos")]
@@ -807,17 +808,17 @@ fn install_system_menu(cx: &mut App) {
 fn system_menus(pane_layout: PaneLayout) -> [Menu; 5] {
     [
         Menu::new(APPLICATION_NAME).items([
-            MenuItem::action("About Probe", AboutProbe),
+            MenuItem::action("About restazy", AboutProbe),
             MenuItem::separator(),
             MenuItem::action("Settings…", OpenSettings),
             MenuItem::separator(),
             MenuItem::os_submenu("Services", SystemMenuType::Services),
             MenuItem::separator(),
-            MenuItem::action("Hide Probe", HideApplication),
+            MenuItem::action("Hide restazy", HideApplication),
             MenuItem::action("Hide Others", HideOtherApplications),
             MenuItem::action("Show All", ShowAllApplications),
             MenuItem::separator(),
-            MenuItem::action("Quit Probe", QuitApplication),
+            MenuItem::action("Quit restazy", QuitApplication),
         ]),
         Menu::new("File").items([
             MenuItem::action("New Collection…", NewCollection),

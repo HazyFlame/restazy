@@ -235,12 +235,12 @@ pub(crate) fn pretty_xml_body(body: &[u8]) -> PrettyBody {
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
-enum PrettyXmlError {
+pub(crate) enum PrettyXmlError {
     Invalid,
     Write,
 }
 
-fn pretty_xml_text(source: &str) -> Result<String, PrettyXmlError> {
+pub(crate) fn pretty_xml_text(source: &str) -> Result<String, PrettyXmlError> {
     let mut reader = Reader::from_str(source);
     let mut writer = Writer::new_with_indent(Vec::new(), b' ', 2);
     let mut buffer = Vec::new();

@@ -108,7 +108,7 @@ async fn client(
         None => None,
     };
     let ca = reqwest::Certificate::from_pem(&bytes("ca.pem")).unwrap();
-    configure_client(
+    configure_client_with_verification(
         Client::builder()
             .tls_certs_only([ca])
             .no_proxy()
@@ -116,6 +116,7 @@ async fn client(
         follow,
         maximum,
         identity,
+        true,
     )
     .unwrap()
 }
@@ -312,8 +313,14 @@ async fn certificate_bearing_execution_bypasses_an_https_proxy_outside_its_domai
             .proxy(reqwest::Proxy::https(&proxy_url).unwrap())
             .timeout(Duration::from_secs(2))
     };
-    let authenticated =
-        configure_client(builder(), true, 10, Some((identity, configuration))).unwrap();
+    let authenticated = configure_client_with_verification(
+        builder(),
+        true,
+        10,
+        Some((identity, configuration)),
+        true,
+    )
+    .unwrap();
     let response = authenticated
         .get(format!("https://127.0.0.1:{port}"))
         .send()
@@ -327,7 +334,7 @@ async fn certificate_bearing_execution_bypasses_an_https_proxy_outside_its_domai
     );
 
     // The same explicit HTTPS proxy remains active for ordinary executions.
-    let ordinary = configure_client(builder(), true, 10, None).unwrap();
+    let ordinary = configure_client_with_verification(builder(), true, 10, None, true).unwrap();
     assert!(
         ordinary
             .get(format!("https://127.0.0.1:{port}"))

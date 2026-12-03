@@ -55,7 +55,7 @@ pub(crate) enum SecretUiStatus {
     Stored,
     /// A trusted operation learned that the credential is not stored.
     NotStored,
-    /// Probe has not learned whether the credential exists.
+    /// restazy has not learned whether the credential exists.
     Unknown,
 }
 
@@ -259,6 +259,7 @@ pub(crate) enum ApplicationDialog {
     About,
     Settings {
         theme: ThemeMode,
+        verify_ssl: bool,
     },
     Unsaved {
         keys: Vec<RequestKey>,
@@ -360,7 +361,7 @@ impl ApplicationDialog {
     pub(crate) fn title(&self) -> Cow<'_, str> {
         match self {
             Self::Settings { .. } => Cow::Borrowed("Settings"),
-            Self::About => Cow::Borrowed("Probe"),
+            Self::About => Cow::Borrowed("restazy"),
             Self::Unsaved {
                 keys,
                 documentation: true,
@@ -431,7 +432,7 @@ impl ApplicationDialog {
                 "Stored secret values are associated with the variable name.\nAfter renaming {from} to {to}, its value will need to be stored again."
             )),
             Self::SelectYaakWorkspace { .. } => {
-                Cow::Borrowed("Choose the workspace to import into a new Probe collection.")
+                Cow::Borrowed("Choose the workspace to import into a new restazy collection.")
             }
             Self::SelectCollectionFile { .. } => Cow::Borrowed(
                 "This folder contains multiple bundled OpenCollection files. Choose one to open.",

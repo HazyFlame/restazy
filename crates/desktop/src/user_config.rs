@@ -30,12 +30,28 @@ pub(crate) enum ThemeMode {
 ///
 /// Add fields with [`Default`] and `#[serde(default)]` so an existing file that
 /// omits them keeps working. Unknown keys are ignored.
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
 pub(crate) struct UserConfig {
     /// `system` follows the OS appearance. `light` and `dark` stay fixed.
     #[serde(default)]
     pub(crate) theme: ThemeMode,
+    /// Skip TLS certificate and hostname verification when sending requests.
+    #[serde(default = "default_verify_ssl")]
+    pub(crate) verify_ssl: bool,
+}
+
+fn default_verify_ssl() -> bool {
+    true
+}
+
+impl Default for UserConfig {
+    fn default() -> Self {
+        Self {
+            theme: ThemeMode::System,
+            verify_ssl: true,
+        }
+    }
 }
 
 /// User config resolved before the desktop window is created.
@@ -78,14 +94,27 @@ impl UserConfig {
         Self::load_from(&config_path()?)
     }
 
-    /// Updates the theme off the UI thread, preserving other TOML keys.
-    pub(crate) fn save_theme(expected: ThemeMode, theme: ThemeMode) -> Result<(), String> {
+    /// Saves changed settings off the UI thread, preserving other TOML keys.
+    pub(crate) fn save(expected: UserConfig, next: UserConfig) -> Result<(), String> {
         let path = config_path().map_err(|error| error.to_string())?;
-        Self::save_theme_to(&path, expected, theme)
+        Self::save_to(&path, expected, next)
             .map_err(|error| format!("Could not save settings at {}: {error}", path.display()))
     }
 
+    #[cfg(test)]
     fn save_theme_to(path: &Path, expected: ThemeMode, theme: ThemeMode) -> Result<(), String> {
+        let current = Self::load_from(path).map_err(|error| error.to_string())?;
+        if current.theme != expected {
+            return Err(
+                "Settings changed outside restazy. Reopen restazy before changing settings.".into(),
+            );
+        }
+        let mut next = current.clone();
+        next.theme = theme;
+        Self::save_to(path, current, next)
+    }
+
+    fn save_to(path: &Path, expected: UserConfig, next: UserConfig) -> Result<(), String> {
         use std::io::Write;
 
         Self::load_from(path).map_err(|error| error.to_string())?;
@@ -102,9 +131,9 @@ impl UserConfig {
             .transpose()
             .map_err(|error| error.to_string())?
             .unwrap_or_default();
-        if current.theme != expected {
+        if current != expected {
             return Err(
-                "Settings changed outside Probe. Reopen Probe before changing the theme.".into(),
+                "Settings changed outside restazy. Reopen restazy before changing settings.".into(),
             );
         }
         let mut document = source
@@ -112,15 +141,20 @@ impl UserConfig {
             .unwrap_or_default()
             .parse::<toml_edit::DocumentMut>()
             .map_err(|error| error.to_string())?;
-        let mut value = toml_edit::Value::from(match theme {
-            ThemeMode::System => "system",
-            ThemeMode::Light => "light",
-            ThemeMode::Dark => "dark",
-        });
-        if let Some(existing) = document.get("theme").and_then(toml_edit::Item::as_value) {
-            *value.decor_mut() = existing.decor().clone();
+        if expected.theme != next.theme {
+            set_string_value(
+                &mut document,
+                "theme",
+                match next.theme {
+                    ThemeMode::System => "system",
+                    ThemeMode::Light => "light",
+                    ThemeMode::Dark => "dark",
+                },
+            );
         }
-        document["theme"] = toml_edit::Item::Value(value);
+        if expected.verify_ssl != next.verify_ssl {
+            set_bool_value(&mut document, "verify_ssl", next.verify_ssl);
+        }
         let output = document.to_string();
         if output.len() as u64 > MAX_CONFIG_BYTES {
             return Err("Saved settings would exceed the 64 KiB size limit.".into());
@@ -133,7 +167,7 @@ impl UserConfig {
         file.write_all(output.as_bytes())
             .map_err(|error| error.to_string())?;
         if read_optional_config(&target)? != source {
-            return Err("Settings changed outside Probe while saving. Try again.".into());
+            return Err("Settings changed outside restazy while saving. Try again.".into());
         }
         file.commit().map_err(|error| error.to_string())
     }
@@ -172,6 +206,22 @@ fn read_optional_config(path: &Path) -> Result<Option<String>, String> {
         Err(error) if error.kind() == io::ErrorKind::NotFound => Ok(None),
         Err(error) => Err(error.to_string()),
     }
+}
+
+fn set_string_value(document: &mut toml_edit::DocumentMut, key: &str, value: &str) {
+    let mut item = toml_edit::Value::from(value);
+    if let Some(existing) = document.get(key).and_then(toml_edit::Item::as_value) {
+        *item.decor_mut() = existing.decor().clone();
+    }
+    document[key] = toml_edit::Item::Value(item);
+}
+
+fn set_bool_value(document: &mut toml_edit::DocumentMut, key: &str, value: bool) {
+    let mut item = toml_edit::Value::from(value);
+    if let Some(existing) = document.get(key).and_then(toml_edit::Item::as_value) {
+        *item.decor_mut() = existing.decor().clone();
+    }
+    document[key] = toml_edit::Item::Value(item);
 }
 
 /// Largest config file read before the window is created.
@@ -254,26 +304,26 @@ impl fmt::Display for ConfigError {
         match self {
             Self::Location(message) => write!(
                 formatter,
-                "cannot resolve Probe's user configuration path: {message}"
+                "cannot resolve restazy's user configuration path: {message}"
             ),
             Self::Read { path, source } => write!(
                 formatter,
-                "cannot read Probe's user configuration at {}: {source}",
+                "cannot read restazy's user configuration at {}: {source}",
                 path.display()
             ),
             Self::Invalid { path, source } => write!(
                 formatter,
-                "Probe's user configuration at {} is invalid: {source}",
+                "restazy's user configuration at {} is invalid: {source}",
                 path.display()
             ),
             Self::NotAFile { path } => write!(
                 formatter,
-                "Probe's user configuration at {} is not a regular file",
+                "restazy's user configuration at {} is not a regular file",
                 path.display()
             ),
             Self::TooLarge { path, len } => write!(
                 formatter,
-                "Probe's user configuration at {} is too large ({len} bytes; limit is {MAX_CONFIG_BYTES} bytes)",
+                "restazy's user configuration at {} is too large ({len} bytes; limit is {MAX_CONFIG_BYTES} bytes)",
                 path.display()
             ),
         }
@@ -309,25 +359,26 @@ fn config_path() -> Result<PathBuf, ConfigError> {
 #[cfg(unix)]
 fn unix_config_path(xdg: Option<&Path>, home: Option<&Path>) -> Result<PathBuf, ConfigError> {
     if let Some(dir) = xdg.filter(|path| path.is_absolute()) {
-        return Ok(dir.join("probe").join("config.toml"));
+        return Ok(dir.join("restazy").join("config.toml"));
     }
     let Some(home) = absolute(home) else {
         return Err(ConfigError::Location(
-            "HOME is not an absolute path; Probe looks for ~/.config/probe/config.toml".to_owned(),
+            "HOME is not an absolute path; restazy looks for ~/.config/restazy/config.toml"
+                .to_owned(),
         ));
     };
-    Ok(home.join(".config").join("probe").join("config.toml"))
+    Ok(home.join(".config").join("restazy").join("config.toml"))
 }
 
 #[cfg(windows)]
 fn windows_config_path(appdata: Option<&Path>) -> Result<PathBuf, ConfigError> {
     let Some(dir) = absolute(appdata) else {
         return Err(ConfigError::Location(
-            "APPDATA is not an absolute path; Probe looks for %APPDATA%\\probe\\config.toml"
+            "APPDATA is not an absolute path; restazy looks for %APPDATA%\\restazy\\config.toml"
                 .to_owned(),
         ));
     };
-    Ok(dir.join("probe").join("config.toml"))
+    Ok(dir.join("restazy").join("config.toml"))
 }
 
 fn absolute(path: Option<&Path>) -> Option<&Path> {
@@ -439,7 +490,7 @@ mod tests {
             static NEXT: AtomicU64 = AtomicU64::new(0);
             let id = NEXT.fetch_add(1, Ordering::Relaxed);
             let path = env::temp_dir().join(format!(
-                "probe-desktop-user-config-{}-{id}",
+                "restazy-desktop-user-config-{}-{id}",
                 std::process::id()
             ));
             fs::create_dir_all(&path).unwrap();
@@ -456,12 +507,12 @@ mod tests {
     #[test]
     fn missing_file_returns_defaults_without_creating_it() {
         let root = TempDir::new();
-        let path = root.0.join("probe").join("config.toml");
+        let path = root.0.join("restazy").join("config.toml");
 
         assert!(!path.exists());
         assert_eq!(UserConfig::load_from(&path).unwrap(), UserConfig::default());
         assert!(!path.exists());
-        assert!(!root.0.join("probe").exists());
+        assert!(!root.0.join("restazy").exists());
     }
 
     #[cfg(unix)]
@@ -481,7 +532,7 @@ mod tests {
     fn valid_toml_loads_defaults() {
         let root = TempDir::new();
         let path = root.0.join("config.toml");
-        fs::write(&path, "# Probe user configuration\n").unwrap();
+        fs::write(&path, "# restazy user configuration\n").unwrap();
 
         assert_eq!(UserConfig::load_from(&path).unwrap(), UserConfig::default());
     }
@@ -554,7 +605,7 @@ mod tests {
     fn theme_loading_uses_system_by_default_and_accepts_each_mode() {
         assert_eq!(UserConfig::default().theme, ThemeMode::System);
         for (contents, expected) in [
-            ("# Probe user configuration\n", ThemeMode::System),
+            ("# restazy user configuration\n", ThemeMode::System),
             ("theme = \"system\"\n", ThemeMode::System),
             ("theme = \"light\"\n", ThemeMode::Light),
             ("theme = \"dark\"\n", ThemeMode::Dark),
@@ -568,6 +619,20 @@ mod tests {
                 "{contents:?}"
             );
         }
+    }
+
+    #[test]
+    fn ssl_verification_defaults_to_on_and_can_be_disabled() {
+        let root = TempDir::new();
+        let path = root.0.join("config.toml");
+        fs::write(&path, "theme = \"system\"\n").unwrap();
+        let expected = UserConfig::load_from(&path).unwrap();
+        assert!(expected.verify_ssl);
+
+        let mut next = expected.clone();
+        next.verify_ssl = false;
+        UserConfig::save_to(&path, expected, next).unwrap();
+        assert!(!UserConfig::load_from(&path).unwrap().verify_ssl);
     }
 
     #[test]
@@ -603,18 +668,18 @@ mod tests {
     #[test]
     fn absolute_xdg_config_home_overrides_the_home_fallback() {
         let path = unix_config_path(
-            Some(Path::new("/tmp/probe-xdg")),
+            Some(Path::new("/tmp/restazy-xdg")),
             Some(Path::new("/home/ada")),
         )
         .unwrap();
-        assert_eq!(path, PathBuf::from("/tmp/probe-xdg/probe/config.toml"));
+        assert_eq!(path, PathBuf::from("/tmp/restazy-xdg/restazy/config.toml"));
     }
 
     #[cfg(unix)]
     #[test]
     fn relative_or_empty_xdg_config_home_falls_back_to_home() {
         let home = Path::new("/home/ada");
-        let expected = PathBuf::from("/home/ada/.config/probe/config.toml");
+        let expected = PathBuf::from("/home/ada/.config/restazy/config.toml");
         assert_eq!(
             unix_config_path(Some(Path::new("config")), Some(home)).unwrap(),
             expected
@@ -640,7 +705,7 @@ mod tests {
         assert_eq!(
             path,
             Path::new(r"C:\Users\ada\AppData\Roaming")
-                .join("probe")
+                .join("restazy")
                 .join("config.toml")
         );
     }

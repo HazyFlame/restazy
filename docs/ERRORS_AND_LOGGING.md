@@ -1,6 +1,6 @@
 # Errors and Logging
 
-Probe keeps errors structured until they reach an interface boundary.
+restazy keeps errors structured until they reach an interface boundary.
 
 - Library crates define typed errors for their own operations when those operations
   are introduced.

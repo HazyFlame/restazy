@@ -1,6 +1,39 @@
 use super::*;
 
 impl ProbeApp {
+    /// Formats the active JSON or XML request body in place.
+    pub(super) fn beautify_request_body(&mut self, key: RequestKey, cx: &mut Context<Self>) {
+        let Some(request) = self
+            .loaded_workspace
+            .as_ref()
+            .and_then(|loaded| loaded.workspace().request(key))
+        else {
+            return;
+        };
+        let Some(RequestBody::Single(Body::Raw(raw))) = request.http_body() else {
+            return;
+        };
+        let kind = raw.kind.clone();
+        let source = raw.data.clone();
+        match crate::body_format::beautify_raw_body(&source, kind) {
+            Ok(pretty) if pretty != source => {
+                self.edit_request(
+                    key,
+                    |request| {
+                        if let Some(data) = raw_body_mut(request) {
+                            *data = pretty;
+                        }
+                    },
+                    cx,
+                );
+            }
+            Ok(_) => {}
+            Err(error) => {
+                self.show_toast(ToastIntent::Error, error, cx);
+            }
+        }
+    }
+
     pub(super) fn render_body_editor(
         &self,
         key: RequestKey,
@@ -37,6 +70,20 @@ impl ProbeApp {
                 move |_, _, cx| {
                     let _ = kind_view.update(cx, |view, cx| {
                         view.change_body_kind(key, kind, cx);
+                    });
+                },
+            ));
+        }
+        if matches!(active_kind, "JSON" | "XML") {
+            let beautify_view = cx.weak_entity();
+            kind_buttons = kind_buttons.child(components::editor_action_button(
+                theme,
+                ("body-beautify", key.slot()),
+                "Beautify",
+                false,
+                move |_, _, cx| {
+                    let _ = beautify_view.update(cx, |view, cx| {
+                        view.beautify_request_body(key, cx);
                     });
                 },
             ));

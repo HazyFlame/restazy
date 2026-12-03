@@ -97,6 +97,7 @@ impl ProbeApp {
                 .as_deref()
                 .and_then(workspace_base_directory),
             response_cache: Some(self.response_cache.clone()),
+            verify_ssl: self.user_config.verify_ssl,
             ..ExecutionOptions::default()
         };
         if self.execution_service.is_none() {

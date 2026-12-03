@@ -639,7 +639,7 @@ const fn raw_content_type(kind: &RawBodyKind) -> &'static str {
     match kind {
         RawBodyKind::Json => "application/json",
         RawBodyKind::Text => "text/plain; charset=utf-8",
-        RawBodyKind::Xml => "application/xml",
+        RawBodyKind::Xml => "text/xml",
         RawBodyKind::Sparql => "application/sparql-query",
     }
 }
