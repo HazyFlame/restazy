@@ -27,7 +27,7 @@ impl CurlImport {
 }
 
 /// True when an address-bar value should be treated as a pasted cURL command.
-fn is_curl_input(value: &str) -> bool {
+pub(super) fn is_curl_input(value: &str) -> bool {
     let value = value.trim_start();
     value.len() > 4
         && value[..4].eq_ignore_ascii_case("curl")

@@ -270,10 +270,35 @@ impl ProbeApp {
                                     ),
                                 ))
                             })
-                            .child(
+                            .child({
+                                let paste_view = url_view.clone();
                                 div()
+                                    .id("request-url-paste")
                                     .flex_1()
                                     .min_w(px(0.0))
+                                    // Single-line inputs drop newlines on paste;
+                                    // intercept cURL continuations before that.
+                                    .capture_action(move |_: &Paste, _, cx| {
+                                        let Some(command) = cx
+                                            .read_from_clipboard()
+                                            .and_then(|item| item.text())
+                                        else {
+                                            cx.propagate();
+                                            return;
+                                        };
+                                        if !crate::app::curl_import::is_curl_input(&command) {
+                                            cx.propagate();
+                                            return;
+                                        }
+                                        let _ = paste_view.update(cx, |view, cx| {
+                                            view.apply_url_bar_input(
+                                                key,
+                                                SharedString::from(command),
+                                                cx,
+                                            );
+                                        });
+                                        cx.stop_propagation();
+                                    })
                                     .child(components::url_text_input(
                                         theme,
                                         ("request-url", key.slot()),
@@ -286,8 +311,8 @@ impl ProbeApp {
                                                 view.apply_url_bar_input(key, value, cx);
                                             });
                                         },
-                                    )),
-                            )
+                                    ))
+                                })
                             .child(self.render_active_certificate(theme, cx))
                             .when(websocket, |bar| {
                                 let state = self

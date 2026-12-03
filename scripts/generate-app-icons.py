@@ -5,7 +5,7 @@ from io import BytesIO
 from pathlib import Path
 import struct
 
-from PIL import Image
+from PIL import Image, ImageChops, ImageDraw, ImageFilter
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -16,18 +16,22 @@ WINDOWS_SIZES = (16, 24, 32, 48, 64, 128, 256)
 
 
 def artwork():
+    """Extract the app icon with a transparent surround.
+
+    The source logo paints the icon on a black canvas with a dark red glow.
+    Flood-filling the dark pixels connected to the canvas border removes that
+    backdrop and leaves enclosed dark artwork (the browser window) intact.
+    """
     source = Image.open(LOGO).convert("RGBA")
-    # The supplied logo is 3:2 with the artwork centered in a square region.
-    cx, cy = source.width // 2, source.height // 2
-    half = min(source.width, source.height) // 2 - 32
-    icon = source.crop((cx - half, cy - half, cx + half, cy + half))
-    pixels = icon.load()
-    for y in range(icon.height):
-        for x in range(icon.width):
-            r, g, b, _ = pixels[x, y]
-            if max(r, g, b) < 10:
-                pixels[x, y] = (0, 0, 0, 0)
-    return icon
+    dark = source.convert("L").point(lambda value: 255 if value <= 75 else 0)
+    ImageDraw.floodfill(dark, (0, 0), 128, thresh=0)
+    outside = dark.point(lambda value: 255 if value == 128 else 0)
+    mask = ImageChops.invert(outside)
+    mask = mask.filter(ImageFilter.MinFilter(3)).filter(ImageFilter.GaussianBlur(0.8))
+    alpha = ImageChops.multiply(source.getchannel("A"), mask)
+    icon = source.copy()
+    icon.putalpha(alpha)
+    return icon.crop(mask.point(lambda value: 255 if value > 20 else 0).getbbox())
 
 
 def resized(icon, size):

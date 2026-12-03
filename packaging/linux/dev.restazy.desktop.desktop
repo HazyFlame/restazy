@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=restazy
+GenericName=API Client
+Comment=A fast, native, local-first API client
+Exec=probe-desktop
+Icon=dev.restazy.desktop
+Terminal=false
+Categories=Development;
+Keywords=api;http;graphql;rest;client;opencollection;
+StartupWMClass=dev.restazy.desktop

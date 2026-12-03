@@ -3,6 +3,14 @@ use crate::app::{DesktopMenuItem, ImportCurl};
 
 const COMMAND: &str = "curl -X POST 'https://example.test/import?q=1' -H 'Authorization: Bearer example' -b 'session=example' --data-raw 'payload'";
 
+const ADDRESS_BAR_COMMAND: &str = r#"curl --request GET \
+--url 'https://example.test/path?ip=1.1.1.2&loc=HNI' \
+--header 'Authorization: Bearer example' \
+--header 'Content-Type: application/json' \
+--data '{
+"name": "Test User"
+}'"#;
+
 fn import_window(
     cx: &mut TestAppContext,
     suffix: &str,
@@ -32,6 +40,58 @@ fn fill_import(window: gpui_kit::WindowHandle<ProbeApp>, cx: &mut TestAppContext
         })
         .unwrap();
     cx.run_until_parked();
+}
+
+#[gpui_kit::test]
+fn address_bar_paste_imports_multiline_curl(cx: &mut TestAppContext) {
+    let (window, path) = import_window(cx, "curl-address-bar");
+    window
+        .update(cx, |view, _, cx| {
+            let key = view.loaded_workspace.as_ref().unwrap().requests()[0].key();
+            view.select_request(key, cx);
+        })
+        .unwrap();
+    cx.run_until_parked();
+    cx.update(|cx| {
+        cx.write_to_clipboard(gpui_kit::ClipboardItem::new_string(
+            ADDRESS_BAR_COMMAND.into(),
+        ));
+    });
+    let mut visual = VisualTestContext::from_window(window.into(), cx);
+    let field = visual
+        .debug_bounds("request-url-input")
+        .expect("address bar renders");
+    visual.simulate_click(field.center(), Modifiers::default());
+    drop(visual);
+    cx.simulate_keystrokes(
+        window.into(),
+        if cfg!(target_os = "macos") {
+            "cmd-v"
+        } else {
+            "ctrl-v"
+        },
+    );
+    cx.run_until_parked();
+    window
+        .update(cx, |view, _, _| {
+            let loaded = view.loaded_workspace.as_ref().unwrap();
+            let key = loaded.requests()[0].key();
+            let request = loaded.workspace().request(key).unwrap();
+            assert_eq!(request.method.as_deref(), Some("GET"));
+            assert_eq!(
+                request.url.as_deref(),
+                Some("https://example.test/path?ip=1.1.1.2&loc=HNI")
+            );
+            assert!(
+                request
+                    .headers
+                    .iter()
+                    .any(|header| header.name.eq_ignore_ascii_case("authorization"))
+            );
+            assert!(request.http_body().is_some());
+        })
+        .unwrap();
+    fs::remove_file(path).unwrap();
 }
 
 #[gpui_kit::test]

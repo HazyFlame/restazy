@@ -19,6 +19,12 @@ Release dates use Australia/Brisbane time (UTC+10).
 - The default `Content-Type` request header follows the selected raw body type:
   `application/json` for JSON and `text/xml` for XML.
 
+### Fixed
+
+- Import multiline cURL commands pasted into the address bar by reading them
+  before the single-line field removes line continuations.
+- Remove the black backdrop from the app icon so it renders cleanly on taskbars.
+
 ## [2.4.3] - 2026-11-06
 
 ### Changed
