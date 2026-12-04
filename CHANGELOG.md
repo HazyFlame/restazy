@@ -34,8 +34,8 @@ Release dates use Australia/Brisbane time (UTC+10).
 - Avoid a crash while typing an incomplete `{{variable` prefix in the URL bar.
 - Avoid a crash when an input method composes a multi-byte character near the
   start of the address bar.
-- Show `restazy` instead of the internal `probe-desktop` name in Task Manager and
-  file properties.
+- Show `restazy` instead of the internal `probe-desktop` name in Task Manager,
+  file properties, the taskbar, and Alt-Tab.
 - Write a crash log for unexpected desktop failures instead of closing silently.
 - Remove the black backdrop from the app icon so it renders cleanly on taskbars.
 

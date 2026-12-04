@@ -769,7 +769,10 @@ fn open_probe_window(startup: LoadedUserConfig, cx: &mut App) {
         WindowOptions {
             window_bounds: Some(WindowBounds::Maximized(bounds)),
             titlebar: Some(TitlebarOptions {
-                title: None,
+                // The title bar is drawn by the app, but Windows still uses the
+                // native window text for the taskbar button, Alt-Tab, and the
+                // task switcher. An empty title falls back to the shortcut name.
+                title: Some(APPLICATION_NAME.into()),
                 appears_transparent: cfg!(any(target_os = "macos", target_os = "windows")),
                 traffic_light_position: if cfg!(target_os = "macos") {
                     Some(point(px(9.0), px(11.0)))
