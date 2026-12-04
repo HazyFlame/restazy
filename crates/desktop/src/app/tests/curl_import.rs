@@ -100,6 +100,11 @@ fn address_bar_paste_imports_multiline_curl(cx: &mut TestAppContext) {
                 EditorSection::Body,
                 "an address-bar import should reveal the imported body"
             );
+            assert_eq!(
+                window.focused(cx),
+                Some(view.focus_handle.clone()),
+                "an import should leave the address bar so it adopts the imported URL"
+            );
             view.save_active_editor(window, cx);
         })
         .unwrap();

@@ -278,7 +278,7 @@ impl ProbeApp {
                                     .min_w(px(0.0))
                                     // Single-line inputs drop newlines on paste;
                                     // intercept cURL continuations before that.
-                                    .capture_action(move |_: &Paste, _, cx| {
+                                    .capture_action(move |_: &Paste, window, cx| {
                                         let Some(command) = cx
                                             .read_from_clipboard()
                                             .and_then(|item| item.text())
@@ -294,6 +294,7 @@ impl ProbeApp {
                                             view.apply_url_bar_input(
                                                 key,
                                                 SharedString::from(command),
+                                                window,
                                                 cx,
                                             );
                                         });
@@ -306,9 +307,9 @@ impl ProbeApp {
                                         "https://api.example.com/users/:userId",
                                         self.variable_context(cx)
                                             .with_path_values(&request.path_parameters),
-                                        move |value, _, input_cx| {
+                                        move |value, window, input_cx| {
                                             let _ = url_view.update(input_cx, |view, cx| {
-                                                view.apply_url_bar_input(key, value, cx);
+                                                view.apply_url_bar_input(key, value, window, cx);
                                             });
                                         },
                                     ))

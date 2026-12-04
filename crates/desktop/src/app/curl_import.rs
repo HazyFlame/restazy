@@ -61,6 +61,7 @@ impl ProbeApp {
         &mut self,
         key: RequestKey,
         value: gpui_kit::SharedString,
+        window: &mut Window,
         cx: &mut Context<Self>,
     ) {
         let input = value.as_ref();
@@ -88,6 +89,10 @@ impl ProbeApp {
                 {
                     self.request_editor.set_section(key, EditorSection::Body);
                 }
+                // The address bar only adopts an external value while unfocused,
+                // so move focus off the stale cURL text; otherwise the imported
+                // URL would not appear until the field was clicked away.
+                self.focus_handle.focus(window, cx);
                 self.show_toast(
                     ToastIntent::Success,
                     "cURL command imported into this request.",
