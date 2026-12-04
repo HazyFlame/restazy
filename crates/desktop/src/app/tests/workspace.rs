@@ -1397,17 +1397,22 @@ fn new_request_tab_accepts_save_shortcut(cx: &mut TestAppContext) {
         .expect("new request control should render");
     visual.simulate_click(add.center(), Modifiers::default());
     visual.run_until_parked();
-    let http = visual
-        .debug_bounds("request-tab-new-http")
-        .expect("HTTP menu item should render");
-    visual.simulate_click(http.center(), Modifiers::default());
-    visual.run_until_parked();
     cx.run_until_parked();
 
     window
         .update(cx, |view, window, cx| {
             let key = view.shell.active_tab().expect("new tab should be active");
             assert!(view.detached_requests.contains(&key));
+            let request = view
+                .loaded_workspace
+                .as_ref()
+                .and_then(|loaded| loaded.workspace().request(key))
+                .expect("new tab should hold a request");
+            assert_eq!(
+                request.kind.protocol(),
+                probe_core::RequestProtocol::Http,
+                "the tab bar add button should create an HTTP request"
+            );
             assert_eq!(window.focused(cx), Some(view.focus_handle.clone()));
         })
         .unwrap();

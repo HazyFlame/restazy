@@ -76,6 +76,18 @@ impl ProbeApp {
         match parse_curl(input) {
             Ok(parsed) if matches!(parsed.kind, probe_core::RequestKind::Http { .. }) => {
                 self.edit_request(key, |request| apply_imported_curl(request, parsed), cx);
+                // A pasted command is imported for its payload, so reveal the body
+                // that was just imported instead of leaving the address bar active.
+                if self
+                    .loaded_workspace
+                    .as_ref()
+                    .and_then(|loaded| loaded.workspace().request(key))
+                    .is_some_and(|request| {
+                        request.kind.protocol() == probe_core::RequestProtocol::Http
+                    })
+                {
+                    self.request_editor.set_section(key, EditorSection::Body);
+                }
                 self.show_toast(
                     ToastIntent::Success,
                     "cURL command imported into this request.",

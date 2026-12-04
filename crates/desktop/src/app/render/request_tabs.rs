@@ -272,60 +272,20 @@ impl ProbeApp {
             .bg(theme.colors.surfaces.raised)
             .border_b_1()
             .border_color(theme.colors.borders.subtle);
-        let menu_view = cx.weak_entity();
-        let http_view = cx.weak_entity();
-        let graphql_view = cx.weak_entity();
-        let add_popup = components::popup_surface(theme, "request-tab-add-popup", 160.0)
-            .child(components::menu_button_with_leading(
-                theme,
-                "request-tab-new-http",
-                "HTTP",
-                "New HTTP Request",
-                components::menu_leading_slot(
-                    ADD_MENU_MARKER_WIDTH,
-                    components::request_icon(
-                        theme,
-                        &components::RequestIcon::Http { method: None },
-                    ),
-                ),
-                move |window, cx| {
-                    let _ = http_view.update(cx, |view, cx| {
-                        view.new_detached_request(probe_core::RequestProtocol::Http, window, cx);
-                    });
-                },
-            ))
-            .child(components::menu_button_with_leading(
-                theme,
-                "request-tab-new-graphql",
-                "GraphQL",
-                "New GraphQL Request",
-                components::menu_leading_slot(
-                    ADD_MENU_MARKER_WIDTH,
-                    components::request_icon(theme, &components::RequestIcon::Graphql),
-                ),
-                move |window, cx| {
-                    let _ = graphql_view.update(cx, |view, cx| {
-                        view.new_detached_request(probe_core::RequestProtocol::Graphql, window, cx);
-                    });
-                },
-            ));
+        let add_view = cx.weak_entity();
         let add_menu = div().flex_none().child(
-            Popover::new("request-tab-add-menu")
-                .open(self.transient.request_tab_add_menu_open)
-                .on_open_change(move |open, _, cx| {
-                    let _ = menu_view.update(cx, |view, cx| {
-                        view.transient.request_tab_add_menu_open = *open;
-                        cx.notify();
-                    });
-                })
-                .trigger(components::add_menu_button_with_id(
-                    theme,
-                    "request-tab-add-trigger",
-                    "New request tab",
-                    self.transient.request_tab_add_menu_open,
-                    true,
-                ))
-                .content(move |_, _, _| add_popup),
+            components::add_menu_button_with_id(
+                theme,
+                "request-tab-add-trigger",
+                "New request tab",
+                false,
+                true,
+            )
+            .on_click(move |_, window, cx| {
+                let _ = add_view.update(cx, |view, cx| {
+                    view.new_detached_request(probe_core::RequestProtocol::Http, window, cx);
+                });
+            }),
         );
         tabs = tabs.child(
             div()

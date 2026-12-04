@@ -83,14 +83,12 @@ impl ProbeApp {
         };
         let key = loaded.add_detached_request(request);
         self.detached_requests.insert(key);
-        self.transient.request_tab_add_menu_open = false;
         self.selected_tree_item = None;
         self.request_editor.ensure_available_section(key, protocol);
         self.shell.open_request(key);
         self.response_viewer.ensure_available_tab(key);
         self.reveal_active_tab();
-        // The add menu takes focus and then unmounts. Put focus back on the
-        // window before that draw, so Cmd/Ctrl+S reaches the new tab.
+        // Put focus back on the window so Cmd/Ctrl+S reaches the new tab.
         self.focus_handle.focus(window, cx);
         cx.notify();
     }

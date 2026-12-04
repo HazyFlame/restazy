@@ -95,6 +95,11 @@ fn address_bar_paste_imports_multiline_curl(cx: &mut TestAppContext) {
             };
             assert_eq!(body.kind, probe_core::RawBodyKind::Json);
             assert_eq!(request.settings, probe_core::RequestSettings::default());
+            assert_eq!(
+                view.request_editor.section(key),
+                EditorSection::Body,
+                "an address-bar import should reveal the imported body"
+            );
             view.save_active_editor(window, cx);
         })
         .unwrap();

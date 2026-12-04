@@ -23,6 +23,10 @@ Release dates use Australia/Brisbane time (UTC+10).
   restazy names.
 - The default `Content-Type` request header follows the selected raw body type:
   `application/json` for JSON and `text/xml` for XML.
+- Importing a cURL command from the address bar switches to the Body tab so the
+  imported payload is visible.
+- The tab bar add button creates an HTTP request directly instead of asking for a
+  protocol first.
 - New desktop windows open maximized by default.
 
 ### Fixed
