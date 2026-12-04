@@ -719,6 +719,7 @@ fn render_windows_controls(_: Theme) -> gpui_kit::Div {
 }
 
 pub fn run() {
+    crate::crash::install_panic_log();
     #[cfg(feature = "startup-benchmark")]
     let benchmark = crate::startup_benchmark::StartupBenchmark::from_environment();
     // The theme has to be known before the window exists. This file is small,
@@ -766,7 +767,7 @@ fn open_probe_window(startup: LoadedUserConfig, cx: &mut App) {
     let bounds = Bounds::centered(None, size(px(1180.0), px(780.0)), cx);
     cx.open_window(
         WindowOptions {
-            window_bounds: Some(WindowBounds::Windowed(bounds)),
+            window_bounds: Some(WindowBounds::Maximized(bounds)),
             titlebar: Some(TitlebarOptions {
                 title: None,
                 appears_transparent: cfg!(any(target_os = "macos", target_os = "windows")),

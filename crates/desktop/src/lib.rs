@@ -8,6 +8,7 @@
 mod app;
 mod body_format;
 mod components;
+mod crash;
 mod credential_presence;
 pub mod credentials;
 mod execution;

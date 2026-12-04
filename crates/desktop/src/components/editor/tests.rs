@@ -49,6 +49,35 @@ fn variable_ranges_find_mustache_placeholders() {
 }
 
 #[test]
+fn variable_ranges_ignore_unclosed_partial_placeholders() {
+    for value in ["{{hos", "{{hos/path?x=1", "prefix-{{hos"] {
+        assert!(variable_ranges(value).is_empty(), "{value}");
+    }
+}
+
+#[test]
+fn variable_highlight_runs_ignore_stale_name_ranges() {
+    let value = "{{hos";
+    let base = gpui_kit::TextRun {
+        len: value.len(),
+        font: gpui_kit::Font::default(),
+        color: hsla(0.0, 0.0, 0.25, 1.0),
+        background_color: None,
+        underline: None,
+        strikethrough: None,
+    };
+    let stale = super::variables::VariableReference {
+        range: 0..value.len(),
+        name: 0..value.len() + 100,
+        kind: ReferenceKind::Environment,
+    };
+    let runs = variable_highlight_runs(value, &[stale], &base, stand_in_palette(), |_, _| {
+        PlaceholderTone::Resolved
+    });
+    assert_eq!(runs, vec![base]);
+}
+
+#[test]
 fn variable_ranges_trim_names_and_find_placeholders_in_json() {
     let value = "{\n  \"tenant\": \"{{ tenant }}\"\n}";
     let ranges = variable_ranges(value);

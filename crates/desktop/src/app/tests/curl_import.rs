@@ -73,7 +73,7 @@ fn address_bar_paste_imports_multiline_curl(cx: &mut TestAppContext) {
     );
     cx.run_until_parked();
     window
-        .update(cx, |view, _, _| {
+        .update(cx, |view, window, cx| {
             let loaded = view.loaded_workspace.as_ref().unwrap();
             let key = loaded.requests()[0].key();
             let request = loaded.workspace().request(key).unwrap();
@@ -88,9 +88,39 @@ fn address_bar_paste_imports_multiline_curl(cx: &mut TestAppContext) {
                     .iter()
                     .any(|header| header.name.eq_ignore_ascii_case("authorization"))
             );
-            assert!(request.http_body().is_some());
+            let Some(probe_core::RequestBody::Single(probe_core::Body::Raw(body))) =
+                request.http_body()
+            else {
+                panic!("expected raw body")
+            };
+            assert_eq!(body.kind, probe_core::RawBodyKind::Json);
+            assert_eq!(request.settings, probe_core::RequestSettings::default());
+            view.save_active_editor(window, cx);
         })
         .unwrap();
+    cx.run_until_parked();
+    window
+        .update(cx, |view, _, _| {
+            let loaded = view.loaded_workspace.as_ref().unwrap();
+            let key = loaded.requests()[0].key();
+            let request = loaded.workspace().request(key).unwrap();
+            assert!(!view.persistence.is_dirty(key, request), "save failed");
+        })
+        .unwrap();
+    let reloaded = probe_opencollection::load_workspace(&path).unwrap();
+    let persisted = reloaded
+        .workspace()
+        .request(reloaded.requests()[0].key())
+        .unwrap();
+    assert_eq!(
+        persisted.url.as_deref(),
+        Some("https://example.test/path?ip=1.1.1.2&loc=HNI")
+    );
+    let Some(probe_core::RequestBody::Single(probe_core::Body::Raw(body))) = persisted.http_body()
+    else {
+        panic!("expected persisted raw body")
+    };
+    assert_eq!(body.kind, probe_core::RawBodyKind::Json);
     fs::remove_file(path).unwrap();
 }
 

@@ -28,23 +28,31 @@ impl CurlImport {
 
 /// True when an address-bar value should be treated as a pasted cURL command.
 pub(super) fn is_curl_input(value: &str) -> bool {
-    let value = value.trim_start();
+    // Compare bytes instead of slicing the string: the address bar is live text,
+    // and an IME composition can put a multi-byte character across the fourth
+    // byte, where a `&value[..4]` slice would panic mid-keystroke.
+    let value = value.trim_start().as_bytes();
     value.len() > 4
-        && value[..4].eq_ignore_ascii_case("curl")
-        && matches!(value.as_bytes()[4], b' ' | b'\t' | b'\n' | b'\r' | b'\\')
+        && value[..4].eq_ignore_ascii_case(b"curl")
+        && matches!(value[4], b' ' | b'\t' | b'\n' | b'\r' | b'\\')
 }
 
 /// Applies a parsed cURL command to an existing request without replacing its
 /// metadata or documentation.
 fn apply_imported_curl(target: &mut Request, parsed: Request) {
+    let body = parsed.http_body().cloned();
     target.method = parsed.method;
     target.url = parsed.url;
     target.headers = parsed.headers;
     target.query_parameters = parsed.query_parameters;
     target.path_parameters = parsed.path_parameters;
-    target.kind = parsed.kind;
     target.authentication = parsed.authentication;
-    target.settings = parsed.settings;
+    // Incremental saves cannot persist settings or protocol changes. The address
+    // bar edits the open request, so keep its saved settings and protocol and
+    // replace only the HTTP body when it has one.
+    if matches!(target.kind, probe_core::RequestKind::Http { .. }) {
+        target.kind = probe_core::RequestKind::Http { body };
+    }
 }
 
 impl ProbeApp {
@@ -372,11 +380,26 @@ mod tests {
     }
 
     #[test]
+    fn address_bar_detection_accepts_multibyte_text_at_the_prefix() {
+        // A Vietnamese IME turns `{{hos` into `{{hó` while typing, which puts a
+        // two-byte character across the fourth byte of the address bar.
+        assert!(!is_curl_input("{{hó"));
+        assert!(!is_curl_input("{{họs"));
+        assert!(!is_curl_input("café"));
+        assert!(is_curl_input("curl https://example.test/ó"));
+        assert!(!is_curl_input("củrl https://example.test"));
+    }
+
+    #[test]
     fn address_bar_import_replaces_request_fields_but_keeps_metadata() {
         let name = "Existing request".to_owned();
         let mut target = Request {
             metadata: probe_core::ItemMetadata {
                 name: Some(name.clone()),
+                ..Default::default()
+            },
+            settings: probe_core::RequestSettings {
+                max_redirects: Some(7),
                 ..Default::default()
             },
             ..Request::default()
@@ -393,7 +416,24 @@ mod tests {
             Some("https://example.test/items?draft=1")
         );
         assert!(target.headers.iter().any(|header| header.name == "Accept"));
-        assert!(target.http_body().is_some());
+        assert_eq!(target.settings.max_redirects, Some(7));
+        let Some(probe_core::RequestBody::Single(probe_core::Body::Raw(body))) = target.http_body()
+        else {
+            panic!("expected raw body")
+        };
+        assert_eq!(body.kind, probe_core::RawBodyKind::Xml);
+    }
+
+    #[test]
+    fn address_bar_import_keeps_the_existing_protocol() {
+        let mut target = Request {
+            kind: probe_core::RequestKind::Graphql { body: None },
+            ..Request::default()
+        };
+        let parsed = parse_curl("curl https://example.test --data-raw '{\"a\":1}'").unwrap();
+        apply_imported_curl(&mut target, parsed);
+        assert!(target.kind.is_graphql());
+        assert_eq!(target.url.as_deref(), Some("https://example.test"));
     }
 
     #[test]

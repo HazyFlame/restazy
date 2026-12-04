@@ -10,6 +10,8 @@ Release dates use Australia/Brisbane time (UTC+10).
 
 - Beautify JSON and XML request bodies from a button beside the body type tabs.
 - Import a pasted cURL command directly from the request address bar.
+- Detect JSON and XML bodies when importing cURL commands, selecting the matching
+  raw body type and default `Content-Type`.
 - Optional setting to bypass SSL certificate and hostname verification for local
   self-signed endpoints.
 
@@ -21,11 +23,20 @@ Release dates use Australia/Brisbane time (UTC+10).
   restazy names.
 - The default `Content-Type` request header follows the selected raw body type:
   `application/json` for JSON and `text/xml` for XML.
+- New desktop windows open maximized by default.
 
 ### Fixed
 
 - Import multiline cURL commands pasted into the address bar by reading them
   before the single-line field removes line continuations.
+- Save requests after pasting a cURL command into the address bar by preserving
+  the request's protocol and settings.
+- Avoid a crash while typing an incomplete `{{variable` prefix in the URL bar.
+- Avoid a crash when an input method composes a multi-byte character near the
+  start of the address bar.
+- Show `restazy` instead of the internal `probe-desktop` name in Task Manager and
+  file properties.
+- Write a crash log for unexpected desktop failures instead of closing silently.
 - Remove the black backdrop from the app icon so it renders cleanly on taskbars.
 
 ## [2.4.3] - 2026-11-06

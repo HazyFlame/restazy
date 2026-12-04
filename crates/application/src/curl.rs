@@ -39,8 +39,9 @@ impl std::error::Error for CurlParseError {}
 ///
 /// Supports POSIX quoting, backslash continuations, URL, method, ordered headers,
 /// inline data/cookies, Basic credentials, and exporter-compatible redirects/timeouts.
-/// Unknown options and shell expansions are rejected. Bodies remain raw text with an
-/// explicit content type, preserving JSON and encoded form bytes without normalization.
+/// Unknown options and shell expansions are rejected. Bodies keep their original bytes;
+/// JSON and XML payloads are classified from an explicit content type or conservative
+/// content sniffing, without normalization.
 /// Only GET, POST, PUT, PATCH, and DELETE are accepted, matching Probe's engine.
 /// `--location`/`-L`, `--max-redirs` (nonnegative), and `--max-time` (seconds) map to
 /// native settings. Redirects default to off; the redirect limit defaults to 50.
@@ -50,8 +51,8 @@ impl std::error::Error for CurlParseError {}
 /// File inputs, multipart, compression/TLS/proxy options, header suppression,
 /// non-ASCII Basic credentials, URL credentials, shell expansions, and other shells
 /// are deliberately rejected. Quoted shell metacharacters remain literal data.
-/// Bodies are never reclassified as JSON because Probe strips comments from JSON
-/// bodies during execution. Explicit content types retain their original meaning.
+/// JSON is only selected when no comment would be stripped during execution.
+/// Explicit non-JSON/XML content types retain their original meaning.
 /// Request metadata is left for the caller. Persistence and UI are separate operations.
 pub fn parse_curl(command: &str) -> Result<Request, CurlParseError> {
     let words = tokenize(command)?;
@@ -232,25 +233,117 @@ pub fn parse_curl(command: &str) -> Result<Request, CurlParseError> {
         .method
         .get_or_insert_with(|| if body.is_some() { "POST" } else { "GET" }.into());
     if let Some(data) = body {
+        let kind = detect_raw_body_kind(&data, &request.headers);
         if !request
             .headers
             .iter()
             .any(|h| h.name.eq_ignore_ascii_case("content-type"))
         {
+            let content_type = match kind {
+                RawBodyKind::Json => "application/json",
+                RawBodyKind::Xml => "text/xml",
+                RawBodyKind::Text | RawBodyKind::Sparql => "application/x-www-form-urlencoded",
+            };
             request.headers.push(Header {
                 name: "Content-Type".into(),
-                value: "application/x-www-form-urlencoded".into(),
+                value: content_type.into(),
                 disabled: false,
             });
         }
         request.kind = RequestKind::Http {
-            body: Some(RequestBody::Single(Body::Raw(RawBody {
-                kind: RawBodyKind::Text,
-                data,
-            }))),
+            body: Some(RequestBody::Single(Body::Raw(RawBody { kind, data }))),
         };
     }
     Ok(request)
+}
+
+/// Chooses the native raw body kind without changing the payload bytes.
+///
+/// An explicit content type wins over content sniffing. JSON needs a comment-free
+/// document because the HTTP engine strips comments from JSON bodies during execution;
+/// keeping commented payloads as text preserves the exact imported bytes.
+fn detect_raw_body_kind(data: &str, headers: &[Header]) -> RawBodyKind {
+    let explicit = headers
+        .iter()
+        .find(|header| !header.disabled && header.name.eq_ignore_ascii_case("content-type"));
+    if let Some(header) = explicit {
+        let value = header.value.to_ascii_lowercase();
+        if value.contains("json") {
+            return if looks_like_json(data) {
+                RawBodyKind::Json
+            } else {
+                RawBodyKind::Text
+            };
+        }
+        return if value.contains("xml") {
+            RawBodyKind::Xml
+        } else {
+            RawBodyKind::Text
+        };
+    }
+    if looks_like_json(data) {
+        RawBodyKind::Json
+    } else if looks_like_xml(data) {
+        RawBodyKind::Xml
+    } else {
+        RawBodyKind::Text
+    }
+}
+
+fn looks_like_json(data: &str) -> bool {
+    let trimmed = data.trim();
+    let enclosed = trimmed.len() >= 2
+        && ((trimmed.starts_with('{') && trimmed.ends_with('}'))
+            || (trimmed.starts_with('[') && trimmed.ends_with(']')));
+    enclosed && !has_json_comments(trimmed)
+}
+
+fn has_json_comments(source: &str) -> bool {
+    #[derive(Clone, Copy)]
+    enum State {
+        Normal,
+        String { escaped: bool },
+    }
+
+    let mut chars = source.chars().peekable();
+    let mut state = State::Normal;
+    while let Some(character) = chars.next() {
+        match state {
+            State::Normal => match character {
+                '"' => state = State::String { escaped: false },
+                '/' if matches!(chars.peek().copied(), Some('/' | '*')) => return true,
+                _ => {}
+            },
+            State::String { escaped } if escaped => state = State::String { escaped: false },
+            State::String { .. } => match character {
+                '\\' => state = State::String { escaped: true },
+                '"' => state = State::Normal,
+                _ => {}
+            },
+        }
+    }
+    false
+}
+
+fn looks_like_xml(data: &str) -> bool {
+    let trimmed = data.trim();
+    let Some(rest) = trimmed.strip_prefix('<') else {
+        return false;
+    };
+    if rest.starts_with('?') || rest.starts_with('!') {
+        return trimmed.contains('>');
+    }
+    let name_length = rest
+        .bytes()
+        .take_while(|byte| {
+            byte.is_ascii_alphanumeric() || matches!(byte, b':' | b'_' | b'-' | b'.')
+        })
+        .count();
+    name_length > 0
+        && rest
+            .as_bytes()
+            .get(name_length)
+            .is_some_and(|byte| byte.is_ascii_whitespace() || matches!(byte, b'>' | b'/'))
 }
 
 fn set_url(request: &mut Request, value: &str) -> Result<(), CurlParseError> {
@@ -388,6 +481,80 @@ mod tests {
             panic!("expected raw body")
         };
         &body.data
+    }
+
+    fn body_kind(request: &Request) -> &RawBodyKind {
+        let Some(RequestBody::Single(Body::Raw(body))) = request.http_body() else {
+            panic!("expected raw body")
+        };
+        &body.kind
+    }
+
+    fn content_type(request: &Request) -> &str {
+        request
+            .headers
+            .iter()
+            .find(|header| header.name.eq_ignore_ascii_case("content-type"))
+            .expect("content type header")
+            .value
+            .as_str()
+    }
+
+    #[test]
+    fn body_type_is_detected_from_content_or_content_type() {
+        for (command, expected_kind, expected_type) in [
+            (
+                "curl https://example.com --data-raw '{\"a\":1}'",
+                RawBodyKind::Json,
+                "application/json",
+            ),
+            (
+                "curl https://example.com -H 'Content-Type: application/vnd.api+json' --data-raw '[1,2]'",
+                RawBodyKind::Json,
+                "application/vnd.api+json",
+            ),
+            (
+                "curl https://example.com --data-raw '<?xml version=\"1.0\"?><root><id>1</id></root>'",
+                RawBodyKind::Xml,
+                "text/xml",
+            ),
+            (
+                "curl https://example.com -H 'Content-Type: text/xml' --data-raw '<root/>'",
+                RawBodyKind::Xml,
+                "text/xml",
+            ),
+            (
+                "curl https://example.com -d 'a=1&b=2'",
+                RawBodyKind::Text,
+                "application/x-www-form-urlencoded",
+            ),
+            (
+                "curl https://example.com -H 'Content-Type: text/plain' --data-raw '{\"a\":1}'",
+                RawBodyKind::Text,
+                "text/plain",
+            ),
+            (
+                "curl https://example.com --data-raw '{\"url\":\"https://example.com/a\"}'",
+                RawBodyKind::Json,
+                "application/json",
+            ),
+        ] {
+            let request = parse_curl(command).unwrap();
+            assert_eq!(body_kind(&request), &expected_kind, "{command}");
+            assert_eq!(content_type(&request), expected_type, "{command}");
+        }
+    }
+
+    #[test]
+    fn commented_json_stays_text_to_preserve_wire_data() {
+        for command in [
+            "curl https://example.com --data-raw '{ /* keep */ \"a\":1 }'",
+            "curl https://example.com -H 'Content-Type: application/json' --data-raw '{ /* keep */ \"a\":1 }'",
+        ] {
+            let request = parse_curl(command).unwrap();
+            assert_eq!(body_kind(&request), &RawBodyKind::Text, "{command}");
+            assert!(data(&request).contains("keep"));
+        }
     }
 
     #[test]
@@ -576,6 +743,7 @@ mod tests {
             data(&request),
             r#"{ "name": "O'Brien", "price": "$5", "path": "C:\\tmp" }"#
         );
+        assert_eq!(body_kind(&request), &RawBodyKind::Json);
         assert_eq!(request.settings.follow_redirects, Some(false));
     }
 

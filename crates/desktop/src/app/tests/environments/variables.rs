@@ -138,6 +138,78 @@ fn request_variables_render_inline_and_show_resolved_tooltips(cx: &mut TestAppCo
 }
 
 #[gpui_kit::test]
+fn partial_url_variable_prefix_can_be_typed(cx: &mut TestAppContext) {
+    let workspace = EnvironmentWorkspace::writable(cx, "partial-variable");
+    select_first_request(&workspace, cx);
+    cx.run_until_parked();
+
+    let original = workspace.update(cx, |view, _, _| {
+        view.active_request()
+            .and_then(|request| request.url.clone())
+            .unwrap_or_default()
+    });
+    let input_point = workspace
+        .visual(cx)
+        .debug_bounds("request-url-input")
+        .expect("request URL input should render")
+        .center();
+    {
+        let mut visual = workspace.visual(cx);
+        visual.simulate_click(input_point, Modifiers::default());
+        visual.run_until_parked();
+    }
+    cx.simulate_keystrokes(workspace.window.into(), "home");
+    for text in ["{{h", "o", "s"] {
+        cx.simulate_input(workspace.window.into(), text);
+        cx.run_until_parked();
+    }
+
+    let url = workspace.update(cx, |view, _, _| {
+        view.active_request()
+            .and_then(|request| request.url.clone())
+    });
+    let expected = "{{hos".to_owned() + &original;
+    assert_eq!(url.as_deref(), Some(expected.as_str()));
+}
+
+#[gpui_kit::test]
+fn url_bar_accepts_multibyte_text_after_a_partial_variable_prefix(cx: &mut TestAppContext) {
+    let workspace = EnvironmentWorkspace::writable(cx, "multibyte-variable");
+    select_first_request(&workspace, cx);
+    cx.run_until_parked();
+
+    let original = workspace.update(cx, |view, _, _| {
+        view.active_request()
+            .and_then(|request| request.url.clone())
+            .unwrap_or_default()
+    });
+    let input_point = workspace
+        .visual(cx)
+        .debug_bounds("request-url-input")
+        .expect("request URL input should render")
+        .center();
+    {
+        let mut visual = workspace.visual(cx);
+        visual.simulate_click(input_point, Modifiers::default());
+        visual.run_until_parked();
+    }
+    cx.simulate_keystrokes(workspace.window.into(), "home");
+    // A Vietnamese IME composes `ho` + `s` into `hó`, so the address bar holds a
+    // two-byte character across the fourth byte while typing.
+    for text in ["{{h", "ó"] {
+        cx.simulate_input(workspace.window.into(), text);
+        cx.run_until_parked();
+    }
+
+    let url = workspace.update(cx, |view, _, _| {
+        view.active_request()
+            .and_then(|request| request.url.clone())
+    });
+    let expected = "{{hó".to_owned() + &original;
+    assert_eq!(url.as_deref(), Some(expected.as_str()));
+}
+
+#[gpui_kit::test]
 fn missing_url_variable_tooltip_creates_the_variable(cx: &mut TestAppContext) {
     let workspace = EnvironmentWorkspace::writable(cx, "create-var");
     let request_key = select_first_request(&workspace, cx);

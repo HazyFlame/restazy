@@ -461,15 +461,16 @@ impl Element for VariableHighlightElement {
         let line = prepaint.line.take();
         window.with_content_mask(Some(ContentMask { bounds }), |window| {
             if let Some(line) = line {
-                line.paint(
+                // The native input has already painted the text. A transient
+                // geometry mismatch while typing must not bring down the app.
+                let _ = line.paint(
                     bounds.origin + point(scroll_offset, px(0.0)),
                     window.line_height(),
                     TextAlign::Left,
                     None,
                     window,
                     cx,
-                )
-                .expect("variable highlight text should paint");
+                );
             }
         });
     }
@@ -486,6 +487,9 @@ pub(in crate::components) fn variable_highlight_runs(
     let mut runs = Vec::new();
     let mut ix = 0;
     for reference in references {
+        if value.get(reference.name.clone()).is_none() {
+            continue;
+        }
         // URL highlights can nest, as in `{{a:b}}` plus `:b`. The earlier span
         // keeps the overlap; a fully covered span is not painted.
         let start = reference.range.start.min(value.len()).max(ix);
@@ -664,7 +668,9 @@ pub(in crate::components) struct VariableReference {
 
 impl VariableReference {
     pub(in crate::components) fn name<'a>(&self, value: &'a str) -> &'a str {
-        &value[self.name.clone()]
+        // Ranges can be computed from the controlled value while the focused
+        // native input advances one keystroke ahead. Never panic on that transient.
+        value.get(self.name.clone()).unwrap_or_default()
     }
 }
 
