@@ -1,7 +1,7 @@
-use probe_application::CertificateOverride;
+use restazy_application::CertificateOverride;
 use std::collections::{HashMap, HashSet};
 
-use probe_core::{FolderKey, RequestKey};
+use restazy_core::{FolderKey, RequestKey};
 
 const MIN_SIDEBAR_WIDTH: f32 = 180.0;
 const MAX_SIDEBAR_WIDTH: f32 = 520.0;
@@ -329,14 +329,14 @@ impl ShellState {
 
 #[cfg(test)]
 mod tests {
-    use probe_core::{Collection, CollectionItem, Folder, Request, Workspace, WorkspaceItemRef};
+    use restazy_core::{Collection, CollectionItem, Folder, Request, Workspace, WorkspaceItemRef};
 
     use super::{PaneLayout, ShellState};
 
     fn keys() -> (
-        probe_core::RequestKey,
-        probe_core::RequestKey,
-        probe_core::FolderKey,
+        restazy_core::RequestKey,
+        restazy_core::RequestKey,
+        restazy_core::FolderKey,
     ) {
         let workspace = Workspace::from_collection(Collection {
             items: vec![
@@ -461,7 +461,7 @@ mod tests {
 #[cfg(test)]
 mod certificate_override_tests {
     use super::*;
-    use probe_core::{Collection, CollectionItem, Request, Workspace};
+    use restazy_core::{Collection, CollectionItem, Request, Workspace};
 
     #[test]
     fn certificate_choices_are_independent_and_die_with_tabs_or_workspace() {
@@ -473,8 +473,8 @@ mod certificate_override_tests {
             ..Default::default()
         });
         let [
-            probe_core::WorkspaceItemRef::Request(first),
-            probe_core::WorkspaceItemRef::Request(second),
+            restazy_core::WorkspaceItemRef::Request(first),
+            restazy_core::WorkspaceItemRef::Request(second),
         ] = workspace.root_items()
         else {
             panic!("expected two requests")

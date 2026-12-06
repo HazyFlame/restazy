@@ -3,10 +3,10 @@
 use std::{fmt, path::Path};
 
 use keyring::{Entry, Error as KeyringError};
-use probe_core::{SecretContext, SecretError, SecretProvider, SecretValue};
+use restazy_core::{SecretContext, SecretError, SecretProvider, SecretValue};
 use sha2::{Digest, Sha256};
 
-const SERVICE: &str = "dev.probe.desktop.credentials.v1";
+const SERVICE: &str = "dev.restazy.desktop.credentials.v1";
 
 /// Opaque, versioned key derived from a canonical workspace path and effective names.
 #[derive(Clone, Eq, PartialEq, Hash)]
@@ -131,7 +131,7 @@ fn map_error(error: KeyringError) -> CredentialStoreError {
     }
 }
 
-/// Adapter from Probe's credential service to core's safe runtime provider boundary.
+/// Adapter from Restazy's credential service to core's safe runtime provider boundary.
 pub struct NativeSecretProvider<'a, S: CredentialStore + ?Sized> {
     pub store: &'a S,
     pub workspace: &'a Path,
@@ -241,7 +241,7 @@ mod tests {
     }
 
     #[test]
-    fn provider_reads_a_stored_credential_through_probe_types() {
+    fn provider_reads_a_stored_credential_through_restazy_types() {
         let workspace = std::env::temp_dir();
         let id = CredentialId::for_workspace(&workspace, "production", "token").unwrap();
         let store = FakeStore::default();

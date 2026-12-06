@@ -1,6 +1,6 @@
 //! Projection of OpenCollection runtime assertion declarations, without evaluation.
 
-use probe_core::{Assertion, RequestRuntime};
+use restazy_core::{Assertion, RequestRuntime};
 use serde_yaml_ng::{Mapping, Value};
 
 use crate::document::{optional_documentation, yaml_error};

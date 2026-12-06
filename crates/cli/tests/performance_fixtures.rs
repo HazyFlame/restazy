@@ -1,5 +1,5 @@
-use probe_core::Workspace;
-use probe_opencollection::parse;
+use restazy_core::Workspace;
+use restazy_opencollection::parse;
 
 #[path = "../benches/support/fixtures.rs"]
 mod fixtures;

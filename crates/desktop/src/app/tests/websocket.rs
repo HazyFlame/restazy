@@ -1,7 +1,7 @@
 use super::*;
 use crate::app::{SendRequest, SendWebSocketMessage};
 use crate::websocket::ConnectionState;
-use probe_application::{SessionData, SessionEvent, WebSocketInputFormat};
+use restazy_application::{SessionData, SessionEvent, WebSocketInputFormat};
 
 #[gpui_kit::test]
 fn websocket_shortcut_routes_by_focus_context(cx: &mut TestAppContext) {
@@ -11,12 +11,12 @@ fn websocket_shortcut_routes_by_focus_context(cx: &mut TestAppContext) {
         let keymap = keymap.borrow();
         let shortcut = gpui_kit::Keystroke::parse(send_shortcut()).unwrap();
         for (contexts, composer) in [
-            (vec!["Probe"], false),
+            (vec!["Restazy"], false),
             (vec!["Input"], false),
             (vec!["WebSocketComposer"], true),
             (vec!["WebSocketComposer", "Input"], true),
             (
-                vec!["WebSocketComposer", "Input", "ProbeEditorSearch"],
+                vec!["WebSocketComposer", "Input", "RestazyEditorSearch"],
                 true,
             ),
         ] {
@@ -73,13 +73,15 @@ pub(super) fn wait(cx: &mut TestAppContext, mut ready: impl FnMut(&mut TestAppCo
 
 #[gpui_kit::test]
 fn websocket_message_editor_controls_warn_without_deleting_variants(cx: &mut TestAppContext) {
-    use probe_core::{WebSocketMessageKind as Kind, WebSocketMessageSet, WebSocketMessageVariant};
+    use restazy_core::{
+        WebSocketMessageKind as Kind, WebSocketMessageSet, WebSocketMessageVariant,
+    };
     cx.update(Theme::init);
-    let window = cx.open_window(size(px(900.0), px(640.0)), ProbeApp::new);
+    let window = cx.open_window(size(px(900.0), px(640.0)), RestazyApp::new);
     let fixture = writable_bundled_fixture("websocket-message-editor");
-    let mut loaded = probe_opencollection::load_workspace(&fixture).unwrap();
+    let mut loaded = restazy_opencollection::load_workspace(&fixture).unwrap();
     let key = loaded.requests()[0].key();
-    loaded.request_mut(key).unwrap().kind = probe_core::RequestKind::WebSocket { message: None };
+    loaded.request_mut(key).unwrap().kind = restazy_core::RequestKind::WebSocket { message: None };
     window
         .update(cx, |view, _, cx| {
             view.session_store = None;
@@ -123,12 +125,12 @@ fn websocket_message_editor_controls_warn_without_deleting_variants(cx: &mut Tes
             view.edit_request(
                 key,
                 |request| {
-                    request.kind = probe_core::RequestKind::WebSocket {
+                    request.kind = restazy_core::RequestKind::WebSocket {
                         message: Some(WebSocketMessageSet::Variants(vec![
                             WebSocketMessageVariant {
                                 title: "Read-only context".into(),
                                 selected: true,
-                                message: probe_core::WebSocketMessage {
+                                message: restazy_core::WebSocketMessage {
                                     kind: Kind::Text,
                                     data: "retained".into(),
                                 },
@@ -170,7 +172,7 @@ fn websocket_message_editor_controls_warn_without_deleting_variants(cx: &mut Tes
             view.edit_request(
                 key,
                 |request| {
-                    let probe_core::RequestKind::WebSocket {
+                    let restazy_core::RequestKind::WebSocket {
                         message: Some(WebSocketMessageSet::Variants(variants)),
                     } = &mut request.kind
                     else {
@@ -222,11 +224,11 @@ fn websocket_tabs_keep_live_sessions_composer_is_literal_and_close_releases_hist
     cx.executor().allow_parking();
     cx.update(Theme::init);
     cx.update(bind_platform_hotkeys);
-    let window = cx.open_window(size(px(1180.0), px(780.0)), ProbeApp::new);
+    let window = cx.open_window(size(px(1180.0), px(780.0)), RestazyApp::new);
     let fixture = writable_bundled_fixture("websocket-session");
-    let mut loaded = probe_opencollection::load_workspace(&fixture).unwrap();
+    let mut loaded = restazy_opencollection::load_workspace(&fixture).unwrap();
     let key = loaded.requests()[0].key();
-    loaded.request_mut(key).unwrap().kind = probe_core::RequestKind::WebSocket { message: None };
+    loaded.request_mut(key).unwrap().kind = restazy_core::RequestKind::WebSocket { message: None };
     loaded.request_mut(key).unwrap().url = Some(format!("ws://{address}"));
     let other = loaded.add_detached_request(Request::default());
     window

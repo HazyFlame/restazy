@@ -5872,165 +5872,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "e8cf8e6a8aa66ce33f63993ffc4ea4271eb5b0530a9002db8455ea6050c77bfa"
 
 [[package]]
-name = "probe-application"
-version = "2.4.3"
-dependencies = [
- "base64",
- "futures-util",
- "probe-core",
- "probe-http",
- "probe-opencollection",
- "probe-postman",
- "probe-websocket",
- "probe-yaak",
- "serde_json",
- "sha2 0.11.1",
- "tokio",
- "tokio-tungstenite",
- "url",
-]
-
-[[package]]
-name = "probe-cli"
-version = "2.4.3"
-dependencies = [
- "atomic-write-file",
- "base64",
- "criterion",
- "dhat",
- "directories",
- "futures-util",
- "probe-application",
- "probe-core",
- "probe-http",
- "probe-opencollection",
- "probe-postman",
- "probe-yaak",
- "rustls",
- "serde_json",
- "serde_yaml_ng",
- "terminal_size",
- "tokio",
- "tokio-tungstenite",
- "unicode-segmentation",
- "unicode-width",
- "vte",
-]
-
-[[package]]
-name = "probe-core"
-version = "2.4.3"
-dependencies = [
- "serde_json",
-]
-
-[[package]]
-name = "probe-desktop"
-version = "2.4.3"
-dependencies = [
- "atomic-write-file",
- "chrono",
- "directories",
- "futures-util",
- "gpui-kit",
- "icondata",
- "keyring",
- "notify",
- "nucleo-matcher",
- "probe-application",
- "probe-core",
- "probe-http",
- "probe-opencollection",
- "probe-postman",
- "probe-yaak",
- "quick-xml 0.42.0",
- "roxmltree 0.21.1",
- "rustls",
- "serde",
- "serde_json",
- "sha2 0.11.1",
- "syntect",
- "tempfile",
- "tokio",
- "tokio-tungstenite",
- "toml 0.8.23",
- "toml_edit 0.25.13+spec-1.1.0",
- "winresource",
-]
-
-[[package]]
-name = "probe-http"
-version = "2.4.3"
-dependencies = [
- "der 0.8.2",
- "hmac 0.13.0",
- "pkcs12",
- "pkcs5 0.8.1",
- "pkcs8",
- "probe-core",
- "reqwest",
- "rustls",
- "sha1 0.11.0",
- "sha2 0.11.1",
- "tokio",
- "x509-cert",
- "zeroize",
-]
-
-[[package]]
-name = "probe-opencollection"
-version = "2.4.3"
-dependencies = [
- "atomic-write-file",
- "probe-core",
- "rustix",
- "serde",
- "serde_json",
- "serde_yaml_ng",
-]
-
-[[package]]
-name = "probe-postman"
-version = "2.4.3"
-dependencies = [
- "probe-core",
- "probe-opencollection",
- "serde",
- "serde_json",
-]
-
-[[package]]
-name = "probe-websocket"
-version = "2.4.3"
-dependencies = [
- "base64",
- "futures-util",
- "getrandom 0.4.3",
- "http",
- "httparse",
- "probe-core",
- "rustls",
- "sha1_smol",
- "tokio",
- "tokio-rustls",
- "tokio-tungstenite",
- "tokio-websockets",
- "url",
- "webpki-roots",
-]
-
-[[package]]
-name = "probe-yaak"
-version = "2.4.3"
-dependencies = [
- "probe-core",
- "probe-opencollection",
- "serde",
- "serde_json",
- "serde_yaml_ng",
-]
-
-[[package]]
 name = "proc-macro-crate"
 version = "3.5.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -6602,6 +6443,165 @@ dependencies = [
  "wasm-bindgen-futures",
  "wasm-streams 0.5.0",
  "web-sys",
+]
+
+[[package]]
+name = "restazy-application"
+version = "2.4.3"
+dependencies = [
+ "base64",
+ "futures-util",
+ "restazy-core",
+ "restazy-http",
+ "restazy-opencollection",
+ "restazy-postman",
+ "restazy-websocket",
+ "restazy-yaak",
+ "serde_json",
+ "sha2 0.11.1",
+ "tokio",
+ "tokio-tungstenite",
+ "url",
+]
+
+[[package]]
+name = "restazy-cli"
+version = "2.4.3"
+dependencies = [
+ "atomic-write-file",
+ "base64",
+ "criterion",
+ "dhat",
+ "directories",
+ "futures-util",
+ "restazy-application",
+ "restazy-core",
+ "restazy-http",
+ "restazy-opencollection",
+ "restazy-postman",
+ "restazy-yaak",
+ "rustls",
+ "serde_json",
+ "serde_yaml_ng",
+ "terminal_size",
+ "tokio",
+ "tokio-tungstenite",
+ "unicode-segmentation",
+ "unicode-width",
+ "vte",
+]
+
+[[package]]
+name = "restazy-core"
+version = "2.4.3"
+dependencies = [
+ "serde_json",
+]
+
+[[package]]
+name = "restazy-desktop"
+version = "2.4.3"
+dependencies = [
+ "atomic-write-file",
+ "chrono",
+ "directories",
+ "futures-util",
+ "gpui-kit",
+ "icondata",
+ "keyring",
+ "notify",
+ "nucleo-matcher",
+ "quick-xml 0.42.0",
+ "restazy-application",
+ "restazy-core",
+ "restazy-http",
+ "restazy-opencollection",
+ "restazy-postman",
+ "restazy-yaak",
+ "roxmltree 0.21.1",
+ "rustls",
+ "serde",
+ "serde_json",
+ "sha2 0.11.1",
+ "syntect",
+ "tempfile",
+ "tokio",
+ "tokio-tungstenite",
+ "toml 0.8.23",
+ "toml_edit 0.25.13+spec-1.1.0",
+ "winresource",
+]
+
+[[package]]
+name = "restazy-http"
+version = "2.4.3"
+dependencies = [
+ "der 0.8.2",
+ "hmac 0.13.0",
+ "pkcs12",
+ "pkcs5 0.8.1",
+ "pkcs8",
+ "reqwest",
+ "restazy-core",
+ "rustls",
+ "sha1 0.11.0",
+ "sha2 0.11.1",
+ "tokio",
+ "x509-cert",
+ "zeroize",
+]
+
+[[package]]
+name = "restazy-opencollection"
+version = "2.4.3"
+dependencies = [
+ "atomic-write-file",
+ "restazy-core",
+ "rustix",
+ "serde",
+ "serde_json",
+ "serde_yaml_ng",
+]
+
+[[package]]
+name = "restazy-postman"
+version = "2.4.3"
+dependencies = [
+ "restazy-core",
+ "restazy-opencollection",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "restazy-websocket"
+version = "2.4.3"
+dependencies = [
+ "base64",
+ "futures-util",
+ "getrandom 0.4.3",
+ "http",
+ "httparse",
+ "restazy-core",
+ "rustls",
+ "sha1_smol",
+ "tokio",
+ "tokio-rustls",
+ "tokio-tungstenite",
+ "tokio-websockets",
+ "url",
+ "webpki-roots",
+]
+
+[[package]]
+name = "restazy-yaak"
+version = "2.4.3"
+dependencies = [
+ "restazy-core",
+ "restazy-opencollection",
+ "serde",
+ "serde_json",
+ "serde_yaml_ng",
 ]
 
 [[package]]

@@ -7,7 +7,7 @@ use std::{
 use gpui_kit::base::input::{InputEvent, InputState};
 use gpui_kit::{AppContext as _, Context, FocusHandle, Window};
 
-use super::{ApplicationDialog, ProbeApp, SecretUiStatus, ToastIntent};
+use super::{ApplicationDialog, RestazyApp, SecretUiStatus, ToastIntent};
 use crate::components;
 use crate::credential_presence::PersistenceKeys;
 use crate::credentials::{CredentialId, CredentialStore, CredentialStoreError};
@@ -38,7 +38,7 @@ impl CredentialStore for TestCredentialStore {
     fn get(
         &self,
         _: &CredentialId,
-    ) -> Result<Option<probe_core::SecretValue>, CredentialStoreError> {
+    ) -> Result<Option<restazy_core::SecretValue>, CredentialStoreError> {
         panic!("presentation must not read credential values")
     }
 }
@@ -68,7 +68,7 @@ pub(super) struct EditorSecretSets {
     pub(super) identity_errors: BTreeMap<String, String>,
 }
 
-impl ProbeApp {
+impl RestazyApp {
     fn saved_secret_target(&self, environment: &str, name: &str) -> Option<SecretTarget> {
         let workspace = self.workspace_path.as_ref()?;
         let loaded = self.loaded_workspace.as_ref()?;

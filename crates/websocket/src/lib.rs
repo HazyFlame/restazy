@@ -12,7 +12,7 @@ use std::{
 use base64::{Engine as _, engine::general_purpose::STANDARD};
 use futures_util::{SinkExt, StreamExt};
 use http::{HeaderMap, HeaderName, HeaderValue};
-use probe_core::{Authentication, AuthenticationKind, AuthenticationValue, Request};
+use restazy_core::{Authentication, AuthenticationKind, AuthenticationValue, Request};
 use tokio::io::{AsyncBufReadExt, AsyncReadExt, AsyncWriteExt, BufReader};
 use tokio::{
     net::TcpStream,
@@ -107,7 +107,7 @@ impl fmt::Debug for WebSocketRequest {
 
 impl WebSocketRequest {
     /// Prepare already-resolved fields without network I/O. Header and authentication
-    /// semantics match probe-http: enabled named headers append; Basic/Bearer replace
+    /// semantics match restazy-http: enabled named headers append; Basic/Bearer replace
     /// Authorization; API-key headers append and query keys append with form encoding.
     /// Host uses the last enabled value. Other handshake-owned headers are rejected.
     pub fn new(request: &Request) -> Result<Self, WebSocketError> {
@@ -115,7 +115,7 @@ impl WebSocketRequest {
             return Err(WebSocketError::NotWebSocket);
         }
         let raw_url = request.url.as_deref().ok_or(WebSocketError::MissingUrl)?;
-        let raw_url = probe_core::apply_path_parameters(raw_url, &request.path_parameters);
+        let raw_url = restazy_core::apply_path_parameters(raw_url, &request.path_parameters);
         let mut url = Url::parse(&raw_url).map_err(|_| WebSocketError::InvalidUrl)?;
         if !matches!(url.scheme(), "ws" | "wss")
             || url.host_str().is_none()
@@ -165,7 +165,7 @@ impl WebSocketRequest {
     /// Connect with Rustls and web PKI roots for wss; the deadline includes TCP, TLS,
     /// and HTTP upgrade. Dropping this future cancels the opening handshake.
     pub async fn connect(self) -> Result<WebSocketConnection, WebSocketError> {
-        // Select the same crypto implementation as Probe HTTP explicitly. Do not
+        // Select the same crypto implementation as Restazy HTTP explicitly. Do not
         // depend on another workspace crate installing a global Rustls provider.
         let connector = Connector::Rustls(tokio_rustls::TlsConnector::from(tls_config()?));
         let connect = async {
@@ -301,7 +301,7 @@ fn apply_auth(headers: &mut HeaderMap, auth: &Authentication) -> Result<(), WebS
 }
 
 /// Wire data without tungstenite types. These bytes have NOT been redacted;
-/// presentation consumers must use probe-application's Session instead.
+/// presentation consumers must use restazy-application's Session instead.
 pub enum WebSocketData {
     Text(String),
     Binary(Vec<u8>),
@@ -606,7 +606,7 @@ mod close_code_name_tests {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use probe_core::{Request, RequestKind};
+    use restazy_core::{Request, RequestKind};
     use streaming_test::bounded;
     use tokio::{net::TcpListener, sync::oneshot};
 
@@ -614,12 +614,12 @@ mod tests {
     async fn first_keep_alive_tick_is_not_immediate() {
         bounded(async {
             use futures_util::FutureExt;
-            use probe_core::RequestKind;
+            use restazy_core::RequestKind;
             let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
             let request = Request {
                 url: Some(format!("ws://{}", listener.local_addr().unwrap())),
                 kind: RequestKind::WebSocket { message: None },
-                settings: probe_core::RequestSettings {
+                settings: restazy_core::RequestSettings {
                     keep_alive_interval: Some(Duration::from_secs(10)),
                     ..Default::default()
                 },

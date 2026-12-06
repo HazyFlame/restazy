@@ -4,7 +4,7 @@ use std::{
     time::Duration,
 };
 
-use probe_core::{
+use restazy_core::{
     Authentication, AuthenticationKind, AuthenticationValue, Body, Collection, CollectionItem,
     CollectionMetadata, Environment, EnvironmentVariable, FileReference, Folder, FormField, Header,
     ItemMetadata, MultipartPart, MultipartPartKind, MultipartValue, QueryParameter, RawBody,
@@ -60,7 +60,7 @@ pub(super) fn convert_preview(
         &preview.resources.grpc_requests,
         workspace,
         "grpc_request",
-        "gRPC requests are not supported by the current Probe domain",
+        "gRPC requests are not supported by the current Restazy domain",
         &mut diagnostics,
     );
     for resource in &preview.resources.unsupported_resources {
@@ -71,7 +71,7 @@ pub(super) fn convert_preview(
                 Some(&resource.id),
                 None,
                 &format!(
-                    "Yaak resource model '{}' is not supported by the current Probe domain",
+                    "Yaak resource model '{}' is not supported by the current Restazy domain",
                     resource.model
                 ),
             ));

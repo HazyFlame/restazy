@@ -7,15 +7,15 @@ use std::{
     time::{Duration, SystemTime, UNIX_EPOCH},
 };
 
-use probe_application::{
+use restazy_application::{
     HttpExecution, NoSecrets, RequestResolution, SECRET_DIAGNOSTIC_WITHHELD, prepare_request,
 };
-use probe_core::{
+use restazy_core::{
     Environment, EnvironmentResolutionError, EnvironmentVariable, Header, Request, SecretContext,
     SecretError, SecretProvider, SecretValue, SecretVariable, Variable, VariableValue,
     VariableValueSet,
 };
-use probe_http::{ExecutionOptions, HttpEngine, HttpError, ResponseCache};
+use restazy_http::{ExecutionOptions, HttpEngine, HttpError, ResponseCache};
 use sha2::{Digest, Sha256};
 
 const SECRET: &str = "SUPER_SECRET_VALUE_THAT_MUST_NEVER_APPEAR";
@@ -30,11 +30,12 @@ async fn imported_postman_api_keys_execute_in_the_selected_placement() {
         let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
             .join("../../tests/fixtures/postman")
             .join(name);
-        let imported = probe_postman::inspect_postman_source(path)
+        let imported = restazy_postman::inspect_postman_source(path)
             .unwrap()
             .convert(false)
             .unwrap();
-        let probe_core::CollectionItem::Request(source) = &imported.collection.items[index] else {
+        let restazy_core::CollectionItem::Request(source) = &imported.collection.items[index]
+        else {
             panic!("expected request");
         };
         let (base, server) = serve_once(http_response("", b"hello"));
@@ -86,7 +87,7 @@ async fn imported_postman_api_keys_execute_in_the_selected_placement() {
 
 #[tokio::test]
 async fn api_key_placement_secrets_hide_url_structure_in_both_branches() {
-    use probe_core::{Authentication, AuthenticationKind, AuthenticationValue, QueryParameter};
+    use restazy_core::{Authentication, AuthenticationKind, AuthenticationValue, QueryParameter};
 
     for placement in ["header", "query"] {
         for field in ["placement", "key", "value"] {
@@ -198,7 +199,7 @@ async fn api_key_placement_secrets_hide_url_structure_in_both_branches() {
 
 #[tokio::test]
 async fn secret_methods_hide_graphql_url_structure_but_preserve_http_urls() {
-    use probe_core::{GraphqlBody, GraphqlOperation, QueryParameter, RequestKind};
+    use restazy_core::{GraphqlBody, GraphqlOperation, QueryParameter, RequestKind};
 
     for graphql in [false, true] {
         for method in ["GET", "POST"] {
@@ -287,7 +288,7 @@ async fn secret_methods_hide_graphql_url_structure_but_preserve_http_urls() {
 
 #[tokio::test]
 async fn initial_url_disclosure_tracks_secret_provenance_and_http_placement() {
-    use probe_core::{
+    use restazy_core::{
         Authentication, AuthenticationKind, AuthenticationValue, Body, GraphqlBody,
         GraphqlOperation, QueryParameter, RawBody, RawBodyKind, RequestBody, RequestKind,
     };
@@ -623,7 +624,7 @@ fn contains(haystack: &[u8], needle: &str) -> bool {
 
 fn temporary_path(label: &str) -> PathBuf {
     std::env::temp_dir().join(format!(
-        "probe-application-{label}-{}-{}",
+        "restazy-application-{label}-{}-{}",
         std::process::id(),
         SystemTime::now()
             .duration_since(UNIX_EPOCH)
@@ -848,7 +849,7 @@ async fn plain_response_is_returned_unchanged() {
 
 #[tokio::test]
 async fn only_secret_bearing_large_responses_bypass_the_spool_cache() {
-    let body = vec![b'x'; probe_http::MAX_IN_MEMORY_RESPONSE_BYTES + 1024];
+    let body = vec![b'x'; restazy_http::MAX_IN_MEMORY_RESPONSE_BYTES + 1024];
     let engine = HttpEngine::new().unwrap();
 
     let plain_cache = temporary_path("plain-cache");
@@ -901,11 +902,11 @@ async fn only_secret_bearing_large_responses_bypass_the_spool_cache() {
 
 #[tokio::test]
 async fn assertion_execution_bypasses_spooling_when_assertion_values_can_reach_secrets() {
-    use probe_application::{AssertionError, AssertionOutcome};
-    use probe_core::Assertion;
+    use restazy_application::{AssertionError, AssertionOutcome};
+    use restazy_core::Assertion;
 
     let mut body = SECRET.as_bytes().to_vec();
-    body.resize(probe_http::MAX_IN_MEMORY_RESPONSE_BYTES + 1024, b'x');
+    body.resize(restazy_http::MAX_IN_MEMORY_RESPONSE_BYTES + 1024, b'x');
     let engine = HttpEngine::new().unwrap();
     for has_assertions in [false, true] {
         let cache_path = temporary_path("assertion-cache");
@@ -1114,7 +1115,7 @@ fn curl_export_resolves_plain_variables_but_keeps_secret_references() {
         .push(plain("host", "https://example.com"));
     let mut request = secret_request("{{host}}");
     request.url = Some("{{host}}/current-draft".into());
-    let command = probe_application::copy_as_curl(
+    let command = restazy_application::copy_as_curl(
         &request,
         &local(&environments),
         &HttpEngine::new().unwrap(),
@@ -1136,7 +1137,7 @@ fn curl_export_reports_resolution_errors() {
         ..RequestResolution::default()
     };
     assert!(
-        probe_application::copy_as_curl(
+        restazy_application::copy_as_curl(
             &request,
             &bad_environment,
             &engine,
@@ -1148,7 +1149,7 @@ fn curl_export_reports_resolution_errors() {
 
 #[test]
 fn curl_export_keeps_secret_placeholders_in_url_parameters_and_all_bodies() {
-    use probe_core::{
+    use restazy_core::{
         Body, FormField, MultipartPart, MultipartPartKind, MultipartValue, QueryParameter, RawBody,
         RawBodyKind, RequestBody, RequestKind,
     };
@@ -1204,7 +1205,7 @@ fn curl_export_keeps_secret_placeholders_in_url_parameters_and_all_bodies() {
         request.kind = RequestKind::Http {
             body: Some(RequestBody::Single(body.clone())),
         };
-        let command = probe_application::copy_as_curl(
+        let command = restazy_application::copy_as_curl(
             &request,
             &resolution,
             &engine,
@@ -1223,12 +1224,12 @@ fn curl_export_keeps_secret_placeholders_in_url_parameters_and_all_bodies() {
 
 #[test]
 fn graphql_curl_export_preserves_selected_operation_resolution_and_http_semantics() {
-    use probe_core::{
+    use restazy_core::{
         Authentication, AuthenticationKind, AuthenticationValue, GraphqlBody, GraphqlBodyVariant,
         GraphqlOperation, RequestKind,
     };
 
-    let loaded = probe_opencollection::load_workspace_from_str(include_str!(
+    let loaded = restazy_opencollection::load_workspace_from_str(include_str!(
         "../../../tests/fixtures/opencollection/graphql-http.yml"
     ))
     .unwrap();
@@ -1289,7 +1290,7 @@ fn graphql_curl_export_preserves_selected_operation_resolution_and_http_semantic
     for method in ["POST", "GET"] {
         request.method = Some(method.into());
         let command =
-            probe_application::copy_as_curl(&request, &resolution, &engine, &options).unwrap();
+            restazy_application::copy_as_curl(&request, &resolution, &engine, &options).unwrap();
         assert!(command.contains(&format!("--request '{method}'")));
         assert!(command.contains("https://example.com/graphql"));
         assert!(command.contains("--header 'x-login: octocat'"));
@@ -1335,8 +1336,13 @@ fn graphql_curl_export_preserves_selected_operation_resolution_and_http_semantic
     };
     variants[1].selected = false;
     assert!(
-        probe_application::copy_as_curl(&request, &RequestResolution::default(), &engine, &options)
-            .is_err()
+        restazy_application::copy_as_curl(
+            &request,
+            &RequestResolution::default(),
+            &engine,
+            &options
+        )
+        .is_err()
     );
     let RequestKind::Graphql {
         body: Some(GraphqlBody::Variants(variants)),
@@ -1348,15 +1354,20 @@ fn graphql_curl_export_preserves_selected_operation_resolution_and_http_semantic
         variant.selected = true;
     }
     assert!(
-        probe_application::copy_as_curl(&request, &RequestResolution::default(), &engine, &options)
-            .is_err()
+        restazy_application::copy_as_curl(
+            &request,
+            &RequestResolution::default(),
+            &engine,
+            &options
+        )
+        .is_err()
     );
 }
 
 #[tokio::test]
 async fn assertion_execution_uses_original_bytes_and_one_cached_secret_for_the_whole_batch() {
-    use probe_application::AssertionOutcome;
-    use probe_core::Assertion;
+    use restazy_application::AssertionOutcome;
+    use restazy_core::Assertion;
     for request_uses_secret in [false, true] {
         let body = format!("{{\"token\":\"{SECRET}\"}}");
         let (base, server) = serve_once(http_response(
@@ -1429,8 +1440,8 @@ async fn assertion_execution_uses_original_bytes_and_one_cached_secret_for_the_w
 
 #[tokio::test]
 async fn failed_exchange_never_resolves_assertion_secrets() {
-    use probe_application::HttpExecutionError;
-    use probe_core::Assertion;
+    use restazy_application::HttpExecutionError;
+    use restazy_core::Assertion;
     let (base, server) = serve_once(b"not an HTTP response".to_vec());
     let environments = environments();
     let provider = RecordingProvider::default();
@@ -1489,8 +1500,8 @@ fn desktop_http_execution_future_remains_send() {
 
 #[tokio::test]
 async fn assertion_execution_preserves_typed_protocol_preparation_errors() {
-    use probe_application::HttpExecutionError;
-    use probe_core::{GraphqlBody, RequestKind, RequestProtocol, RequestProtocolError};
+    use restazy_application::HttpExecutionError;
+    use restazy_core::{GraphqlBody, RequestKind, RequestProtocol, RequestProtocolError};
     let engine = HttpEngine::new().unwrap();
     for (kind, expected) in [
         (
@@ -1557,7 +1568,7 @@ async fn rejecting_secret_output_also_applies_after_plain_http_conversion() {
         )
         .await;
     assert!(
-        matches!(result, Err(probe_http::HttpError::InvalidBody(message))
+        matches!(result, Err(restazy_http::HttpError::InvalidBody(message))
         if message == "Saving a response directly to a file is unavailable when secret variables or unresolved assertion values are involved.")
     );
     assert!(!output.exists());
@@ -1565,8 +1576,8 @@ async fn rejecting_secret_output_also_applies_after_plain_http_conversion() {
 
 #[tokio::test]
 async fn manual_certificate_failures_never_fall_back_or_connect_and_keep_diagnostics_safe() {
-    use probe_application::{CertificateOverride, CertificateRef, HttpExecutionError};
-    use probe_core::ClientCertificate;
+    use restazy_application::{CertificateOverride, CertificateRef, HttpExecutionError};
+    use restazy_core::ClientCertificate;
     let fixture = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../tests/fixtures/mtls");
     let listener = TcpListener::bind("127.0.0.1:0").unwrap();
     listener.set_nonblocking(true).unwrap();
@@ -1612,7 +1623,7 @@ async fn manual_certificate_failures_never_fall_back_or_connect_and_keep_diagnos
             let request = Request {
                 method: Some("GET".into()),
                 url: Some(format!("https://127.0.0.1:{port}")),
-                settings: probe_core::RequestSettings {
+                settings: restazy_core::RequestSettings {
                     timeout: Some(Duration::from_millis(100)),
                     ..Default::default()
                 },

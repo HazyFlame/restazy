@@ -9,7 +9,7 @@ pub(crate) use std::{
     thread::{self, JoinHandle},
 };
 
-pub(crate) use probe_http::MAX_IN_MEMORY_RESPONSE_BYTES;
+pub(crate) use restazy_http::MAX_IN_MEMORY_RESPONSE_BYTES;
 pub(crate) use serde_json::Value;
 
 pub(crate) fn fixture(path: &str) -> PathBuf {
@@ -30,7 +30,7 @@ pub(crate) fn postman_fixture(path: &str) -> PathBuf {
         .join(path)
 }
 
-pub(crate) fn probe() -> Command {
+pub(crate) fn restazy() -> Command {
     Command::new(env!("CARGO_BIN_EXE_restazy-cli"))
 }
 
@@ -177,7 +177,7 @@ pub(crate) fn temporary_path(suffix: &str) -> PathBuf {
 
     let unique = NEXT_TEMPORARY_PATH.fetch_add(1, Ordering::Relaxed);
     std::env::temp_dir().join(format!(
-        "probe-cli-{}-{unique}-{suffix}",
+        "restazy-cli-{}-{unique}-{suffix}",
         std::process::id()
     ))
 }
@@ -196,7 +196,7 @@ pub(crate) fn copy_directory(source: &std::path::Path, destination: &std::path::
 }
 
 pub(crate) fn run_json(arguments: &[&str]) -> Value {
-    let output = probe().args(arguments).arg("--json").output().unwrap();
+    let output = restazy().args(arguments).arg("--json").output().unwrap();
     assert!(
         output.status.success(),
         "{}",
@@ -207,7 +207,7 @@ pub(crate) fn run_json(arguments: &[&str]) -> Value {
 }
 
 pub(crate) fn run_with_stdin(arguments: &[&str], stdin: &[u8]) -> std::process::Output {
-    let mut child = probe()
+    let mut child = restazy()
         .args(arguments)
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())

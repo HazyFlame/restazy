@@ -1,11 +1,11 @@
 use std::{collections::BTreeMap, io, time::Duration};
 
-use probe_core::{
+use restazy_core::{
     Authentication, AuthenticationKind, AuthenticationValue, Body, FileReference, FormField,
     Header, MultipartPart, MultipartPartKind, MultipartValue, QueryParameter, RawBody, RawBodyKind,
     RequestBody,
 };
-use probe_http::{ExecutionOptions, HttpEngine};
+use restazy_http::{ExecutionOptions, HttpEngine};
 use tokio::net::TcpListener;
 
 #[path = "execution/support.rs"]
@@ -63,7 +63,7 @@ async fn ignores_enabled_parameters_without_names() {
         },
         FormField {
             name: "name".to_owned(),
-            value: "Probe".to_owned(),
+            value: "Restazy".to_owned(),
             disabled: false,
         },
     ])));
@@ -86,7 +86,7 @@ async fn ignores_enabled_parameters_without_names() {
             .iter()
             .all(|(name, _)| !name.trim().is_empty())
     );
-    assert_eq!(captured.body, b"name=Probe");
+    assert_eq!(captured.body, b"name=Restazy");
 }
 
 #[tokio::test]
@@ -135,7 +135,7 @@ async fn executes_json_with_headers_query_bearer_auth_and_response_metadata() {
     let mut request = request("POST", format!("{base_url}/users/:userId?existing=yes"));
     request.headers = vec![
         Header {
-            name: "X-Probe".to_owned(),
+            name: "X-Restazy".to_owned(),
             value: "enabled".to_owned(),
             disabled: false,
         },
@@ -152,7 +152,7 @@ async fn executes_json_with_headers_query_bearer_auth_and_response_metadata() {
     }];
     request.path_parameters = vec![QueryParameter {
         name: "userId".to_owned(),
-        value: "probe/user".to_owned(),
+        value: "restazy/user".to_owned(),
         disabled: false,
     }];
     request.kind = http_body(RequestBody::Single(Body::Raw(RawBody {
@@ -176,9 +176,9 @@ async fn executes_json_with_headers_query_bearer_auth_and_response_metadata() {
 
     assert_eq!(
         captured.request_line,
-        "POST /users/probe%2Fuser?existing=yes&search=hello+world HTTP/1.1"
+        "POST /users/restazy%2Fuser?existing=yes&search=hello+world HTTP/1.1"
     );
-    assert_eq!(captured.header("x-probe"), Some("enabled"));
+    assert_eq!(captured.header("x-restazy"), Some("enabled"));
     assert_eq!(captured.header("x-skipped"), None);
     assert_eq!(captured.header("authorization"), Some("Bearer token-value"));
     assert_eq!(captured.header("content-type"), Some("application/json"));
@@ -252,7 +252,7 @@ async fn sends_urlencoded_forms_and_basic_auth() {
     request.kind = http_body(RequestBody::Single(Body::FormUrlEncoded(vec![
         FormField {
             name: "name".to_owned(),
-            value: "Probe Client".to_owned(),
+            value: "Restazy Client".to_owned(),
             disabled: false,
         },
         FormField {
@@ -289,7 +289,7 @@ async fn sends_urlencoded_forms_and_basic_auth() {
         captured.header("authorization"),
         Some("Basic ZGVtbzpzZWNyZXQ=")
     );
-    assert_eq!(captured.body, b"name=Probe+Client");
+    assert_eq!(captured.body, b"name=Restazy+Client");
 }
 
 #[tokio::test]
@@ -670,12 +670,12 @@ fn curl_export_basic_auth_custom_content_type_and_selection_failures() {
     request.kind = http_body(RequestBody::Single(Body::File(vec![])));
     assert!(matches!(
         engine.curl_command(&request.clone().into_http().unwrap(), &options),
-        Err(probe_http::HttpError::InvalidBodySelection(_))
+        Err(restazy_http::HttpError::InvalidBodySelection(_))
     ));
     request.kind = http_body(RequestBody::Single(Body::File(vec![file.clone(), file])));
     assert!(matches!(
         engine.curl_command(&request.clone().into_http().unwrap(), &options),
-        Err(probe_http::HttpError::InvalidBodySelection(_))
+        Err(restazy_http::HttpError::InvalidBodySelection(_))
     ));
     request.kind = http_body(RequestBody::Single(Body::Multipart(vec![MultipartPart {
         name: "text".into(),
@@ -686,7 +686,7 @@ fn curl_export_basic_auth_custom_content_type_and_selection_failures() {
     }])));
     assert!(matches!(
         engine.curl_command(&request.into_http().unwrap(), &options),
-        Err(probe_http::HttpError::InvalidBody(_))
+        Err(restazy_http::HttpError::InvalidBody(_))
     ));
 }
 
@@ -783,7 +783,7 @@ fn curl_export_uses_form_string_for_text_and_rejects_unsafe_field_names() {
     }])));
     assert!(matches!(
         engine.curl_command(&request.into_http().unwrap(), &ExecutionOptions::default()),
-        Err(probe_http::HttpError::InvalidBody(_))
+        Err(restazy_http::HttpError::InvalidBody(_))
     ));
 }
 
@@ -800,7 +800,7 @@ fn curl_export_rejects_multipart_text_with_explicit_content_type() {
     }])));
     let result = engine.curl_command(&request.into_http().unwrap(), &ExecutionOptions::default());
     let error = result.unwrap_err();
-    assert!(matches!(&error, probe_http::HttpError::InvalidBody(_)));
+    assert!(matches!(&error, restazy_http::HttpError::InvalidBody(_)));
     let err_msg = error.to_string();
     assert!(err_msg.contains("data"));
     assert!(err_msg.contains("application/json"));
@@ -824,7 +824,7 @@ fn curl_export_rejects_file_parts_with_reserved_curl_form_parameters() {
     }])));
     let result = engine.curl_command(&request.clone().into_http().unwrap(), &options);
     let error = result.unwrap_err();
-    assert!(matches!(&error, probe_http::HttpError::InvalidBody(_)));
+    assert!(matches!(&error, restazy_http::HttpError::InvalidBody(_)));
     let err_msg = error.to_string();
     assert!(err_msg.contains("file"));
     assert!(err_msg.contains("filename"));
@@ -837,7 +837,7 @@ fn curl_export_rejects_file_parts_with_reserved_curl_form_parameters() {
     }])));
     let result = engine.curl_command(&request.clone().into_http().unwrap(), &options);
     let error = result.unwrap_err();
-    assert!(matches!(&error, probe_http::HttpError::InvalidBody(_)));
+    assert!(matches!(&error, restazy_http::HttpError::InvalidBody(_)));
     let err_msg = error.to_string();
     assert!(err_msg.contains("Headers"));
     request.kind = http_body(RequestBody::Single(Body::Multipart(vec![MultipartPart {
@@ -849,7 +849,7 @@ fn curl_export_rejects_file_parts_with_reserved_curl_form_parameters() {
     }])));
     let result = engine.curl_command(&request.into_http().unwrap(), &options);
     let error = result.unwrap_err();
-    assert!(matches!(&error, probe_http::HttpError::InvalidBody(_)));
+    assert!(matches!(&error, restazy_http::HttpError::InvalidBody(_)));
     let err_msg = error.to_string();
     assert!(err_msg.contains("ENCODER"));
 }

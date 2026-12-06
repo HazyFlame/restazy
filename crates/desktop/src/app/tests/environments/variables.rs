@@ -1,8 +1,8 @@
 use super::*;
 
-fn resolved_variable(view: &ProbeApp, name: &str) -> Option<String> {
+fn resolved_variable(view: &RestazyApp, name: &str) -> Option<String> {
     let environment = view.shell.selected_environment()?;
-    probe_core::resolve_environment(
+    restazy_core::resolve_environment(
         view.loaded_workspace.as_ref()?.workspace().environments(),
         environment,
     )
@@ -11,8 +11,8 @@ fn resolved_variable(view: &ProbeApp, name: &str) -> Option<String> {
 }
 
 fn saved_development_variable(workspace: &EnvironmentWorkspace, name: &str) -> Option<String> {
-    let reloaded = probe_opencollection::load_workspace(&workspace.path).unwrap();
-    probe_core::resolve_environment(reloaded.workspace().environments(), "development")
+    let reloaded = restazy_opencollection::load_workspace(&workspace.path).unwrap();
+    restazy_core::resolve_environment(reloaded.workspace().environments(), "development")
         .unwrap()
         .variable(name)
         .map(str::to_owned)
@@ -21,7 +21,7 @@ fn saved_development_variable(workspace: &EnvironmentWorkspace, name: &str) -> O
 fn select_first_request(
     workspace: &EnvironmentWorkspace,
     cx: &mut TestAppContext,
-) -> probe_core::RequestKey {
+) -> restazy_core::RequestKey {
     workspace.update(cx, |view, _, cx| {
         let key = view.loaded_workspace.as_ref().unwrap().requests()[0].key();
         view.select_request(key, cx);
@@ -285,10 +285,10 @@ fn json_body_variables_show_resolved_tooltips(cx: &mut TestAppContext) {
         view.edit_request(
             request_key,
             |request| {
-                request.kind = probe_core::RequestKind::Http {
-                    body: Some(probe_core::RequestBody::Single(probe_core::Body::Raw(
-                        probe_core::RawBody {
-                            kind: probe_core::RawBodyKind::Json,
+                request.kind = restazy_core::RequestKind::Http {
+                    body: Some(restazy_core::RequestBody::Single(restazy_core::Body::Raw(
+                        restazy_core::RawBody {
+                            kind: restazy_core::RawBodyKind::Json,
                             data: "{\n  \"tenant\": \"{{tenant}}\"\n}".to_owned(),
                         },
                     ))),
@@ -337,7 +337,7 @@ fn variable_context_resolves_once_per_frame_for_many_headers(cx: &mut TestAppCon
             request_key,
             |request| {
                 request.headers = (0..12)
-                    .map(|index| probe_core::Header {
+                    .map(|index| restazy_core::Header {
                         name: format!("X-{index}"),
                         value: format!("{{{{name{index}}}}}"),
                         disabled: false,
@@ -376,7 +376,7 @@ fn variable_context_resolves_once_per_frame_for_many_headers(cx: &mut TestAppCon
 
 #[gpui_kit::test]
 fn variable_context_reclassifies_when_the_selected_environment_changes(cx: &mut TestAppContext) {
-    use probe_core::VariableStatus::{Missing, Resolved};
+    use restazy_core::VariableStatus::{Missing, Resolved};
     let workspace = EnvironmentWorkspace::open(cx);
     select_first_request(&workspace, cx);
     workspace.update(cx, |_, _, cx| cx.notify());
@@ -425,7 +425,7 @@ fn variable_context_reclassifies_when_the_selected_environment_changes(cx: &mut 
 
 #[gpui_kit::test]
 fn invalid_secret_identity_keeps_a_plain_variable_resolvable(cx: &mut TestAppContext) {
-    use probe_core::VariableStatus::Resolved;
+    use restazy_core::VariableStatus::Resolved;
 
     let workspace = EnvironmentWorkspace::writable_source(
         cx,
@@ -532,7 +532,7 @@ fn environment_write_failure_preserves_the_failed_edit_and_drains_newer_edits(
             view.complete_environment_variable_save(
                 ("development".into(), "host".into()),
                 Some(workspace.path.clone()),
-                Err(probe_opencollection::SaveError::Io {
+                Err(restazy_opencollection::SaveError::Io {
                     path: workspace.path.clone(),
                     source: std::io::Error::other("write failed"),
                 }),
@@ -646,7 +646,7 @@ fn environment_source_conflict_pauses_queued_writes_and_retains_all_values(
         fs::write(&workspace.path, external.replacen("method: PATCH", "method: PUT", 1)).unwrap();
         let baseline = view.loaded_workspace.as_ref().unwrap().baseline();
         assert!(view.apply_watched_workspace(
-            baseline, probe_opencollection::load_workspace(&workspace.path), BTreeMap::new(), window, cx,
+            baseline, restazy_opencollection::load_workspace(&workspace.path), BTreeMap::new(), window, cx,
         ));
         assert!(matches!(&view.application_dialog, Some(ApplicationDialog::FilesystemConflict { detail, .. }) if detail.contains("unsaved edits to host")));
         assert_eq!(resolved_variable(view, "host").as_deref(), Some("latest.example"));
@@ -677,7 +677,7 @@ fn environment_source_conflict_pauses_queued_writes_and_retains_all_values(
         let baseline = loaded.baseline();
         assert!(view.apply_watched_workspace(
             baseline,
-            probe_opencollection::load_workspace(&workspace.path),
+            restazy_opencollection::load_workspace(&workspace.path),
             BTreeMap::new(),
             window,
             cx,
@@ -719,7 +719,7 @@ fn filesystem_watcher_waits_for_writes_and_retries_with_the_original_events(
         // A snapshot can arrive after the atomic write but before completion.
         assert!(!view.apply_watched_workspace(
             baseline,
-            probe_opencollection::load_workspace(&workspace.path),
+            restazy_opencollection::load_workspace(&workspace.path),
             BTreeMap::new(),
             window,
             cx,
@@ -854,7 +854,7 @@ fn watcher_ignores_own_successful_save_while_another_variable_remains_unsaved(
         view.complete_environment_variable_save(
             ("development".into(), "host".into()),
             Some(workspace.path.clone()),
-            Err(probe_opencollection::SaveError::Io {
+            Err(restazy_opencollection::SaveError::Io {
                 path: workspace.path.clone(),
                 source: std::io::Error::other("write failed"),
             }),

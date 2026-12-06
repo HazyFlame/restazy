@@ -1,7 +1,7 @@
 use super::*;
 use crate::websocket::ConnectionState;
 
-impl ProbeApp {
+impl RestazyApp {
     pub(super) fn websocket_control(&mut self, key: RequestKey, cx: &mut Context<Self>) {
         if let Some(session) = self.websocket.sessions.get_mut(&key)
             && matches!(
@@ -31,13 +31,13 @@ impl ProbeApp {
             return;
         };
         let input = ExecutionInput {
-            certificate_override: probe_application::CertificateOverride::Automatic,
+            certificate_override: restazy_application::CertificateOverride::Automatic,
             request,
             environments: loaded
                 .workspace()
                 .environments()
                 .iter()
-                .map(probe_core::Environment::clone_without_client_certificates)
+                .map(restazy_core::Environment::clone_without_client_certificates)
                 .collect(),
             client_certificates: Vec::new(),
             environment: self.shell.selected_environment().map(str::to_owned),
@@ -127,7 +127,7 @@ impl ProbeApp {
         cx.spawn(async move |view, cx| {
             let result = result
                 .await
-                .unwrap_or(Err(probe_application::SessionError::Closed));
+                .unwrap_or(Err(restazy_application::SessionError::Closed));
             let _ = view.update(cx, |view, cx| {
                 if let Some(state) = view
                     .websocket

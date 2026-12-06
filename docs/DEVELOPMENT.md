@@ -29,7 +29,7 @@ replacements unrelated to the task.
 Use `gpui-kit` with `default-features = false`, importing through `gpui_kit` and
 its unstyled `gpui_kit::base` layer. Do not enable the pre-styled `component` layer
 or copy its APIs unless explicitly scoped. Initialize the theme once through
-`crate::theme::Theme::init(cx)` in `probe-desktop`.
+`crate::theme::Theme::init(cx)` in `restazy-desktop`.
 
 Kit coordinates GPUI and base versions. Keep its resolved version in `Cargo.lock`;
 do not add independent `gpui`, `gpui-base`, `gpui-component`, or platform dependencies,
@@ -70,8 +70,8 @@ module; expand to additional filters or the affected crate's full suite as neede
 ```bash
 unset CARGO_TARGET_DIR
 cargo fmt --check
-cargo clippy -p probe-desktop --all-targets --all-features -- -D warnings
-cargo test -p probe-desktop --all-features 'components::'
+cargo clippy -p restazy-desktop --all-targets --all-features -- -D warnings
+cargo test -p restazy-desktop --all-features 'components::'
 ```
 
 CI runs full workspace formatting, Clippy, tests, advisories, and the quality gates
@@ -85,7 +85,7 @@ cargo deny check advisories
 
 Clippy keeps `--all-targets`, so benchmark sources stay linted. The test command
 runs library, binary, integration, and example tests. Criterion benchmarks stay
-on `cargo bench -p probe-cli --bench performance`.
+on `cargo bench -p restazy-cli --bench performance`.
 
 Use the project `target/` with `CARGO_TARGET_DIR` unset. Run outside the Cursor
 sandbox: its cache cannot compile `gpui_macos` (Metal) or `aws-lc-sys`, and tests

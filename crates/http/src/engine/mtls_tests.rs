@@ -87,7 +87,7 @@ async fn client(
                 crate::ClientIdentity::pkcs12(
                     domain.into(),
                     fixture(cert).to_str().unwrap().into(),
-                    Some("probe-test-only-password".into()),
+                    Some("restazy-test-only-password".into()),
                 )
             } else {
                 ClientIdentity::new(
@@ -247,14 +247,14 @@ async fn engine_checks_identity_scope_against_built_url_before_connecting() {
     let listener = TcpListener::bind("127.0.0.1:0").unwrap();
     listener.set_nonblocking(true).unwrap();
     let url = format!("https://{}/private", listener.local_addr().unwrap());
-    let request = probe_core::Request {
+    let request = restazy_core::Request {
         method: Some("GET".into()),
         url: Some(url),
         settings: RequestSettings {
             timeout: Some(Duration::from_millis(500)),
             ..RequestSettings::default()
         },
-        ..probe_core::Request::default()
+        ..restazy_core::Request::default()
     }
     .into_http()
     .unwrap();

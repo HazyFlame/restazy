@@ -1,9 +1,9 @@
 use futures_util::{SinkExt, StreamExt};
-use probe_core::{
+use restazy_core::{
     Authentication, AuthenticationKind, AuthenticationValue, Header, QueryParameter, Request,
     RequestKind,
 };
-use probe_websocket::{WebSocketData, WebSocketError, WebSocketEvent, WebSocketRequest};
+use restazy_websocket::{WebSocketData, WebSocketError, WebSocketEvent, WebSocketRequest};
 use std::{collections::BTreeMap, time::Duration};
 use tokio::{net::TcpListener, sync::oneshot};
 use tokio_tungstenite::{
@@ -175,13 +175,13 @@ async fn text_binary_ping_and_remote_close() {
             Message::Text("hello".into())
         );
         socket
-            .send(Message::Ping(b"probe".to_vec().into()))
+            .send(Message::Ping(b"restazy".to_vec().into()))
             .await
             .unwrap();
         socket.send(Message::Text("reply".into())).await.unwrap();
         assert_eq!(
             socket.next().await.unwrap().unwrap(),
-            Message::Pong(b"probe".to_vec().into())
+            Message::Pong(b"restazy".to_vec().into())
         );
         socket
             .send(Message::Binary(vec![0, 255].into()))

@@ -1,6 +1,6 @@
 # Request icons
 
-Original Probe SVG artwork for request navigation. HTTP method icons share a
+Original Restazy SVG artwork for request navigation. HTTP method icons share a
 48×32 viewBox: an interrupted globe surrounds the full method name. The bold condensed letters
 are filled vector paths, so the assets need no installed font or embedded font data.
 All methods use the same lettering size and canvas, including OPTIONS and CONNECT.

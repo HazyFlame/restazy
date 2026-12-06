@@ -80,7 +80,7 @@ impl CredentialStore for FakeCredentials {
     fn get(
         &self,
         id: &CredentialId,
-    ) -> Result<Option<probe_core::SecretValue>, CredentialStoreError> {
+    ) -> Result<Option<restazy_core::SecretValue>, CredentialStoreError> {
         assert!(
             self.allow_get.load(Ordering::SeqCst),
             "presentation must not read credential values"
@@ -92,13 +92,13 @@ impl CredentialStore for FakeCredentials {
             let _ = entered.send(());
             let _ = release.recv_timeout(Duration::from_secs(10));
         }
-        Ok(value.map(probe_core::SecretValue::new))
+        Ok(value.map(restazy_core::SecretValue::new))
     }
 }
 
 /// A desktop window with the environment fixture loaded and a fake credential store.
 struct EnvironmentWorkspace {
-    window: WindowHandle<ProbeApp>,
+    window: WindowHandle<RestazyApp>,
     path: PathBuf,
     store: Arc<FakeCredentials>,
     temporary: bool,
@@ -123,10 +123,10 @@ impl EnvironmentWorkspace {
     fn load(cx: &mut TestAppContext, path: PathBuf, temporary: bool) -> Self {
         cx.update(Theme::init);
         let window = cx.open_window(size(px(1180.0), px(780.0)), |window, cx| {
-            ProbeApp::new(window, cx)
+            RestazyApp::new(window, cx)
         });
         let store = Arc::new(FakeCredentials::default());
-        let workspace = probe_opencollection::load_workspace(&path).unwrap();
+        let workspace = restazy_opencollection::load_workspace(&path).unwrap();
         window
             .update(cx, |view, _, _| {
                 view.session_store = None;
@@ -145,7 +145,7 @@ impl EnvironmentWorkspace {
     fn update<R>(
         &self,
         cx: &mut TestAppContext,
-        update: impl FnOnce(&mut ProbeApp, &mut Window, &mut Context<ProbeApp>) -> R,
+        update: impl FnOnce(&mut RestazyApp, &mut Window, &mut Context<RestazyApp>) -> R,
     ) -> R {
         self.window
             .update(cx, update)
@@ -244,7 +244,7 @@ impl EnvironmentWorkspace {
         });
     }
 
-    /// A credential Probe stored earlier: present natively and in presence metadata.
+    /// A credential Restazy stored earlier: present natively and in presence metadata.
     fn store_secret(&self, cx: &mut TestAppContext, id: &CredentialId, value: &str) {
         self.store.set(id, value).unwrap();
         self.mark_stored(cx, id);
@@ -264,7 +264,7 @@ impl Drop for EnvironmentWorkspace {
 }
 
 /// `Some(true)` when known stored, `Some(false)` when known missing, `None` when unknown.
-fn presence(view: &ProbeApp, id: &CredentialId) -> Option<bool> {
+fn presence(view: &RestazyApp, id: &CredentialId) -> Option<bool> {
     let key = id.persistence_key();
     if view.session.presence.is_stored(key) {
         Some(true)
@@ -275,7 +275,7 @@ fn presence(view: &ProbeApp, id: &CredentialId) -> Option<bool> {
     }
 }
 
-fn manager_status(view: &ProbeApp, name: &str) -> Option<SecretUiStatus> {
+fn manager_status(view: &RestazyApp, name: &str) -> Option<SecretUiStatus> {
     view.environment_manager_dialog
         .as_ref()?
         .secret_statuses
@@ -283,7 +283,12 @@ fn manager_status(view: &ProbeApp, name: &str) -> Option<SecretUiStatus> {
         .copied()
 }
 
-fn type_secret(view: &mut ProbeApp, window: &mut Window, cx: &mut Context<ProbeApp>, value: &str) {
+fn type_secret(
+    view: &mut RestazyApp,
+    window: &mut Window,
+    cx: &mut Context<RestazyApp>,
+    value: &str,
+) {
     let input = view
         .secret_value_dialog
         .as_ref()
@@ -293,7 +298,7 @@ fn type_secret(view: &mut ProbeApp, window: &mut Window, cx: &mut Context<ProbeA
     input.update(cx, |input, cx| input.set_value(value, window, cx));
 }
 
-fn secret_input_is_empty(view: &ProbeApp, cx: &gpui_kit::App) -> bool {
+fn secret_input_is_empty(view: &RestazyApp, cx: &gpui_kit::App) -> bool {
     view.secret_value_dialog
         .as_ref()
         .expect("secret value dialog should be open")
@@ -306,15 +311,15 @@ fn secret_input_is_empty(view: &ProbeApp, cx: &gpui_kit::App) -> bool {
 fn assert_unknown_secret(context: &crate::components::VariableContext, name: &str) {
     assert!(
         context.unknown_secrets.contains(name),
-        "{name} should stay unverified until Probe learns its presence"
+        "{name} should stay unverified until Restazy learns its presence"
     );
     assert!(!context.secrets.contains(name));
     assert!(!context.resolved_secrets.contains(name));
     assert_ne!(
         context.status(name),
-        probe_core::VariableStatus::SecretWithoutValue
+        restazy_core::VariableStatus::SecretWithoutValue
     );
-    assert_ne!(context.status(name), probe_core::VariableStatus::Resolved);
+    assert_ne!(context.status(name), restazy_core::VariableStatus::Resolved);
 }
 
 fn assert_secret_stays_out_of_editor_context(context: &crate::components::VariableContext) {

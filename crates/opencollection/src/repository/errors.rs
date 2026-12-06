@@ -1,6 +1,6 @@
 use std::{error::Error, fmt, io, path::PathBuf};
 
-use probe_core::{EnvironmentResolutionError, RequestProtocolError};
+use restazy_core::{EnvironmentResolutionError, RequestProtocolError};
 
 use crate::ParseError;
 

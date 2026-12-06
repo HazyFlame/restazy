@@ -1,6 +1,6 @@
 use super::*;
 
-impl ProbeApp {
+impl RestazyApp {
     pub(super) fn render_tabs(
         &self,
         theme: Theme,
@@ -283,7 +283,7 @@ impl ProbeApp {
             )
             .on_click(move |_, window, cx| {
                 let _ = add_view.update(cx, |view, cx| {
-                    view.new_detached_request(probe_core::RequestProtocol::Http, window, cx);
+                    view.new_detached_request(restazy_core::RequestProtocol::Http, window, cx);
                 });
             }),
         );

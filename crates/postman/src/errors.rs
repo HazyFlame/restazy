@@ -1,6 +1,6 @@
 use std::{error::Error, fmt, path::PathBuf};
 
-use probe_core::{ImportDiagnostic, lossy_import_diagnostic_count};
+use restazy_core::{ImportDiagnostic, lossy_import_diagnostic_count};
 
 /// Failure to inspect or convert a Postman collection.
 #[derive(Debug)]

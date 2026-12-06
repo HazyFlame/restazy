@@ -1,6 +1,6 @@
 use std::collections::BTreeSet;
 
-use probe_core::{
+use restazy_core::{
     Environment, EnvironmentVariable, ImportDiagnostic, Variable, VariableValue, VariableValueSet,
     VariableValueType,
 };
@@ -175,7 +175,7 @@ pub(super) fn diagnose_variable_metadata(
             resource_type,
             Some(resource_id),
             Some("system"),
-            "Postman's system-variable marker cannot be represented by the current Probe domain",
+            "Postman's system-variable marker cannot be represented by the current Restazy domain",
         ));
     }
     diagnose_extra_fields(

@@ -2,16 +2,16 @@ use super::*;
 
 // Insert different items into the old arena slots as well as changing generations.
 fn reload_context_menu_workspace(
-    view: &mut ProbeApp,
+    view: &mut RestazyApp,
     window: &mut gpui_kit::Window,
-    cx: &mut gpui_kit::Context<ProbeApp>,
+    cx: &mut gpui_kit::Context<RestazyApp>,
 ) {
     let source = fs::read_to_string(nested_fixture()).unwrap().replace("\r\n", "\n").replacen(
         "items:\n",
         "items:\n  - info:\n      name: Added folder\n      type: folder\n    items: []\n  - info:\n      name: Added request\n      type: http\n    http:\n      method: GET\n      url: https://example.com/added\n",
         1,
     );
-    let fresh = probe_opencollection::load_workspace_from_str(&source).unwrap();
+    let fresh = restazy_opencollection::load_workspace_from_str(&source).unwrap();
     let hints = BTreeMap::from([
         ("items/0".to_owned(), "items/2".to_owned()),
         ("items/1".to_owned(), "items/3".to_owned()),
@@ -109,7 +109,7 @@ fn bundled_folder_context_menus_dismiss_positional_targets_after_unhinted_insert
                     "      name: Folder\n",
                     "      name: Folder X\n      type: folder\n    items: []\n  - info:\n      name: Folder\n",
                 );
-            let fresh = probe_opencollection::load_workspace_from_str(&source).unwrap();
+            let fresh = restazy_opencollection::load_workspace_from_str(&source).unwrap();
             assert!(view.reconcile_filesystem_workspace(fresh, BTreeMap::new(), window, cx));
             let loaded = view.loaded_workspace.as_ref().unwrap();
             let replacement = loaded.folder_key("items/1").unwrap();
@@ -144,7 +144,7 @@ fn unchanged_bundled_reload_keeps_folder_selection(cx: &mut TestAppContext) {
     window
         .update(cx, |view, window, cx| {
             let fixture = nested_fixture().canonicalize().unwrap();
-            let fresh = probe_opencollection::load_workspace(fixture).unwrap();
+            let fresh = restazy_opencollection::load_workspace(fixture).unwrap();
             assert!(view.reconcile_filesystem_workspace(fresh, BTreeMap::new(), window, cx));
             let loaded = view.loaded_workspace.as_ref().unwrap();
             let folder = loaded.folder_key("items/1").unwrap();
@@ -199,7 +199,7 @@ fn reload_dismisses_context_menus_for_deleted_items_and_respects_manual_dismissa
             view.open_tab_context_menu(request, position, cx);
             view.close_tree_context_menu(cx);
             view.close_tab_context_menu(cx);
-            let fresh = probe_opencollection::load_workspace(nested_fixture()).unwrap();
+            let fresh = restazy_opencollection::load_workspace(nested_fixture()).unwrap();
             assert!(view.reconcile_filesystem_workspace(fresh, BTreeMap::new(), window, cx));
             assert!(view.transient.tree_context_menu.is_none());
             assert!(view.transient.tab_context_menu.is_none());
@@ -218,7 +218,7 @@ fn reload_dismisses_context_menus_for_deleted_items_and_respects_manual_dismissa
             let start = source.find("  - info:\n      name: Alpha").unwrap();
             let end = source.find("  - info:\n      name: Folder").unwrap();
             source.replace_range(start..end, "");
-            let fresh = probe_opencollection::load_workspace_from_str(&source).unwrap();
+            let fresh = restazy_opencollection::load_workspace_from_str(&source).unwrap();
             assert_eq!(fresh.requests()[0].key().slot(), key.slot());
             assert!(view.reconcile_filesystem_workspace(fresh, BTreeMap::new(), window, cx));
             assert!(view.transient.tree_context_menu.is_none());
@@ -237,7 +237,7 @@ fn reload_dismisses_context_menus_for_deleted_items_and_respects_manual_dismissa
                 .unwrap()
                 .replace("\r\n", "\n");
             let source = &source[..source.find("  - info:\n      name: Folder").unwrap()];
-            let fresh = probe_opencollection::load_workspace_from_str(source).unwrap();
+            let fresh = restazy_opencollection::load_workspace_from_str(source).unwrap();
             assert!(view.reconcile_filesystem_workspace(fresh, BTreeMap::new(), window, cx));
             assert!(view.transient.tree_context_menu.is_none());
             assert!(view.transient.tab_context_menu.is_none());
@@ -326,12 +326,12 @@ fn overview_context_menu_keeps_its_target_and_middle_click_closes_it(cx: &mut Te
 fn middle_clicking_a_request_tab_closes_it(cx: &mut TestAppContext) {
     cx.update(Theme::init);
     let window = cx.open_window(size(px(900.0), px(640.0)), |window, cx| {
-        ProbeApp::new(window, cx)
+        RestazyApp::new(window, cx)
     });
     let fixture = bundled_fixture()
         .canonicalize()
         .expect("fixture should exist");
-    let workspace = probe_opencollection::load_workspace(&fixture).expect("fixture should load");
+    let workspace = restazy_opencollection::load_workspace(&fixture).expect("fixture should load");
     let first = workspace.requests()[0].key();
     let second = workspace.requests()[1].key();
     window
@@ -371,12 +371,12 @@ fn middle_clicking_a_request_tab_closes_it(cx: &mut TestAppContext) {
 fn request_tab_context_menu_closes_other_tabs_and_selects_its_target(cx: &mut TestAppContext) {
     cx.update(Theme::init);
     let window = cx.open_window(size(px(900.0), px(640.0)), |window, cx| {
-        ProbeApp::new(window, cx)
+        RestazyApp::new(window, cx)
     });
     let fixture = bundled_fixture()
         .canonicalize()
         .expect("fixture should exist");
-    let workspace = probe_opencollection::load_workspace(&fixture).expect("fixture should load");
+    let workspace = restazy_opencollection::load_workspace(&fixture).expect("fixture should load");
     let first = workspace.requests()[0].key();
     let second = workspace.requests()[1].key();
     window
@@ -435,10 +435,10 @@ fn tree_context_menu_duplicate_restores_tree_focus_for_delete_shortcut(cx: &mut 
     cx.update(Theme::init);
     cx.update(bind_platform_hotkeys);
     let window = cx.open_window(size(px(900.0), px(640.0)), |window, cx| {
-        ProbeApp::new(window, cx)
+        RestazyApp::new(window, cx)
     });
     let fixture = writable_structure_fixture("context-duplicate-focus");
-    let workspace = probe_opencollection::load_workspace(&fixture).unwrap();
+    let workspace = restazy_opencollection::load_workspace(&fixture).unwrap();
     let request = workspace.request_key("items/0").unwrap();
     window
         .update(cx, |view, _, cx| {
@@ -459,7 +459,7 @@ fn tree_context_menu_duplicate_restores_tree_focus_for_delete_shortcut(cx: &mut 
     window
         .update(cx, |view, window, cx| {
             view.open_tree_context_menu(WorkspaceItemRef::Request(request), row.center(), cx);
-            let fresh = probe_opencollection::load_workspace(&fixture).unwrap();
+            let fresh = restazy_opencollection::load_workspace(&fixture).unwrap();
             assert!(view.reconcile_filesystem_workspace(fresh, BTreeMap::new(), window, cx));
             assert_ne!(
                 view.transient.tree_context_menu.as_ref().unwrap().target,
@@ -514,10 +514,10 @@ fn delete_shortcut_selects_a_neighbor_and_keeps_tree_focus(cx: &mut TestAppConte
     cx.update(Theme::init);
     cx.update(bind_platform_hotkeys);
     let window = cx.open_window(size(px(900.0), px(640.0)), |window, cx| {
-        ProbeApp::new(window, cx)
+        RestazyApp::new(window, cx)
     });
     let fixture = writable_structure_fixture("delete-shortcut-neighbor");
-    let workspace = probe_opencollection::load_workspace(&fixture).unwrap();
+    let workspace = restazy_opencollection::load_workspace(&fixture).unwrap();
     let nested = workspace.request_key("items/1/items/0").unwrap();
     window
         .update(cx, |view, window, cx| {
@@ -593,7 +593,7 @@ fn delete_shortcut_selects_a_neighbor_and_keeps_tree_focus(cx: &mut TestAppConte
         .unwrap();
 
     let forward = writable_structure_fixture("delete-shortcut-forward");
-    let forward_workspace = probe_opencollection::load_workspace(&forward).unwrap();
+    let forward_workspace = restazy_opencollection::load_workspace(&forward).unwrap();
     let alpha = forward_workspace.request_key("items/0").unwrap();
     window
         .update(cx, |view, window, cx| {
@@ -624,10 +624,10 @@ fn delete_shortcut_keeps_focus_moved_during_the_write(cx: &mut TestAppContext) {
     cx.update(Theme::init);
     cx.update(bind_platform_hotkeys);
     let window = cx.open_window(size(px(900.0), px(640.0)), |window, cx| {
-        ProbeApp::new(window, cx)
+        RestazyApp::new(window, cx)
     });
     let fixture = writable_structure_fixture("delete-shortcut-focus-move");
-    let workspace = probe_opencollection::load_workspace(&fixture).unwrap();
+    let workspace = restazy_opencollection::load_workspace(&fixture).unwrap();
     let alpha = workspace.request_key("items/0").unwrap();
     window
         .update(cx, |view, window, cx| {
@@ -663,7 +663,7 @@ fn delete_shortcut_keeps_focus_moved_during_the_write(cx: &mut TestAppContext) {
     fs::remove_file(fixture).unwrap();
 }
 
-fn selected_tree_name(view: &ProbeApp) -> Option<String> {
+fn selected_tree_name(view: &RestazyApp) -> Option<String> {
     let item = view.selected_tree_item?;
     view.loaded_workspace
         .as_ref()?
@@ -680,10 +680,10 @@ fn tree_context_menu_duplicate_keeps_keyboard_rename_dialog_open_after_reconcile
     cx.update(Theme::init);
     cx.update(bind_platform_hotkeys);
     let window = cx.open_window(size(px(900.0), px(640.0)), |window, cx| {
-        ProbeApp::new(window, cx)
+        RestazyApp::new(window, cx)
     });
     let fixture = writable_structure_fixture("context-duplicate-rename-focus");
-    let workspace = probe_opencollection::load_workspace(&fixture).unwrap();
+    let workspace = restazy_opencollection::load_workspace(&fixture).unwrap();
     let request = workspace.request_key("items/0").unwrap();
     window
         .update(cx, |view, _, cx| {
@@ -729,7 +729,7 @@ fn tree_context_menu_duplicate_keeps_keyboard_rename_dialog_open_after_reconcile
                     ..
                 })
             ));
-            let fresh = probe_opencollection::load_workspace(&fixture).unwrap();
+            let fresh = restazy_opencollection::load_workspace(&fixture).unwrap();
             view.apply_reconciled_workspace(reconciled_workspace(fresh), cx);
         })
         .expect("test window should remain open");
@@ -755,12 +755,12 @@ fn platform_close_tab_hotkey_closes_the_active_request(cx: &mut TestAppContext) 
     cx.update(Theme::init);
     cx.update(bind_platform_hotkeys);
     let window = cx.open_window(size(px(900.0), px(640.0)), |window, cx| {
-        ProbeApp::new(window, cx)
+        RestazyApp::new(window, cx)
     });
     let fixture = bundled_fixture()
         .canonicalize()
         .expect("fixture should exist");
-    let workspace = probe_opencollection::load_workspace(&fixture).expect("fixture should load");
+    let workspace = restazy_opencollection::load_workspace(&fixture).expect("fixture should load");
     let first = workspace.requests()[0].key();
     let second = workspace.requests()[1].key();
     window
@@ -798,12 +798,12 @@ fn tab_and_shift_tab_move_focus_between_controls(cx: &mut TestAppContext) {
     cx.update(Theme::init);
     cx.update(bind_platform_hotkeys);
     let window = cx.open_window(size(px(900.0), px(640.0)), |window, cx| {
-        ProbeApp::new(window, cx)
+        RestazyApp::new(window, cx)
     });
     let fixture = bundled_fixture()
         .canonicalize()
         .expect("fixture should exist");
-    let workspace = probe_opencollection::load_workspace(&fixture).expect("fixture should load");
+    let workspace = restazy_opencollection::load_workspace(&fixture).expect("fixture should load");
     let request_key = workspace.requests()[0].key();
     window
         .update(cx, |view, _, cx| {
@@ -850,13 +850,13 @@ fn tab_and_shift_tab_move_focus_between_controls(cx: &mut TestAppContext) {
 fn opening_many_request_tabs_scrolls_to_the_active_tab(cx: &mut TestAppContext) {
     cx.update(Theme::init);
     let window = cx.open_window(size(px(900.0), px(640.0)), |window, cx| {
-        ProbeApp::new(window, cx)
+        RestazyApp::new(window, cx)
     });
     let fixture = large_fixture()
         .canonicalize()
         .expect("fixture should exist");
     let workspace =
-        probe_opencollection::load_workspace(&fixture).expect("large fixture should load");
+        restazy_opencollection::load_workspace(&fixture).expect("large fixture should load");
     let keys: Vec<_> = workspace
         .requests()
         .iter()
@@ -945,13 +945,13 @@ fn opening_many_request_tabs_scrolls_to_the_active_tab(cx: &mut TestAppContext) 
 fn hovering_a_request_tab_shows_the_full_label_tooltip(cx: &mut TestAppContext) {
     cx.update(Theme::init);
     let window = cx.open_window(size(px(900.0), px(640.0)), |window, cx| {
-        ProbeApp::new(window, cx)
+        RestazyApp::new(window, cx)
     });
     let fixture = large_fixture()
         .canonicalize()
         .expect("fixture should exist");
     let mut workspace =
-        probe_opencollection::load_workspace(&fixture).expect("large fixture should load");
+        restazy_opencollection::load_workspace(&fixture).expect("large fixture should load");
     let keys: Vec<_> = workspace
         .requests()
         .iter()

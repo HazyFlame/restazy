@@ -1,6 +1,6 @@
 use std::collections::BTreeMap;
 
-use probe_core::{Authentication, AuthenticationKind, AuthenticationValue};
+use restazy_core::{Authentication, AuthenticationKind, AuthenticationValue};
 use serde_yaml_ng::Value;
 
 use super::diagnostic;

@@ -1,7 +1,7 @@
 use std::collections::BTreeSet;
 
-use probe_core::{FolderKey, ItemKind, RequestKey, RequestProtocol, Workspace, WorkspaceItemRef};
-use probe_opencollection::{ItemLocator, LoadedWorkspace, StructureOperation};
+use restazy_core::{FolderKey, ItemKind, RequestKey, RequestProtocol, Workspace, WorkspaceItemRef};
+use restazy_opencollection::{ItemLocator, LoadedWorkspace, StructureOperation};
 
 pub(crate) const ROOT_PARENT: &str = "";
 
@@ -9,7 +9,7 @@ pub(crate) const ROOT_PARENT: &str = "";
 #[derive(Clone, Debug, Default, PartialEq)]
 pub(crate) struct CurlImport {
     pub(crate) command: String,
-    pub(crate) parsed: Option<Result<probe_core::Request, probe_application::CurlParseError>>,
+    pub(crate) parsed: Option<Result<restazy_core::Request, restazy_application::CurlParseError>>,
     pub(crate) error: Option<String>,
     pub(crate) committed: bool,
     pub(crate) destination_required: bool,
@@ -152,12 +152,12 @@ impl StructureDialog {
                     .ok_or("Paste a supported cURL command and wait for its preview.")?
                     .as_ref()
                     .map_err(|error| error.to_string())?;
-                let update = probe_core::RequestUpdate {
+                let update = restazy_core::RequestUpdate {
                     headers: Some(request.headers.clone()),
                     query_parameters: Some(request.query_parameters.clone()),
                     path_parameters: Some(request.path_parameters.clone()),
-                    body: probe_core::FieldPatch::from_optional(request.http_body().cloned()),
-                    authentication: probe_core::FieldPatch::from_optional(
+                    body: restazy_core::FieldPatch::from_optional(request.http_body().cloned()),
+                    authentication: restazy_core::FieldPatch::from_optional(
                         request.authentication.clone(),
                     ),
                     ..Default::default()
@@ -186,7 +186,7 @@ impl StructureDialog {
                     index: None,
                     name: name.to_owned(),
                     method: protocol.default_method().map(str::to_owned),
-                    url: None,
+                    url: protocol.default_url().map(str::to_owned),
                     settings: None,
                     protocol: *protocol,
                     graphql: None,
@@ -365,7 +365,7 @@ fn locate_item(
 pub(crate) fn descendant_requests(
     workspace: &Workspace,
     folder: FolderKey,
-    requests: &mut Vec<probe_core::RequestKey>,
+    requests: &mut Vec<restazy_core::RequestKey>,
 ) {
     let Some(folder) = workspace.folder(folder) else {
         return;
@@ -603,11 +603,11 @@ fn adjusted_drop_index(
 
 #[cfg(test)]
 mod tests {
-    use probe_core::{
+    use restazy_core::{
         Collection, CollectionItem, Folder, ItemKind, ItemMetadata, Request, RequestProtocol,
         Workspace, WorkspaceItemRef,
     };
-    use probe_opencollection::{ItemLocator, StructureOperation};
+    use restazy_opencollection::{ItemLocator, StructureOperation};
 
     use super::{
         DropReject, DropZone, StructureDialog, descendant_requests, drop_intent, drop_zone,
@@ -633,7 +633,7 @@ mod tests {
                     index: None,
                     name: "New request".to_owned(),
                     method: Some(method.to_owned()),
-                    url: None,
+                    url: Some("{{host}}/".to_owned()),
                     settings: None,
                     protocol,
                     graphql: None,
@@ -656,7 +656,7 @@ mod tests {
             })],
             ..Collection::default()
         });
-        let probe_core::WorkspaceItemRef::Folder(folder) = workspace.root_items()[0] else {
+        let restazy_core::WorkspaceItemRef::Folder(folder) = workspace.root_items()[0] else {
             panic!("fixture should contain a folder");
         };
         let request = workspace.folder(folder).unwrap().children[0];

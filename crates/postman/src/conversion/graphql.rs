@@ -1,6 +1,6 @@
 use std::collections::BTreeMap;
 
-use probe_core::{GraphqlBody, GraphqlOperation, ImportDiagnostic};
+use restazy_core::{GraphqlBody, GraphqlOperation, ImportDiagnostic};
 use serde::Deserialize;
 use serde_json::{Map, Value};
 

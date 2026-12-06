@@ -3,15 +3,15 @@
 
 use std::{error::Error, fmt, path::Path};
 
-use probe_core::{Collection, ImportDiagnostic};
-use probe_opencollection::{
+use restazy_core::{Collection, ImportDiagnostic};
+use restazy_opencollection::{
     CreateError, LoadedWorkspace, create_bundled_workspace_from_collection,
 };
-use probe_postman::{
+use restazy_postman::{
     PostmanCollectionSummary, PostmanImportError, PostmanImportPreview, PostmanSourceFormat,
     inspect_postman_source,
 };
-use probe_yaak::{
+use restazy_yaak::{
     YaakImportError, YaakImportPreview, YaakSourceFormat, YaakWorkspaceSummary, inspect_yaak_source,
 };
 

@@ -68,7 +68,7 @@ impl EditorField {
 }
 
 /// gpui-base paints caret, selection, and gutter from `InputEditorStyle`.
-/// Its `Default` is fully transparent, so Probe must supply visible tokens.
+/// Its `Default` is fully transparent, so Restazy must supply visible tokens.
 pub(crate) fn editor_paint_style(theme: Theme) -> InputEditorStyle {
     InputEditorStyle {
         foreground: theme.colors.text.primary.into(),
@@ -77,13 +77,13 @@ pub(crate) fn editor_paint_style(theme: Theme) -> InputEditorStyle {
         border: theme.colors.borders.standard.into(),
         selection: theme.editor_selection(),
         caret: theme.colors.text.primary.into(),
-        highlight_styles: Arc::new(crate::syntax::ProbeHighlightStyles::new(theme)),
+        highlight_styles: Arc::new(crate::syntax::RestazyHighlightStyles::new(theme)),
         ..Default::default()
     }
 }
 
 #[derive(IntoElement)]
-pub(in crate::components) struct ProbeEditor {
+pub(in crate::components) struct RestazyEditor {
     pub(in crate::components) retained_state: Option<RetainedEditorState>,
     pub(in crate::components) theme: Theme,
     pub(in crate::components) id: ElementId,
@@ -125,7 +125,7 @@ fn session_state<S: 'static>(
     }
 }
 
-impl RenderOnce for ProbeEditor {
+impl RenderOnce for RestazyEditor {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
         let component_id = self.id.clone();
         let context_menu = window.use_keyed_state(
@@ -176,12 +176,12 @@ impl RenderOnce for ProbeEditor {
                     let state = cx.new(|cx| {
                         let mut editor = EditorState::new(window, cx)
                             .placeholder(placeholder.clone())
-                            // Kit 0.8 enables macOS bounce by default; keep Probe's
+                            // Kit 0.8 enables macOS bounce by default; keep Restazy's
                             // existing request and response editor scrolling behavior.
                             .scroll_bounce(false)
                             .smart_indent(language.as_ref() == "json")
                             .folding(false)
-                            // Let the shortcut reach Probe’s search card; the native
+                            // Let the shortcut reach Restazy’s search card; the native
                             // session still owns matching, navigation, and painting.
                             .searchable(false)
                             .soft_wrap(soft_wrap)
@@ -459,7 +459,7 @@ fn byte_range_to_utf16(value: &str, range: Range<usize>) -> Range<usize> {
 }
 
 // Kit 0.7.3 block indentation includes a line whose start ends the selection,
-// and uses a fixed tab size. Probe excludes that line and detects existing
+// and uses a fixed tab size. Restazy excludes that line and detects existing
 // indentation. Keep these edits until native behavior can express both rules.
 /// Apply indent to the current selection or line using undo-preserving edit.
 pub(super) fn apply_indent(

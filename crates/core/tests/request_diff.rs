@@ -1,4 +1,4 @@
-use probe_core::{
+use restazy_core::{
     Body, BodyVariant, Documentation, FieldPatch, GraphqlBody, GraphqlBodyVariant,
     GraphqlOperation, ItemMetadata, RawBody, RawBodyKind, Request, RequestBody, RequestDiffError,
     RequestKind, RequestProtocolError, RequestUpdate,
@@ -105,7 +105,7 @@ fn diff_rejects_changes_without_persistence_support() {
         (
             "request settings",
             Request {
-                settings: probe_core::RequestSettings {
+                settings: restazy_core::RequestSettings {
                     follow_redirects: Some(false),
                     ..Default::default()
                 },
@@ -115,7 +115,7 @@ fn diff_rejects_changes_without_persistence_support() {
         (
             "request sequence",
             Request {
-                metadata: probe_core::ItemMetadata {
+                metadata: restazy_core::ItemMetadata {
                     sequence: Some(2.0),
                     ..Default::default()
                 },
@@ -172,13 +172,13 @@ fn diff_rejects_graphql_variant_metadata_changes() {
     assert!(matches!(
         RequestUpdate::between(Some(&base), &current),
         Err(RequestDiffError::Protocol(
-            probe_core::RequestProtocolError::InvalidBodySelection(_)
+            restazy_core::RequestProtocolError::InvalidBodySelection(_)
         ))
     ));
     assert!(matches!(
         RequestUpdate::between(None, &current),
         Err(RequestDiffError::Protocol(
-            probe_core::RequestProtocolError::InvalidBodySelection(_)
+            restazy_core::RequestProtocolError::InvalidBodySelection(_)
         ))
     ));
 }
@@ -392,17 +392,17 @@ fn reconciliation_covers_every_request_field_and_preserves_conflict_order() {
             docs: Some(value.into()),
             method: Some(value.into()),
             url: Some(value.into()),
-            headers: vec![probe_core::Header {
+            headers: vec![restazy_core::Header {
                 name: "header".into(),
                 value: value.into(),
                 disabled: false,
             }],
-            query_parameters: vec![probe_core::QueryParameter {
+            query_parameters: vec![restazy_core::QueryParameter {
                 name: "query".into(),
                 value: value.into(),
                 disabled: false,
             }],
-            path_parameters: vec![probe_core::QueryParameter {
+            path_parameters: vec![restazy_core::QueryParameter {
                 name: "path".into(),
                 value: value.into(),
                 disabled: false,
@@ -413,16 +413,16 @@ fn reconciliation_covers_every_request_field_and_preserves_conflict_order() {
                     data: value.into(),
                 }))),
             },
-            authentication: Some(probe_core::Authentication {
-                kind: probe_core::AuthenticationKind::Bearer,
+            authentication: Some(restazy_core::Authentication {
+                kind: restazy_core::AuthenticationKind::Bearer,
                 properties: [(
                     "token".into(),
-                    probe_core::AuthenticationValue::String(value.into()),
+                    restazy_core::AuthenticationValue::String(value.into()),
                 )]
                 .into(),
             }),
-            runtime: probe_core::RequestRuntime {
-                assertions: Some(vec![probe_core::Assertion {
+            runtime: restazy_core::RequestRuntime {
+                assertions: Some(vec![restazy_core::Assertion {
                     expression: value.into(),
                     operator: "equals".into(),
                     value: None,
@@ -430,7 +430,7 @@ fn reconciliation_covers_every_request_field_and_preserves_conflict_order() {
                     description: None,
                 }]),
             },
-            settings: probe_core::RequestSettings {
+            settings: restazy_core::RequestSettings {
                 max_redirects: Some(sequence as usize),
                 ..Default::default()
             },
@@ -494,14 +494,14 @@ fn reconciliation_keeps_protocol_and_graphql_body_as_one_conflict_unit() {
     };
     let mut local = baseline.clone();
     local
-        .apply_graphql_update(&probe_core::GraphqlUpdate {
+        .apply_graphql_update(&restazy_core::GraphqlUpdate {
             query: FieldPatch::Set("query { viewer }".into()),
             ..Default::default()
         })
         .unwrap();
     let mut incoming = baseline.clone();
     incoming
-        .apply_graphql_update(&probe_core::GraphqlUpdate {
+        .apply_graphql_update(&restazy_core::GraphqlUpdate {
             operation_name: FieldPatch::Set("Viewer".into()),
             ..Default::default()
         })

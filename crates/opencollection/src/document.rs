@@ -1,6 +1,6 @@
 use std::time::Duration;
 
-use probe_core::{
+use restazy_core::{
     Author, ClientCertificate, CollectionMetadata, Documentation, Environment, EnvironmentVariable,
     FileReference, FormField, Header, ItemMetadata, MultipartPart, MultipartPartKind,
     MultipartValue, QueryParameter, RawBodyKind, RequestProtocol, RequestSettings, SecretVariable,

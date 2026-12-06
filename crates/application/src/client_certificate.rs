@@ -1,6 +1,6 @@
 use crate::RequestResolution;
-use probe_core::PreparedHttpRequest;
-use probe_http::HttpError;
+use restazy_core::PreparedHttpRequest;
+use restazy_http::HttpError;
 
 /// A transient choice, deliberately separate from collection and session data.
 #[derive(Clone, Debug, Default, Eq, PartialEq)]
@@ -16,7 +16,7 @@ pub enum CertificateOverride {
 /// No resolved secrets or list positions are retained.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct CertificateRef {
-    pub certificate: probe_core::ClientCertificate,
+    pub certificate: restazy_core::ClientCertificate,
     pub environment: Option<String>,
 }
 
@@ -29,8 +29,8 @@ fn invalid_override() -> HttpError {
 /// Only the selected environment's direct declarations are retained. This never
 /// traverses `extends` or reads identity files.
 pub(crate) struct CertificateScopes<'a> {
-    environment: &'a [probe_core::ClientCertificate],
-    collection: &'a [probe_core::ClientCertificate],
+    environment: &'a [restazy_core::ClientCertificate],
+    collection: &'a [restazy_core::ClientCertificate],
     selected_environment: Option<&'a str>,
     selection: Option<&'a CertificateOverride>,
 }
@@ -55,7 +55,7 @@ impl<'a> CertificateScopes<'a> {
         &self,
         request: &PreparedHttpRequest,
         mut interpolate: impl FnMut(&str) -> Result<String, HttpError>,
-    ) -> Result<Option<probe_http::ClientIdentity>, HttpError> {
+    ) -> Result<Option<restazy_http::ClientIdentity>, HttpError> {
         let request = request.request();
         let Some(raw_url) = request.url.as_deref() else {
             return if matches!(self.selection, Some(CertificateOverride::Selected(_))) {
@@ -64,29 +64,29 @@ impl<'a> CertificateScopes<'a> {
                 Ok(None)
             };
         };
-        let resolved = probe_core::apply_path_parameters(raw_url, &request.path_parameters);
+        let resolved = restazy_core::apply_path_parameters(raw_url, &request.path_parameters);
         let Some((_, certificate, domain)) =
             self.select_declaration(&resolved, &mut interpolate)?
         else {
             return Ok(None);
         };
         match certificate {
-            probe_core::ClientCertificate::Pem {
+            restazy_core::ClientCertificate::Pem {
                 certificate_file_path,
                 private_key_file_path,
                 passphrase,
                 ..
-            } => Ok(Some(probe_http::ClientIdentity::new(
+            } => Ok(Some(restazy_http::ClientIdentity::new(
                 domain,
                 interpolate(certificate_file_path)?,
                 interpolate(private_key_file_path)?,
                 passphrase.as_deref().map(&mut interpolate).transpose()?,
             ))),
-            probe_core::ClientCertificate::Pkcs12 {
+            restazy_core::ClientCertificate::Pkcs12 {
                 pkcs12_file_path,
                 passphrase,
                 ..
-            } => Ok(Some(probe_http::ClientIdentity::pkcs12(
+            } => Ok(Some(restazy_http::ClientIdentity::pkcs12(
                 domain,
                 interpolate(pkcs12_file_path)?,
                 passphrase.as_deref().map(&mut interpolate).transpose()?,
@@ -98,7 +98,7 @@ impl<'a> CertificateScopes<'a> {
         &self,
         resolved: &str,
         mut interpolate: impl FnMut(&str) -> Result<String, HttpError>,
-    ) -> Result<Option<(usize, &'a probe_core::ClientCertificate, String)>, HttpError> {
+    ) -> Result<Option<(usize, &'a restazy_core::ClientCertificate, String)>, HttpError> {
         if matches!(self.selection, Some(CertificateOverride::NoCertificate)) {
             return Ok(None);
         }
@@ -136,7 +136,7 @@ impl<'a> CertificateScopes<'a> {
     fn find_declaration(
         &self,
         reference: &CertificateRef,
-    ) -> Option<(usize, &'a probe_core::ClientCertificate)> {
+    ) -> Option<(usize, &'a restazy_core::ClientCertificate)> {
         let (certificates, offset) = match reference.environment.as_deref() {
             None => (self.collection, self.environment.len()),
             Some(name) if Some(name) == self.selected_environment => (self.environment, 0),
@@ -152,12 +152,12 @@ impl<'a> CertificateScopes<'a> {
     }
 }
 
-fn enabled_domain(certificate: &probe_core::ClientCertificate) -> Option<&str> {
+fn enabled_domain(certificate: &restazy_core::ClientCertificate) -> Option<&str> {
     match certificate {
-        probe_core::ClientCertificate::Pem {
+        restazy_core::ClientCertificate::Pem {
             domain, disabled, ..
         }
-        | probe_core::ClientCertificate::Pkcs12 {
+        | restazy_core::ClientCertificate::Pkcs12 {
             domain, disabled, ..
         } => (!disabled).then_some(domain),
     }
@@ -166,7 +166,7 @@ fn enabled_domain(certificate: &probe_core::ClientCertificate) -> Option<&str> {
 /// Shared by execution, preview and candidate enumeration. The resolver controls
 /// whether secrets may be accessed; matching itself never reads identity material.
 fn matching_domain(
-    certificate: &probe_core::ClientCertificate,
+    certificate: &restazy_core::ClientCertificate,
     url: &url::Url,
     mut interpolate: impl FnMut(&str) -> Result<String, HttpError>,
 ) -> Result<Option<String>, HttpError> {
@@ -180,7 +180,7 @@ fn matching_domain(
         return Ok(None);
     };
     let domain = interpolate(domain)?;
-    Ok(probe_core::client_certificate_domain_matches(
+    Ok(restazy_core::client_certificate_domain_matches(
         &domain,
         host,
         url.port_or_known_default().unwrap_or(443),
@@ -192,7 +192,7 @@ fn matching_domain(
 mod tests {
     use super::*;
     use crate::{NoSecrets, prepare_request};
-    use probe_core::{ClientCertificate, Environment, Request};
+    use restazy_core::{ClientCertificate, Environment, Request};
 
     fn pem(domain: &str, path: &str, disabled: bool) -> ClientCertificate {
         ClientCertificate::Pem {
@@ -209,7 +209,7 @@ mod tests {
         certificates: &[ClientCertificate],
         environments: &[Environment],
         environment: Option<&str>,
-    ) -> Result<Option<probe_http::ClientIdentity>, HttpError> {
+    ) -> Result<Option<restazy_http::ClientIdentity>, HttpError> {
         let prepared = prepare_request(
             &Request {
                 method: Some("GET".into()),
@@ -235,8 +235,8 @@ mod tests {
         .select(&request, |value| Ok(value.to_owned()))
     }
 
-    fn identity(domain: &str, path: &str) -> Option<probe_http::ClientIdentity> {
-        Some(probe_http::ClientIdentity::new(
+    fn identity(domain: &str, path: &str) -> Option<restazy_http::ClientIdentity> {
+        Some(restazy_http::ClientIdentity::new(
             domain.into(),
             path.into(),
             "unused-key.pem".into(),
@@ -283,7 +283,7 @@ mod tests {
     }
 
     #[test]
-    fn parsed_trailing_dot_and_ipv6_hosts_follow_probe_matching_rules() {
+    fn parsed_trailing_dot_and_ipv6_hosts_follow_restazy_matching_rules() {
         let localhost = [pem("localhost", "plain", false)];
         assert_eq!(
             select("https://localhost./", &localhost, &[], None).unwrap(),
@@ -368,7 +368,7 @@ mod tests {
             disabled: false,
         };
         let certificates = [pkcs12.clone(), pem("localhost", "fallback", false)];
-        let expected = Some(probe_http::ClientIdentity::pkcs12(
+        let expected = Some(restazy_http::ClientIdentity::pkcs12(
             "localhost".into(),
             "unused.p12".into(),
             Some("secret-marker".into()),
@@ -421,7 +421,7 @@ mod tests {
         let request = Request {
             method: Some("GET".into()),
             url: Some("https://localhost:8443/:resource".into()),
-            path_parameters: vec![probe_core::QueryParameter {
+            path_parameters: vec![restazy_core::QueryParameter {
                 name: "resource".into(),
                 value: "https://evil.example/private".into(),
                 disabled: false,
@@ -447,7 +447,7 @@ mod tests {
         let request = Request {
             method: Some("GET".into()),
             url: Some("https://{{host}}:8443/:resource".into()),
-            path_parameters: vec![probe_core::QueryParameter {
+            path_parameters: vec![restazy_core::QueryParameter {
                 name: "resource".into(),
                 value: "private".into(),
                 disabled: false,
@@ -482,11 +482,11 @@ mod tests {
 mod execution_tests {
     use super::*;
     use crate::{NoSecrets, prepare_request};
-    use probe_http::{ExecutionOptions, HttpEngine};
+    use restazy_http::{ExecutionOptions, HttpEngine};
 
     #[tokio::test]
     async fn opencollection_http_and_graphql_share_selection_and_defer_file_io() {
-        let loaded = probe_opencollection::load_workspace_from_str(include_str!(
+        let loaded = restazy_opencollection::load_workspace_from_str(include_str!(
             "../../../tests/fixtures/opencollection/mtls-execution.yml"
         ))
         .unwrap();
@@ -545,13 +545,13 @@ mod execution_tests {
 /// Resolve one editor declaration without host selection or an HTTP request.
 /// Errors deliberately omit names and values supplied by the resolver.
 pub fn inspect_certificate(
-    certificate: &probe_core::ClientCertificate,
-    environments: &[probe_core::Environment],
+    certificate: &restazy_core::ClientCertificate,
+    environments: &[restazy_core::Environment],
     selected: Option<&str>,
-    provider: &dyn probe_core::SecretProvider,
-    options: &probe_http::ExecutionOptions,
+    provider: &dyn restazy_core::SecretProvider,
+    options: &restazy_http::ExecutionOptions,
     public_only: bool,
-) -> probe_http::CertificateInspection {
+) -> restazy_http::CertificateInspection {
     inspect_certificate_observing(
         certificate,
         environments,
@@ -566,22 +566,22 @@ pub fn inspect_certificate(
 /// Installs background observation after resolution and before reading sources.
 /// The observer must not expose resolved identity configuration.
 pub fn inspect_certificate_observing(
-    certificate: &probe_core::ClientCertificate,
-    environments: &[probe_core::Environment],
+    certificate: &restazy_core::ClientCertificate,
+    environments: &[restazy_core::Environment],
     selected: Option<&str>,
-    provider: &dyn probe_core::SecretProvider,
-    options: &probe_http::ExecutionOptions,
+    provider: &dyn restazy_core::SecretProvider,
+    options: &restazy_http::ExecutionOptions,
     public_only: bool,
-    observe: impl FnOnce(&probe_http::ClientIdentity),
-) -> probe_http::CertificateInspection {
-    let failure = || probe_http::CertificateInspection {
+    observe: impl FnOnce(&restazy_http::ClientIdentity),
+) -> restazy_http::CertificateInspection {
+    let failure = || restazy_http::CertificateInspection {
         metadata: None,
         validation: Err(HttpError::ClientConfiguration(
             "Certificate metadata unavailable: cannot resolve variables or secrets.".into(),
         )),
     };
     let (path, key, password) = match certificate {
-        probe_core::ClientCertificate::Pem {
+        restazy_core::ClientCertificate::Pem {
             certificate_file_path,
             private_key_file_path,
             passphrase,
@@ -591,7 +591,7 @@ pub fn inspect_certificate_observing(
             Some(private_key_file_path.as_str()),
             passphrase.as_deref(),
         ),
-        probe_core::ClientCertificate::Pkcs12 {
+        restazy_core::ClientCertificate::Pkcs12 {
             pkcs12_file_path,
             passphrase,
             ..
@@ -603,11 +603,11 @@ pub fn inspect_certificate_observing(
         vec![path, key.unwrap_or(""), password.unwrap_or("")]
     };
     let provider = if public_only {
-        &crate::NoSecrets as &dyn probe_core::SecretProvider
+        &crate::NoSecrets as &dyn restazy_core::SecretProvider
     } else {
         provider
     };
-    let Ok(resolved) = probe_core::resolve_environment_for_templates_with_provider(
+    let Ok(resolved) = restazy_core::resolve_environment_for_templates_with_provider(
         templates,
         environments,
         selected,
@@ -623,9 +623,9 @@ pub fn inspect_certificate_observing(
     };
     let identity = if public_only {
         if key.is_some() {
-            probe_http::ClientIdentity::new(String::new(), path, String::new(), None)
+            restazy_http::ClientIdentity::new(String::new(), path, String::new(), None)
         } else {
-            probe_http::ClientIdentity::pkcs12(String::new(), path, None)
+            restazy_http::ClientIdentity::pkcs12(String::new(), path, None)
         }
     } else {
         let Ok(password) = password.map(interpolate).transpose() else {
@@ -635,19 +635,19 @@ pub fn inspect_certificate_observing(
             let Ok(key) = interpolate(key) else {
                 return failure();
             };
-            probe_http::ClientIdentity::new(String::new(), path, key, password)
+            restazy_http::ClientIdentity::new(String::new(), path, key, password)
         } else {
-            probe_http::ClientIdentity::pkcs12(String::new(), path, password)
+            restazy_http::ClientIdentity::pkcs12(String::new(), path, password)
         }
     };
     observe(&identity);
     let mut result = if public_only {
         match identity.public_metadata(options) {
-            Ok(metadata) => probe_http::CertificateInspection {
+            Ok(metadata) => restazy_http::CertificateInspection {
                 metadata: Some(metadata),
                 validation: Ok(()),
             },
-            Err(error) => probe_http::CertificateInspection {
+            Err(error) => restazy_http::CertificateInspection {
                 metadata: None,
                 validation: Err(error),
             },
@@ -673,7 +673,7 @@ pub fn inspect_certificate_observing(
 #[cfg(test)]
 mod inspection_tests {
     use super::*;
-    use probe_core::{
+    use restazy_core::{
         EnvironmentVariable, SecretContext, SecretError, SecretProvider, SecretValue,
         SecretVariable,
     };
@@ -693,7 +693,7 @@ mod inspection_tests {
     }
     #[test]
     fn inspection_uses_draft_templates_and_reachable_secrets_without_mutation_or_disclosure() {
-        let mut loaded = probe_opencollection::load_workspace_from_str(include_str!(
+        let mut loaded = restazy_opencollection::load_workspace_from_str(include_str!(
             "../../../tests/fixtures/opencollection/mtls-variables.yml"
         ))
         .unwrap()
@@ -708,7 +708,7 @@ mod inspection_tests {
                 value_type: None,
                 disabled: false,
             }));
-        let certificate = probe_core::ClientCertificate::Pem {
+        let certificate = restazy_core::ClientCertificate::Pem {
             domain: "{{unusedDomain}}".into(),
             certificate_file_path: "{{filename}}".into(),
             private_key_file_path: "client-encrypted-key.pem".into(),
@@ -717,19 +717,19 @@ mod inspection_tests {
         };
         child
             .variables
-            .push(EnvironmentVariable::Plain(probe_core::Variable {
+            .push(EnvironmentVariable::Plain(restazy_core::Variable {
                 name: Some("filename".into()),
-                value: Some(probe_core::VariableValueSet::Single(
-                    probe_core::VariableValue::String("client.pem".into()),
+                value: Some(restazy_core::VariableValueSet::Single(
+                    restazy_core::VariableValue::String("client.pem".into()),
                 )),
                 disabled: false,
             }));
         let original = loaded.clone();
         let provider = Provider {
             calls: Cell::new(0),
-            value: "probe-test-only-password",
+            value: "restazy-test-only-password",
         };
-        let options = probe_http::ExecutionOptions {
+        let options = restazy_http::ExecutionOptions {
             base_directory: Some(
                 std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/fixtures/mtls"),
             ),
@@ -776,7 +776,7 @@ mod inspection_tests {
         assert!(result.validation.is_err());
         assert!(!format!("{result:?}").contains(wrong.value));
         let mut unencrypted = certificate.clone();
-        if let probe_core::ClientCertificate::Pem {
+        if let restazy_core::ClientCertificate::Pem {
             private_key_file_path,
             ..
         } = &mut unencrypted
@@ -785,7 +785,7 @@ mod inspection_tests {
         }
         let subject_secret = Provider {
             calls: Cell::new(0),
-            value: "Probe test-only client",
+            value: "Restazy test-only client",
         };
         let result = inspect_certificate(
             &unencrypted,
@@ -819,7 +819,7 @@ pub enum CertificatePreview {
     Unknown,
     Unmatched,
     Selected {
-        certificate: probe_core::ClientCertificate,
+        certificate: restazy_core::ClientCertificate,
         environment: Option<String>,
         /// Resolved rule returned by the selector that chose this declaration.
         match_rule: String,
@@ -827,7 +827,7 @@ pub enum CertificatePreview {
 }
 
 pub fn preview_client_certificate(
-    request: &probe_core::Request,
+    request: &restazy_core::Request,
     resolution: &RequestResolution<'_>,
 ) -> CertificatePreview {
     use CertificatePreview::*;
@@ -881,7 +881,7 @@ pub fn preview_client_certificate(
 /// Enumerate in source order, resolving the target once and each enabled domain
 /// at most once. Unknown domains are omitted without credential or key access.
 pub fn certificate_candidates(
-    request: &probe_core::Request,
+    request: &restazy_core::Request,
     resolution: &RequestResolution<'_>,
 ) -> Vec<CertificateRef> {
     let Ok(Some(url)) = preview_target(request, resolution) else {
@@ -912,7 +912,7 @@ fn resolve_preview_value(
     value: &str,
     resolution: &RequestResolution<'_>,
 ) -> Result<String, HttpError> {
-    probe_core::resolve_environment_for_templates_with_provider(
+    restazy_core::resolve_environment_for_templates_with_provider(
         [value],
         resolution.environments,
         resolution.environment,
@@ -926,7 +926,7 @@ fn resolve_preview_value(
 
 // None is a known non-HTTPS target; Err means public resolution is unavailable.
 fn preview_target(
-    request: &probe_core::Request,
+    request: &restazy_core::Request,
     resolution: &RequestResolution<'_>,
 ) -> Result<Option<url::Url>, ()> {
     if request.kind.is_websocket() {
@@ -942,7 +942,7 @@ fn preview_target(
     }
     // Resolve only fields that participate in the target URL, through the same
     // request transformer as execution (including parameter names).
-    let target = probe_core::Request {
+    let target = restazy_core::Request {
         url: request.url.clone(),
         path_parameters: request
             .path_parameters
@@ -958,7 +958,7 @@ fn preview_target(
             .iter()
             .flat_map(|parameter| [parameter.name.as_str(), parameter.value.as_str()]),
     );
-    let Ok(environment) = probe_core::resolve_environment_for_templates_with_provider(
+    let Ok(environment) = restazy_core::resolve_environment_for_templates_with_provider(
         templates,
         resolution.environments,
         resolution.environment,
@@ -968,10 +968,10 @@ fn preview_target(
     ) else {
         return Err(());
     };
-    let Ok(target) = probe_core::resolve_request_strict(&target, &environment) else {
+    let Ok(target) = restazy_core::resolve_request_strict(&target, &environment) else {
         return Err(());
     };
-    let url = probe_core::apply_path_parameters(
+    let url = restazy_core::apply_path_parameters(
         target.url.as_deref().unwrap_or_default(),
         &target.path_parameters,
     );
@@ -987,10 +987,10 @@ fn preview_target(
 #[cfg(test)]
 mod preview_tests {
     use super::*;
-    use probe_core::{ClientCertificate, EnvironmentVariable, Request, SecretVariable};
+    use restazy_core::{ClientCertificate, EnvironmentVariable, Request, SecretVariable};
 
-    fn fixture() -> probe_opencollection::LoadedWorkspace {
-        probe_opencollection::load_workspace_from_str(include_str!(
+    fn fixture() -> restazy_opencollection::LoadedWorkspace {
+        restazy_opencollection::load_workspace_from_str(include_str!(
             "../../../tests/fixtures/opencollection/mtls-variables.yml"
         ))
         .unwrap()
@@ -1081,7 +1081,7 @@ mod preview_tests {
             CertificatePreview::Unknown
         ));
         request.url = Some("https://api.example.com/:resource".into());
-        request.path_parameters.push(probe_core::QueryParameter {
+        request.path_parameters.push(restazy_core::QueryParameter {
             name: "resource".into(),
             value: "users".into(),
             disabled: false,
@@ -1125,7 +1125,7 @@ mod preview_tests {
             preview_client_certificate(&request, &RequestResolution::default()),
             CertificatePreview::Hidden
         ));
-        request.kind = probe_core::RequestKind::WebSocket { message: None };
+        request.kind = restazy_core::RequestKind::WebSocket { message: None };
         assert!(matches!(
             preview_client_certificate(&request, &resolution),
             CertificatePreview::Hidden
@@ -1165,7 +1165,7 @@ mod preview_tests {
 #[cfg(test)]
 mod override_tests {
     use super::*;
-    use probe_core::{ClientCertificate, EnvironmentVariable, Request, SecretVariable};
+    use restazy_core::{ClientCertificate, EnvironmentVariable, Request, SecretVariable};
 
     fn pem(path: &str) -> ClientCertificate {
         ClientCertificate::Pem {
@@ -1179,7 +1179,7 @@ mod override_tests {
 
     #[test]
     fn overrides_select_exact_scope_survive_reordering_and_never_fall_back() {
-        let loaded = probe_opencollection::load_workspace_from_str(include_str!(
+        let loaded = restazy_opencollection::load_workspace_from_str(include_str!(
             "../../../tests/fixtures/opencollection/mtls-variables.yml"
         ))
         .unwrap();
@@ -1305,7 +1305,7 @@ mod override_tests {
 
     #[test]
     fn no_certificate_does_not_resolve_domains_or_material_and_candidates_omit_unknown_domains() {
-        let loaded = probe_opencollection::load_workspace_from_str(include_str!(
+        let loaded = restazy_opencollection::load_workspace_from_str(include_str!(
             "../../../tests/fixtures/opencollection/mtls-variables.yml"
         ))
         .unwrap();
@@ -1356,7 +1356,7 @@ mod override_tests {
             }]
         );
         let mut changed = request;
-        changed.kind = probe_core::RequestKind::WebSocket { message: None };
+        changed.kind = restazy_core::RequestKind::WebSocket { message: None };
         assert!(matches!(
             preview_client_certificate(&changed, &resolution),
             CertificatePreview::Hidden

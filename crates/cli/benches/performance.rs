@@ -1,11 +1,11 @@
 use std::{hint::black_box, process::Command, time::Duration};
 
 use criterion::{BatchSize, BenchmarkId, Criterion, Throughput, criterion_group, criterion_main};
-use probe_core::{
+use restazy_core::{
     Environment, EnvironmentVariable, SecretVariable, Variable, VariableValue, VariableValueSet,
     Workspace, resolve_environment,
 };
-use probe_opencollection::{load_workspace_from_str, parse};
+use restazy_opencollection::{load_workspace_from_str, parse};
 
 #[path = "support/fixtures.rs"]
 mod fixtures;
@@ -118,12 +118,17 @@ fn repository_lookup(criterion: &mut Criterion) {
 }
 
 fn structural_preparation(criterion: &mut Criterion) {
-    let path =
-        std::env::temp_dir().join(format!("probe-structure-bench-{}.yml", std::process::id()));
+    let path = std::env::temp_dir().join(format!(
+        "restazy-structure-bench-{}.yml",
+        std::process::id()
+    ));
     std::fs::write(&path, bundled_workspace(10_000)).unwrap();
-    let loaded = probe_opencollection::load_workspace(&path).unwrap();
-    let operation = probe_opencollection::StructureOperation::Reorder {
-        target: probe_opencollection::ItemLocator::new(probe_core::ItemKind::Folder, "items/99"),
+    let loaded = restazy_opencollection::load_workspace(&path).unwrap();
+    let operation = restazy_opencollection::StructureOperation::Reorder {
+        target: restazy_opencollection::ItemLocator::new(
+            restazy_core::ItemKind::Folder,
+            "items/99",
+        ),
         index: 0,
     };
     criterion.bench_function("structural_preparation/10000", |bencher| {
@@ -137,10 +142,10 @@ fn structural_preparation(criterion: &mut Criterion) {
 }
 
 fn cli_startup(criterion: &mut Criterion) {
-    let probe = env!("CARGO_BIN_EXE_restazy-cli");
+    let restazy = env!("CARGO_BIN_EXE_restazy-cli");
     criterion.bench_function("cli_startup/help", |bencher| {
         bencher.iter(|| {
-            let output = Command::new(probe)
+            let output = Command::new(restazy)
                 .arg("--help")
                 .output()
                 .expect("benchmark must start the restazy CLI binary");

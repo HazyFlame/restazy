@@ -1,7 +1,7 @@
 //! Environment-only certificate editing. Runtime resolution stays in shared execution.
 use super::*;
 use gpui_kit::base::input::{InputEvent, InputState};
-use probe_core::ClientCertificate;
+use restazy_core::ClientCertificate;
 
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub(crate) enum EnvironmentTab {
@@ -14,7 +14,7 @@ pub(crate) enum EnvironmentTab {
 /// Input entities live only as long as the form, including its masked passphrase.
 #[derive(Clone)]
 pub(crate) struct CertificateEditor {
-    pub(crate) inspection: Option<probe_http::CertificateInspection>,
+    pub(crate) inspection: Option<restazy_http::CertificateInspection>,
     pub(crate) inspection_watcher: Option<Rc<notify::RecommendedWatcher>>,
     /// The local result is still shown. File changes will not refresh it.
     pub(crate) monitoring_unavailable: bool,
@@ -55,7 +55,7 @@ impl CertificateEditor {
     pub(crate) fn accept_inspection(
         &mut self,
         generation: &Rc<()>,
-        result: probe_http::CertificateInspection,
+        result: restazy_http::CertificateInspection,
         watcher: Option<notify::RecommendedWatcher>,
         monitoring_unavailable: bool,
     ) -> bool {
@@ -141,7 +141,7 @@ impl CertificateEditor {
     }
 }
 
-impl ProbeApp {
+impl RestazyApp {
     pub(super) fn open_certificate_editor(
         &mut self,
         index: Option<usize>,
@@ -392,12 +392,15 @@ impl ProbeApp {
     }
 }
 
-impl ProbeApp {
+impl RestazyApp {
     /// Environments for inspection, with the unsaved draft standing in for its saved copy.
     fn certificate_inspection_context(
         &self,
-        draft: &probe_core::Environment,
-    ) -> (Vec<probe_core::Environment>, probe_http::ExecutionOptions) {
+        draft: &restazy_core::Environment,
+    ) -> (
+        Vec<restazy_core::Environment>,
+        restazy_http::ExecutionOptions,
+    ) {
         let mut environments = self
             .loaded_workspace
             .as_ref()
@@ -405,7 +408,7 @@ impl ProbeApp {
             .unwrap_or_default();
         environments.retain(|environment| environment.name != draft.name);
         environments.push(draft.clone());
-        let options = probe_http::ExecutionOptions {
+        let options = restazy_http::ExecutionOptions {
             base_directory: self
                 .workspace_path
                 .as_deref()
@@ -437,11 +440,11 @@ impl ProbeApp {
                         .client_certificates
                         .iter()
                         .map(|cert| {
-                            probe_application::inspect_certificate(
+                            restazy_application::inspect_certificate(
                                 cert,
                                 &environments,
                                 Some(&draft.name),
-                                &probe_application::NoSecrets,
+                                &restazy_application::NoSecrets,
                                 &options,
                                 true,
                             )
@@ -506,7 +509,7 @@ impl ProbeApp {
                     };
                     let mut watcher = None;
                     let mut monitoring_unavailable = false;
-                    let result = probe_application::inspect_certificate_observing(
+                    let result = restazy_application::inspect_certificate_observing(
                         &certificate,
                         &environments,
                         Some(&draft.name),

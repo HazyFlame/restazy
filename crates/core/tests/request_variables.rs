@@ -1,6 +1,6 @@
 use std::collections::BTreeMap;
 
-use probe_core::{
+use restazy_core::{
     Authentication, AuthenticationKind, AuthenticationValue, Body, BodyVariant, Environment,
     EnvironmentResolutionError, EnvironmentVariable, FileReference, FormField, GraphqlBody,
     GraphqlOperation, Header, MultipartPart, MultipartPartKind, MultipartValue, QueryParameter,

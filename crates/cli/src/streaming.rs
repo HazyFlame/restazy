@@ -6,7 +6,9 @@ use std::{
 };
 
 use base64::{Engine as _, engine::general_purpose::STANDARD};
-use probe_application::{CloseOrigin, SessionData, SessionError, SessionEvent, WebSocketExecution};
+use restazy_application::{
+    CloseOrigin, SessionData, SessionError, SessionEvent, WebSocketExecution,
+};
 use serde_json::{Value, json};
 use tokio::sync::mpsc;
 

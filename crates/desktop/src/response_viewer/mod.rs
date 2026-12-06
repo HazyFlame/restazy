@@ -22,12 +22,12 @@ use crate::response_inspector::{
 use encode::page_bytes;
 pub(crate) use encode::{encode_base64, encode_hex};
 pub(crate) use prepare::{PrettyBody, prepare_document, pretty_body, pretty_xml_text};
-use probe_http::ResponseHeader;
+use restazy_http::ResponseHeader;
 pub(crate) use search::join_header_lines;
 
 /// JSON/XML pretty-print and Base64 encoding larger than this run on a background executor.
 pub(crate) const SYNC_PRETTY_BYTES: usize = 64 * 1024;
-pub(crate) const RESPONSE_PAGE_BYTES: usize = probe_http::MAX_IN_MEMORY_RESPONSE_BYTES;
+pub(crate) const RESPONSE_PAGE_BYTES: usize = restazy_http::MAX_IN_MEMORY_RESPONSE_BYTES;
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub(crate) enum PageDirection {
@@ -161,11 +161,11 @@ pub(crate) enum ResponseImagePreview {
 
 #[derive(Debug, Default)]
 pub(crate) struct ResponseViewerState {
-    selections: std::collections::HashMap<probe_core::RequestKey, ResponseSelection>,
-    documents: std::collections::BTreeMap<probe_core::RequestKey, PreparedDocument>,
-    image_scrolls: std::collections::BTreeMap<probe_core::RequestKey, ScrollHandle>,
+    selections: std::collections::HashMap<restazy_core::RequestKey, ResponseSelection>,
+    documents: std::collections::BTreeMap<restazy_core::RequestKey, PreparedDocument>,
+    image_scrolls: std::collections::BTreeMap<restazy_core::RequestKey, ScrollHandle>,
     editors: std::collections::BTreeMap<
-        probe_core::RequestKey,
+        restazy_core::RequestKey,
         [crate::components::RetainedEditorState; 6],
     >,
     next_generation: u64,
@@ -182,7 +182,7 @@ struct ResponseSelection {
 impl ResponseViewerState {
     pub(crate) fn editor(
         &self,
-        key: probe_core::RequestKey,
+        key: restazy_core::RequestKey,
         tab: ResponseViewerTab,
     ) -> crate::components::RetainedEditorState {
         let index = match tab {
@@ -202,27 +202,27 @@ impl ResponseViewerState {
             .clone()
     }
 
-    pub(crate) fn tab(&self, key: probe_core::RequestKey) -> ResponseViewerTab {
+    pub(crate) fn tab(&self, key: restazy_core::RequestKey) -> ResponseViewerTab {
         self.selections
             .get(&key)
             .map(|selection| selection.tab)
             .unwrap_or_default()
     }
 
-    pub(crate) fn raw_view(&self, key: probe_core::RequestKey) -> RawBodyView {
+    pub(crate) fn raw_view(&self, key: restazy_core::RequestKey) -> RawBodyView {
         self.selections
             .get(&key)
             .map(|selection| selection.raw_view)
             .unwrap_or_default()
     }
 
-    pub(crate) fn document(&self, key: probe_core::RequestKey) -> Option<&PreparedDocument> {
+    pub(crate) fn document(&self, key: restazy_core::RequestKey) -> Option<&PreparedDocument> {
         self.documents.get(&key)
     }
 
     pub(crate) fn inspector_scroll(
         &self,
-        key: probe_core::RequestKey,
+        key: restazy_core::RequestKey,
     ) -> &gpui_kit::UniformListScrollHandle {
         &self
             .selections
@@ -231,13 +231,13 @@ impl ResponseViewerState {
             .inspector_scroll
     }
 
-    pub(crate) fn image_scroll(&self, key: probe_core::RequestKey) -> Option<&ScrollHandle> {
+    pub(crate) fn image_scroll(&self, key: restazy_core::RequestKey) -> Option<&ScrollHandle> {
         self.image_scrolls.get(&key)
     }
 
     pub(crate) fn inspection_selection(
         &self,
-        key: probe_core::RequestKey,
+        key: restazy_core::RequestKey,
     ) -> Option<InspectSelection> {
         let document = self.documents.get(&key)?;
         document
@@ -251,7 +251,7 @@ impl ResponseViewerState {
         self.next_generation
     }
 
-    pub(crate) fn insert(&mut self, key: probe_core::RequestKey, document: PreparedDocument) {
+    pub(crate) fn insert(&mut self, key: restazy_core::RequestKey, document: PreparedDocument) {
         if document.is_image() {
             self.image_scrolls.insert(key, ScrollHandle::new());
         } else {
@@ -262,7 +262,7 @@ impl ResponseViewerState {
         self.documents.insert(key, document);
     }
 
-    pub(crate) fn ensure_available_tab(&mut self, key: probe_core::RequestKey) {
+    pub(crate) fn ensure_available_tab(&mut self, key: restazy_core::RequestKey) {
         let Some(document) = self.documents.get(&key) else {
             return;
         };
@@ -275,7 +275,7 @@ impl ResponseViewerState {
         }
     }
 
-    pub(crate) fn remove(&mut self, key: probe_core::RequestKey) {
+    pub(crate) fn remove(&mut self, key: restazy_core::RequestKey) {
         self.editors.remove(&key);
         self.documents.remove(&key);
         self.image_scrolls.remove(&key);
@@ -285,7 +285,7 @@ impl ResponseViewerState {
         }
     }
 
-    pub(crate) fn remove_selection(&mut self, key: probe_core::RequestKey) {
+    pub(crate) fn remove_selection(&mut self, key: restazy_core::RequestKey) {
         self.selections.remove(&key);
     }
 
@@ -298,7 +298,7 @@ impl ResponseViewerState {
 
     pub(crate) fn remap_requests(
         &mut self,
-        key_remaps: &std::collections::BTreeMap<probe_core::RequestKey, probe_core::RequestKey>,
+        key_remaps: &std::collections::BTreeMap<restazy_core::RequestKey, restazy_core::RequestKey>,
     ) {
         self.editors = std::mem::take(&mut self.editors)
             .into_iter()
@@ -325,9 +325,9 @@ impl ResponseViewerState {
     /// unique per viewer, so they identify the document across remaps.
     pub(crate) fn current_key(
         &self,
-        key: probe_core::RequestKey,
+        key: restazy_core::RequestKey,
         generation: u64,
-    ) -> Option<probe_core::RequestKey> {
+    ) -> Option<restazy_core::RequestKey> {
         if self
             .documents
             .get(&key)
@@ -343,30 +343,30 @@ impl ResponseViewerState {
 
     fn current_document_mut(
         &mut self,
-        key: probe_core::RequestKey,
+        key: restazy_core::RequestKey,
         generation: u64,
     ) -> Option<&mut PreparedDocument> {
         let key = self.current_key(key, generation)?;
         self.documents.get_mut(&key)
     }
 
-    pub(crate) fn assertion_scroll(&self, key: probe_core::RequestKey) -> Option<&ScrollHandle> {
+    pub(crate) fn assertion_scroll(&self, key: restazy_core::RequestKey) -> Option<&ScrollHandle> {
         self.selections
             .get(&key)
             .map(|selection| &selection.assertion_scroll)
     }
 
-    pub(crate) fn set_tab(&mut self, key: probe_core::RequestKey, tab: ResponseViewerTab) {
+    pub(crate) fn set_tab(&mut self, key: restazy_core::RequestKey, tab: ResponseViewerTab) {
         self.selections.entry(key).or_default().tab = tab;
     }
 
-    pub(crate) fn set_raw_view(&mut self, key: probe_core::RequestKey, view: RawBodyView) {
+    pub(crate) fn set_raw_view(&mut self, key: restazy_core::RequestKey, view: RawBodyView) {
         self.selections.entry(key).or_default().raw_view = view;
     }
 
     pub(crate) fn take_base64_job(
         &mut self,
-        key: probe_core::RequestKey,
+        key: restazy_core::RequestKey,
     ) -> Option<(u64, Vec<u8>, u64)> {
         if self.tab(key) != ResponseViewerTab::Raw || self.raw_view(key) != RawBodyView::Base64 {
             return None;
@@ -391,7 +391,7 @@ impl ResponseViewerState {
 
     pub(crate) fn take_hex_job(
         &mut self,
-        key: probe_core::RequestKey,
+        key: restazy_core::RequestKey,
     ) -> Option<(u64, Vec<u8>, usize, u64)> {
         if self.tab(key) != ResponseViewerTab::Raw || self.raw_view(key) != RawBodyView::Hex {
             return None;
@@ -417,7 +417,7 @@ impl ResponseViewerState {
 
     pub(crate) fn apply_base64(
         &mut self,
-        key: probe_core::RequestKey,
+        key: restazy_core::RequestKey,
         generation: u64,
         page_revision: u64,
         encoded: String,
@@ -434,7 +434,7 @@ impl ResponseViewerState {
 
     pub(crate) fn apply_hex(
         &mut self,
-        key: probe_core::RequestKey,
+        key: restazy_core::RequestKey,
         generation: u64,
         offset: usize,
         page_revision: u64,
@@ -455,7 +455,7 @@ impl ResponseViewerState {
 
     pub(crate) fn apply_pretty(
         &mut self,
-        key: probe_core::RequestKey,
+        key: restazy_core::RequestKey,
         generation: u64,
         pretty: PrettyBody,
     ) {
@@ -479,7 +479,7 @@ impl ResponseViewerState {
 
     pub(crate) fn apply_inspection(
         &mut self,
-        key: probe_core::RequestKey,
+        key: restazy_core::RequestKey,
         generation: u64,
         inspection: ResponseInspection,
     ) {
@@ -498,7 +498,7 @@ impl ResponseViewerState {
 
     pub(crate) fn begin_page(
         &mut self,
-        key: probe_core::RequestKey,
+        key: restazy_core::RequestKey,
         direction: PageDirection,
     ) -> Option<(u64, usize)> {
         let document = self.documents.get_mut(&key)?;
@@ -526,11 +526,11 @@ impl ResponseViewerState {
     /// Applies a loaded page and returns the request that now shows it.
     pub(crate) fn apply_page(
         &mut self,
-        key: probe_core::RequestKey,
+        key: restazy_core::RequestKey,
         generation: u64,
         offset: usize,
         body: Vec<u8>,
-    ) -> Option<probe_core::RequestKey> {
+    ) -> Option<restazy_core::RequestKey> {
         let key = self.current_key(key, generation)?;
         let document = self.documents.get_mut(&key)?;
         if !document.page_pending {
@@ -559,7 +559,7 @@ impl ResponseViewerState {
 
     pub(crate) fn fail_page(
         &mut self,
-        key: probe_core::RequestKey,
+        key: restazy_core::RequestKey,
         generation: u64,
         message: String,
     ) {
@@ -574,7 +574,7 @@ impl ResponseViewerState {
 
     pub(crate) fn select_inspection_at_offset(
         &mut self,
-        key: probe_core::RequestKey,
+        key: restazy_core::RequestKey,
         offset: usize,
     ) -> Option<InspectSelection> {
         let document = self.documents.get_mut(&key)?;
@@ -586,7 +586,7 @@ impl ResponseViewerState {
 
     pub(crate) fn select_inspection(
         &mut self,
-        key: probe_core::RequestKey,
+        key: restazy_core::RequestKey,
         selection: InspectSelection,
     ) {
         if let Some(document) = self.documents.get_mut(&key) {
@@ -596,7 +596,7 @@ impl ResponseViewerState {
 
     pub(crate) fn inspection_range_for_selection(
         &self,
-        key: probe_core::RequestKey,
+        key: restazy_core::RequestKey,
         selection: InspectSelection,
     ) -> Option<Range<usize>> {
         let document = self.documents.get(&key)?;
@@ -609,7 +609,7 @@ impl ResponseViewerState {
 
     pub(crate) fn reveal_inspection_in_pretty(
         &mut self,
-        key: probe_core::RequestKey,
+        key: restazy_core::RequestKey,
     ) -> Option<InspectSelection> {
         let selection = self.inspection_selection(key)?;
         self.inspection_range_for_selection(key, selection)?;
@@ -620,7 +620,7 @@ impl ResponseViewerState {
         Some(selection)
     }
 
-    pub(crate) fn visible_text(&self, key: probe_core::RequestKey) -> SharedString {
+    pub(crate) fn visible_text(&self, key: restazy_core::RequestKey) -> SharedString {
         let Some(document) = self.documents.get(&key) else {
             return SharedString::default();
         };
@@ -638,7 +638,7 @@ impl ResponseViewerState {
     }
 
     #[cfg(test)]
-    pub(crate) fn visible_line_count(&self, key: probe_core::RequestKey) -> usize {
+    pub(crate) fn visible_line_count(&self, key: restazy_core::RequestKey) -> usize {
         let text = self.visible_text(key);
         if text.is_empty() {
             0
@@ -648,7 +648,7 @@ impl ResponseViewerState {
     }
 
     #[cfg(test)]
-    fn show_raw_base64(&mut self, key: probe_core::RequestKey) {
+    fn show_raw_base64(&mut self, key: restazy_core::RequestKey) {
         self.set_tab(key, ResponseViewerTab::Raw);
         self.set_raw_view(key, RawBodyView::Base64);
         if let Some((generation, bytes, page_revision)) = self.take_base64_job(key) {
@@ -657,7 +657,7 @@ impl ResponseViewerState {
     }
 
     #[cfg(test)]
-    fn show_raw_hex(&mut self, key: probe_core::RequestKey) {
+    fn show_raw_hex(&mut self, key: restazy_core::RequestKey) {
         self.set_tab(key, ResponseViewerTab::Raw);
         self.set_raw_view(key, RawBodyView::Hex);
         if let Some((generation, bytes, offset, page_revision)) = self.take_hex_job(key) {

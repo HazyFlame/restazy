@@ -10,7 +10,7 @@ query parameters, and JSON bodies.
 Run the release-mode Criterion suite:
 
 ```bash
-cargo bench -p probe-cli --bench performance
+cargo bench -p restazy-cli --bench performance
 ```
 
 The benchmark groups measure separate boundaries:
@@ -31,8 +31,8 @@ The benchmark groups measure separate boundaries:
   secret with no runtime value, and an absent name) on an already resolved
   environment.
 
-The desktop classifies `{{name}}` placeholders with `probe_core::VariableStatus`
-while painting a request. `ProbeApp` resolves the selected environment once at the
+The desktop classifies `{{name}}` placeholders with `restazy_core::VariableStatus`
+while painting a request. `RestazyApp` resolves the selected environment once at the
 start of each frame and reuses that context for every variable-bearing field. The
 memo is cleared before the frame returns, so event handlers and other calls outside
 that render resolve the current selection instead of a previous frame. Secret
@@ -58,7 +58,7 @@ Benchmarks generate fixtures in memory to avoid maintaining megabytes of repetit
 YAML. Generate the same deterministic files when an external profiler needs paths:
 
 ```bash
-cargo run -p probe-cli --example generate_performance_fixtures -- \
+cargo run -p restazy-cli --example generate_performance_fixtures -- \
   target/performance-fixtures
 ```
 
@@ -70,8 +70,8 @@ Generated files are named `workspace-100.yml`, `workspace-1000.yml`, and
 Build restazy and generate the fixtures first:
 
 ```bash
-cargo build --release -p probe-cli
-cargo run -p probe-cli --example generate_performance_fixtures -- \
+cargo build --release -p restazy-cli
+cargo run -p restazy-cli --example generate_performance_fixtures -- \
   target/performance-fixtures
 ```
 
@@ -125,16 +125,16 @@ Run benchmarks serially, without concurrent compilation, tests, or profilers:
 ```bash
 unset CARGO_TARGET_DIR
 # Before the production change, with the new harness present:
-cargo bench -p probe-cli --bench performance -- \
+cargo bench -p restazy-cli --bench performance -- \
   '10000|repository_lookup' --save-baseline workspace-before
 # After the production change:
-cargo bench -p probe-cli --bench performance -- \
+cargo bench -p restazy-cli --bench performance -- \
   '10000|repository_lookup' --baseline workspace-before
 
 # Run on both implementations:
-cargo test --release -p probe-opencollection loaded_workspace_construction_10k -- \
+cargo test --release -p restazy-opencollection loaded_workspace_construction_10k -- \
   --ignored --nocapture --test-threads=1
-cargo test --release -p probe-desktop workspace_reconcile_10k -- \
+cargo test --release -p restazy-desktop workspace_reconcile_10k -- \
   --ignored --nocapture --test-threads=1
 ```
 
@@ -198,8 +198,8 @@ implementation, after all compilation finishes:
 
 ```bash
 unset CARGO_TARGET_DIR
-cargo build --release -p probe-cli
-cargo run -p probe-cli --example generate_performance_fixtures -- \
+cargo build --release -p restazy-cli
+cargo run -p restazy-cli --example generate_performance_fixtures -- \
   target/performance-fixtures
 for run in 1 2 3 4 5; do
   /usr/bin/time -l target/release/restazy-cli collection validate \
@@ -210,7 +210,7 @@ done
 Record `maximum resident set size` in **bytes**, and report the median of five fresh
 processes. Fixture generation and compilation are not part of the measured process.
 The original and optimized implementations were rebuilt serially with the same
-`cargo build --release -p probe-cli` command for the final comparison.
+`cargo build --release -p restazy-cli` command for the final comparison.
 
 | Maximum resident set size | Before | After |
 | --- | ---: | ---: |
@@ -230,7 +230,7 @@ superseded by the explicitly rebuilt comparison above.
 ### Retained heap methodology
 
 ```bash
-cargo run --release -p probe-cli --example workspace_memory
+cargo run --release -p restazy-cli --example workspace_memory
 ```
 
 This example alone installs the dev-only `dhat` allocator. It generates the fixture
@@ -290,8 +290,8 @@ Build the opt-in instrumentation and generate representative fixtures first:
 
 ```bash
 unset CARGO_TARGET_DIR
-cargo build --release -p probe-desktop --features startup-benchmark
-cargo run -p probe-cli --example generate_performance_fixtures -- \
+cargo build --release -p restazy-desktop --features startup-benchmark
+cargo run -p restazy-cli --example generate_performance_fixtures -- \
   target/performance-fixtures
 python3 scripts/benchmark-desktop-startup.py \
   --workspace target/performance-fixtures/workspace-100.yml \
@@ -307,7 +307,7 @@ request tab. It uses a new temporary session and response-cache directory per
 process; the normal session/cache are untouched. Normal user theme configuration
 is still read, so record the theme alongside comparisons. No requests are sent.
 Ordinary builds contain no hooks. Feature-enabled builds behave normally unless
-`PROBE_STARTUP_BENCHMARK_DIR` is set; this variable is reserved for the runner.
+`RESTAZY_STARTUP_BENCHMARK_DIR` is set; this variable is reserved for the runner.
 
 Two milestones are recorded:
 

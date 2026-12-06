@@ -1,15 +1,15 @@
 use std::{borrow::Cow, fmt::Write, io::Read, path::PathBuf};
 
-use probe_application::{
+use restazy_application::{
     AssertionError, AssertionOutcome, AssertionResult, NoSecrets, RequestResolution,
     prepare_request,
 };
-use probe_core::{
+use restazy_core::{
     Assertion, FieldPatch, Request, RequestUpdate, RequestVariableInfo, SecretContext, SecretError,
     SecretProvider, SecretValue, VariableUsage, discover_request_variables,
     resolve_environment_with_overrides, resolve_request, resolve_request_strict,
 };
-use probe_http::{ExecutionOptions, HttpEngine, HttpResponse};
+use restazy_http::{ExecutionOptions, HttpEngine, HttpResponse};
 use serde_json::json;
 
 use crate::{
@@ -253,8 +253,8 @@ pub(crate) struct RunOptions<'a> {
     pub(crate) assertions: &'a [Assertion],
     pub(crate) no_assertions: bool,
     pub(crate) mode: crate::streaming::OutputMode,
-    pub(crate) sends: &'a [probe_application::SessionData],
-    pub(crate) stdin_format: Option<probe_application::WebSocketInputFormat>,
+    pub(crate) sends: &'a [restazy_application::SessionData],
+    pub(crate) stdin_format: Option<restazy_application::WebSocketInputFormat>,
     pub(crate) timeout: Option<u64>,
     pub(crate) max_messages: Option<u64>,
 }
@@ -432,7 +432,7 @@ impl SecretProvider for ProcessEnvironmentSecretProvider {
 }
 
 fn selected_request<'a>(
-    loaded: &'a probe_opencollection::LoadedWorkspace,
+    loaded: &'a restazy_opencollection::LoadedWorkspace,
     selector: &str,
     environment: Option<&str>,
     variables: &[(String, String)],
@@ -598,7 +598,7 @@ fn response_output(
 #[cfg(test)]
 mod response_output_tests {
     use super::response_output;
-    use probe_http::HttpResponse;
+    use restazy_http::HttpResponse;
     use serde_json::json;
 
     #[test]
@@ -690,7 +690,7 @@ mod usage_json_tests {
 #[cfg(test)]
 mod process_provider_tests {
     use super::ProcessEnvironmentSecretProvider;
-    use probe_core::{SecretContext, SecretProvider};
+    use restazy_core::{SecretContext, SecretProvider};
 
     #[test]
     fn invalid_environment_variable_name_returns_an_error() {

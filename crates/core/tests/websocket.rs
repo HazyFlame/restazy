@@ -1,4 +1,4 @@
-use probe_core::{
+use restazy_core::{
     Body, FieldPatch, GraphqlUpdate, Header, QueryParameter, RawBody, RawBodyKind, Request,
     RequestBody, RequestDiffError, RequestKind, RequestProtocol, RequestProtocolError,
     RequestUpdate, VariableUsage, WebSocketMessage, WebSocketMessageKind, WebSocketMessageSet,

@@ -187,7 +187,7 @@ created empty as soon as `:name` is typed.
 
 `:name` is never classified against the environment, and `{{name}}` is never
 classified against path parameters, even when the names coincide. Highlights and
-hover tooltips share `probe_core::VariableStatus`. Path placeholders are edited in
+hover tooltips share `restazy_core::VariableStatus`. Path placeholders are edited in
 the path-parameters section and do not use the environment tooltip.
 
 ## Secret Values

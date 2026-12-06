@@ -1,6 +1,6 @@
 use super::*;
 
-impl ProbeApp {
+impl RestazyApp {
     pub(in crate::app) fn render_graphql_query_editor(
         &self,
         key: RequestKey,
@@ -36,9 +36,9 @@ impl ProbeApp {
                             let _ = view.update(cx, |view, cx| {
                                 view.edit_graphql_request(
                                     key,
-                                    |_| probe_core::GraphqlUpdate {
-                                        query: probe_core::FieldPatch::Set(value.to_string()),
-                                        ..probe_core::GraphqlUpdate::default()
+                                    |_| restazy_core::GraphqlUpdate {
+                                        query: restazy_core::FieldPatch::Set(value.to_string()),
+                                        ..restazy_core::GraphqlUpdate::default()
                                     },
                                     cx,
                                 );
@@ -87,9 +87,11 @@ impl ProbeApp {
                             let _ = view.update(cx, |view, cx| {
                                 view.edit_graphql_request(
                                     key,
-                                    |_| probe_core::GraphqlUpdate {
-                                        variables: probe_core::FieldPatch::from_optional(variables),
-                                        ..probe_core::GraphqlUpdate::default()
+                                    |_| restazy_core::GraphqlUpdate {
+                                        variables: restazy_core::FieldPatch::from_optional(
+                                            variables,
+                                        ),
+                                        ..restazy_core::GraphqlUpdate::default()
                                     },
                                     cx,
                                 );
@@ -135,15 +137,15 @@ impl ProbeApp {
                     let _ = view.update(cx, |view, cx| {
                         view.edit_graphql_request(
                             key,
-                            |_| probe_core::GraphqlUpdate {
-                                operation_name: probe_core::FieldPatch::from_optional(
+                            |_| restazy_core::GraphqlUpdate {
+                                operation_name: restazy_core::FieldPatch::from_optional(
                                     if value.trim().is_empty() {
                                         None
                                     } else {
                                         Some(value.to_string())
                                     },
                                 ),
-                                ..probe_core::GraphqlUpdate::default()
+                                ..restazy_core::GraphqlUpdate::default()
                             },
                             cx,
                         );
@@ -191,11 +193,11 @@ impl ProbeApp {
                             let _ = view.update(cx, |view, cx| {
                                 view.edit_graphql_request(
                                     key,
-                                    |_| probe_core::GraphqlUpdate {
-                                        extensions: probe_core::FieldPatch::from_optional(
+                                    |_| restazy_core::GraphqlUpdate {
+                                        extensions: restazy_core::FieldPatch::from_optional(
                                             extensions,
                                         ),
-                                        ..probe_core::GraphqlUpdate::default()
+                                        ..restazy_core::GraphqlUpdate::default()
                                     },
                                     cx,
                                 );
@@ -209,7 +211,7 @@ impl ProbeApp {
     pub(in crate::app) fn edit_graphql_request(
         &mut self,
         key: RequestKey,
-        update_fn: impl FnOnce(&Request) -> probe_core::GraphqlUpdate,
+        update_fn: impl FnOnce(&Request) -> restazy_core::GraphqlUpdate,
         cx: &mut Context<Self>,
     ) {
         let Some(request) = self

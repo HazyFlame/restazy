@@ -1,5 +1,5 @@
 use super::*;
-use probe_core::{WebSocketMessageKind as Kind, WebSocketMessageSet};
+use restazy_core::{WebSocketMessageKind as Kind, WebSocketMessageSet};
 fn message_tab_choices(
     variants: bool,
 ) -> impl Iterator<Item = (&'static str, Option<Kind>, usize, usize)> {
@@ -20,7 +20,7 @@ fn message_tab_choices(
         .map(move |(index, (label, kind))| (label, kind, index + 1, size))
 }
 
-impl ProbeApp {
+impl RestazyApp {
     pub(in crate::app) fn render_websocket_message_editor(
         &self,
         key: RequestKey,

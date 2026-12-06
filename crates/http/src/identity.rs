@@ -82,7 +82,7 @@ impl ClientIdentity {
     pub(crate) fn matches(&self, url: &Url) -> bool {
         url.scheme() == "https"
             && url.host_str().is_some_and(|host| {
-                probe_core::client_certificate_domain_matches(
+                restazy_core::client_certificate_domain_matches(
                     &self.domain,
                     host,
                     url.port_or_known_default().unwrap_or(443),
@@ -240,7 +240,7 @@ mod tests {
             (
                 "client.pem",
                 "client-encrypted-key.pem",
-                Some("probe-test-only-password"),
+                Some("restazy-test-only-password"),
             ),
             (
                 "client.pem",
@@ -287,7 +287,7 @@ mod tests {
             (
                 cert.as_slice(),
                 read("client-legacy-encrypted-key.pem"),
-                Some("probe-test-only-password"),
+                Some("restazy-test-only-password"),
                 "legacy OpenSSL encrypted PEM keys are unsupported; use encrypted PKCS#8",
             ),
             (
@@ -306,7 +306,7 @@ mod tests {
             for marker in [
                 "private-key-secret-marker",
                 "wrong-passphrase-marker",
-                "probe-test-only-password",
+                "restazy-test-only-password",
                 "BEGIN PRIVATE KEY",
             ] {
                 assert!(!formatted.contains(marker));

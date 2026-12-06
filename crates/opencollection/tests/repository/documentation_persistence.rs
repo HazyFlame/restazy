@@ -1,5 +1,5 @@
 use super::*;
-use probe_core::{CollectionUpdate, Documentation, FolderUpdate};
+use restazy_core::{CollectionUpdate, Documentation, FolderUpdate};
 
 const DOCUMENTATION_COLLECTION: &str =
     include_str!("../../../../tests/fixtures/opencollection/documentation.yml");
@@ -323,7 +323,7 @@ fn markdown(content: &str) -> Documentation {
 }
 
 fn request_at<'a>(
-    loaded: &'a probe_opencollection::LoadedWorkspace,
+    loaded: &'a restazy_opencollection::LoadedWorkspace,
     selector: &str,
 ) -> &'a Request {
     let key = loaded.request_key(selector).expect("request selector");
@@ -331,9 +331,9 @@ fn request_at<'a>(
 }
 
 fn folder_at<'a>(
-    loaded: &'a probe_opencollection::LoadedWorkspace,
+    loaded: &'a restazy_opencollection::LoadedWorkspace,
     selector: &str,
-) -> &'a probe_core::WorkspaceFolder {
+) -> &'a restazy_core::WorkspaceFolder {
     let key = loaded.folder_key(selector).expect("folder selector");
     loaded.workspace().folder(key).expect("folder")
 }

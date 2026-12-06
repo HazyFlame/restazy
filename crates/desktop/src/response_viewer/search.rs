@@ -3,7 +3,7 @@
 #[cfg(test)]
 use std::ops::Range;
 
-use probe_http::ResponseHeader;
+use restazy_http::ResponseHeader;
 
 #[cfg(test)]
 use super::SearchMatch;

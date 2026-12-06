@@ -1,7 +1,7 @@
 use std::fs;
 
-use probe_core::{Collection, CollectionItem, Documentation, FieldPatch, Request, RequestUpdate};
-use probe_opencollection::{
+use restazy_core::{Collection, CollectionItem, Documentation, FieldPatch, Request, RequestUpdate};
+use restazy_opencollection::{
     LoadedWorkspace, StructureOperation, create_bundled_workspace_from_collection, load_workspace,
     parse,
 };
@@ -70,9 +70,9 @@ fn projects_http_and_graphql_assertions_without_interpreting_fields() {
     let assertion = &graphql.runtime.assertions.as_ref().unwrap()[0];
     assert_eq!(assertion.value.as_deref(), Some("{{minimumUsers}}"));
     assert_eq!(assertion.disabled, Some(true));
-    let environment = probe_core::resolve_environment_with_overrides(&[], None, &[]).unwrap();
+    let environment = restazy_core::resolve_environment_with_overrides(&[], None, &[]).unwrap();
     assert_eq!(
-        probe_core::resolve_request_strict(graphql, &environment)
+        restazy_core::resolve_request_strict(graphql, &environment)
             .unwrap()
             .runtime,
         graphql.runtime
@@ -175,7 +175,7 @@ fn both_layouts_preserve_assertions_through_edits_creation_duplication_and_domai
             // Replacement preserves literal operators/empty RHS; [] and absence stay distinct.
             let before = edited.clone();
             edited.runtime.assertions.as_mut().unwrap()[0].operator =
-                " operator unchanged by Probe ".into();
+                " operator unchanged by Restazy ".into();
             edited.runtime.assertions.as_mut().unwrap()[0].value = Some(String::new());
             let update = RequestUpdate::between(Some(&before), &edited).unwrap();
             assert!(!update.is_empty(), "{context}");
@@ -204,7 +204,7 @@ fn both_layouts_preserve_assertions_through_edits_creation_duplication_and_domai
             }
         }
         // Empty schema strings are valid and do not imply optional fields.
-        let empty = probe_core::Assertion {
+        let empty = restazy_core::Assertion {
             expression: String::new(),
             operator: String::new(),
             value: None,

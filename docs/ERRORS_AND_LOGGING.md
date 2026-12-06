@@ -18,7 +18,7 @@ library errors. Persistence distinguishes stale-source conflicts, read-only in-m
 sources, invalid retained documents, serialization failures, and filesystem failures.
 Interfaces map these types without requiring callers to parse diagnostic messages.
 
-Desktop user configuration failures stay in `probe-desktop`. A missing file is
+Desktop user configuration failures stay in `restazy-desktop`. A missing file is
 the default configuration. A read or parse failure, including an unrecognized
 `theme` value, includes the config path and is shown in a persistent error
 toast after the window opens. A path that is not a regular file, and a regular

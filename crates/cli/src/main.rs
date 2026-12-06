@@ -7,7 +7,7 @@ use std::{
 fn main() -> ExitCode {
     let mut stdin = io::stdin();
     let stdin_is_terminal = stdin.is_terminal();
-    let result = probe_cli::run_with_io_and_terminal(
+    let result = restazy_cli::run_with_io_and_terminal(
         env::args().skip(1),
         &mut stdin,
         stdin_is_terminal,
@@ -48,7 +48,7 @@ fn main() -> ExitCode {
         Ok(code) => ExitCode::from(code),
         Err(error) => {
             eprintln!("error[output_error]: {error}");
-            ExitCode::from(probe_cli::EXECUTION_EXIT_CODE)
+            ExitCode::from(restazy_cli::EXECUTION_EXIT_CODE)
         }
     }
 }

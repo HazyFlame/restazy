@@ -1,4 +1,4 @@
-use probe_core::{ClientCertificate, Collection, Workspace};
+use restazy_core::{ClientCertificate, Collection, Workspace};
 
 #[test]
 fn certificate_configuration_stays_scoped_and_redacts_passphrases_in_debug() {

@@ -1,5 +1,5 @@
 use super::*;
-pub(super) use probe_core::{
+pub(super) use restazy_core::{
     lossy_import_diagnostic as lossy, nonempty_string as nonempty,
     warning_import_diagnostic as warning,
 };
@@ -29,7 +29,7 @@ pub(super) fn diagnose_workspace(
             "workspace",
             Some(&workspace.id),
             Some("settingDnsOverrides"),
-            "Yaak DNS overrides cannot be represented by the current Probe domain",
+            "Yaak DNS overrides cannot be represented by the current Restazy domain",
         ));
     }
 }
@@ -42,7 +42,7 @@ pub(super) fn diagnose_folder(folder: &YaakFolder, diagnostics: &mut Vec<ImportD
             "folder",
             Some(&folder.id),
             Some("description"),
-            "folder descriptions cannot be represented by the current Probe domain",
+            "folder descriptions cannot be represented by the current Restazy domain",
         ));
     }
 }

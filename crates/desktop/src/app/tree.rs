@@ -4,7 +4,7 @@ use gpui_kit::{
     StatefulInteractiveElement as _, Styled as _, Window, div, prelude::FluentBuilder as _, px,
     relative,
 };
-use probe_core::{ItemKind, Workspace, WorkspaceItemRef};
+use restazy_core::{ItemKind, Workspace, WorkspaceItemRef};
 
 use crate::{
     components,

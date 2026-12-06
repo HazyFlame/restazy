@@ -1,4 +1,4 @@
-//! OpenCollection YAML adapter for Probe.
+//! OpenCollection YAML adapter for Restazy.
 //!
 //! The adapter retains the source document for loss-preserving serialization and
 //! projects the supported subset into serialization-independent domain models.
@@ -7,7 +7,7 @@
 
 use std::{error::Error as StdError, fmt};
 
-use probe_core::{Collection, validate_environments};
+use restazy_core::{Collection, validate_environments};
 use serde_yaml_ng::Value;
 
 mod assertions;
@@ -69,7 +69,7 @@ impl ParsedCollection {
         &self.collection
     }
 
-    /// Source values Probe cannot project or execute, while retaining their YAML.
+    /// Source values Restazy cannot project or execute, while retaining their YAML.
     #[must_use]
     pub fn diagnostics(&self) -> &[ProjectionDiagnostic] {
         &self.diagnostics
@@ -90,7 +90,7 @@ impl ParsedCollection {
     }
 }
 
-/// A retained source value that Probe cannot project, or projects but cannot execute.
+/// A retained source value that Restazy cannot project, or projects but cannot execute.
 /// Authentication kinds and properties may remain in the domain while the HTTP
 /// engine ignores them. The public diagnostic codes cover both limitations.
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -156,7 +156,7 @@ impl StdError for ParseError {
 /// Parses a bundled OpenCollection YAML document.
 ///
 /// Unsupported items and fields remain in the retained YAML document. Projection
-/// diagnostics identify values that cannot be represented or executed by Probe.
+/// diagnostics identify values that cannot be represented or executed by Restazy.
 pub fn parse(source: &str) -> Result<ParsedCollection, ParseError> {
     let document: Value = serde_yaml_ng::from_str(source).map_err(ParseError::new)?;
     let wire: document::CollectionDocument =

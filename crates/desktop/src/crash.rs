@@ -69,6 +69,6 @@ fn message(info: &PanicHookInfo<'_>) -> String {
 }
 
 fn log_path() -> Option<PathBuf> {
-    ProjectDirs::from("dev", "Probe", "Probe")
+    ProjectDirs::from("dev", "Restazy", "Restazy")
         .map(|directories| directories.data_local_dir().join("crash.log"))
 }

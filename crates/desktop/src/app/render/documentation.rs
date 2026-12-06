@@ -88,7 +88,7 @@ pub(in crate::app) fn documentation_text_field(
         )
 }
 
-impl ProbeApp {
+impl RestazyApp {
     pub(super) fn render_overview(
         &self,
         tab: crate::shell::OverviewTab,

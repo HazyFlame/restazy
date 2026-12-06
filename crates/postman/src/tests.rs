@@ -4,12 +4,12 @@ use std::{
     time::{SystemTime, UNIX_EPOCH},
 };
 
-use probe_core::{
+use restazy_core::{
     AuthenticationKind, AuthenticationValue, Body, CollectionItem, EnvironmentVariable,
     GraphqlBody, MultipartPartKind, RequestBody, VariableValue, VariableValueSet,
     VariableValueType, WorkspaceItemRef,
 };
-use probe_opencollection::create_bundled_workspace_from_collection;
+use restazy_opencollection::create_bundled_workspace_from_collection;
 
 use super::{
     COLLECTION_VARIABLES_ENVIRONMENT, PostmanImportError, PostmanSourceFormat,
@@ -28,7 +28,7 @@ fn temporary_path(name: &str) -> PathBuf {
         .unwrap()
         .as_nanos();
     std::env::temp_dir().join(format!(
-        "probe-postman-{}-{unique}-{name}",
+        "restazy-postman-{}-{unique}-{name}",
         std::process::id()
     ))
 }
@@ -69,7 +69,7 @@ fn imports_v21_collection_into_domain_model() {
         imported.collection.environments[0].name,
         COLLECTION_VARIABLES_ENVIRONMENT
     );
-    let probe_core::EnvironmentVariable::Plain(variable) =
+    let restazy_core::EnvironmentVariable::Plain(variable) =
         &imported.collection.environments[0].variables[0]
     else {
         panic!("collection variable should be plain");
@@ -81,7 +81,7 @@ fn imports_v21_collection_into_domain_model() {
     let variables = &imported.collection.environments[0].variables;
     assert!(matches!(
         variables[2],
-        EnvironmentVariable::Plain(probe_core::Variable {
+        EnvironmentVariable::Plain(restazy_core::Variable {
             value: Some(VariableValueSet::Single(VariableValue::Typed {
                 kind: VariableValueType::Number,
                 ref data,
@@ -91,7 +91,7 @@ fn imports_v21_collection_into_domain_model() {
     ));
     assert!(matches!(
         variables[3],
-        EnvironmentVariable::Plain(probe_core::Variable {
+        EnvironmentVariable::Plain(restazy_core::Variable {
             value: Some(VariableValueSet::Single(VariableValue::Typed {
                 kind: VariableValueType::Boolean,
                 ref data,
@@ -101,7 +101,7 @@ fn imports_v21_collection_into_domain_model() {
     ));
     assert!(matches!(
         variables[4],
-        EnvironmentVariable::Plain(probe_core::Variable {
+        EnvironmentVariable::Plain(restazy_core::Variable {
             value: Some(VariableValueSet::Single(VariableValue::Typed {
                 kind: VariableValueType::Object,
                 ..
@@ -111,7 +111,7 @@ fn imports_v21_collection_into_domain_model() {
     ));
     assert!(matches!(
         variables[5],
-        EnvironmentVariable::Plain(probe_core::Variable {
+        EnvironmentVariable::Plain(restazy_core::Variable {
             value: Some(VariableValueSet::Single(VariableValue::Typed {
                 kind: VariableValueType::Null,
                 ..
@@ -134,7 +134,9 @@ fn imports_v2_object_authentication() {
     assert_eq!(authentication.kind, AuthenticationKind::Basic);
     assert_eq!(
         authentication.properties.get("username"),
-        Some(&probe_core::AuthenticationValue::String("demo".to_owned()))
+        Some(&restazy_core::AuthenticationValue::String(
+            "demo".to_owned()
+        ))
     );
 }
 

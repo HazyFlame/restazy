@@ -1,4 +1,4 @@
-use probe_core::Collection;
+use restazy_core::Collection;
 
 use crate::{ProjectionDiagnostic, ProjectionDiagnosticKind, document::CollectionDocument};
 

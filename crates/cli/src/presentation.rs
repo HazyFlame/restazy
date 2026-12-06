@@ -4,11 +4,11 @@ use std::path::Path;
 
 use crate::CommandOutput;
 
-use probe_core::{
+use restazy_core::{
     AuthenticationValue, Body, Documentation, GraphqlOperation, MultipartPartKind, MultipartValue,
     RawBodyKind, Request, RequestBody, RequestProtocolError, VariableValueType,
 };
-use probe_http::{HttpResponse, MAX_IN_MEMORY_RESPONSE_BYTES};
+use restazy_http::{HttpResponse, MAX_IN_MEMORY_RESPONSE_BYTES};
 use serde_json::{Map, Value, json};
 use table::Column;
 
@@ -713,7 +713,7 @@ mod size_tests {
 #[cfg(test)]
 mod response_url_tests {
     use super::{response_human, response_json};
-    use probe_http::HttpResponse;
+    use restazy_http::HttpResponse;
     use serde_json::json;
     use std::time::Duration;
 
@@ -729,7 +729,7 @@ mod response_url_tests {
                 url: final_url.to_owned(),
                 duration: Duration::from_millis(128),
                 size: 5,
-                headers: vec![probe_http::ResponseHeader {
+                headers: vec![restazy_http::ResponseHeader {
                     name: "X-Debug".to_owned(),
                     value: "true".to_owned(),
                 }],

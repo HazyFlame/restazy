@@ -1,5 +1,5 @@
 use super::*;
-use probe_core::{GraphqlBody, GraphqlOperation, Request, RequestKind};
+use restazy_core::{GraphqlBody, GraphqlOperation, Request, RequestKind};
 
 pub(super) fn convert_request(
     workspace: &YaakWorkspace,
@@ -19,7 +19,7 @@ pub(super) fn convert_request(
             "http_request",
             Some(&request.common.id),
             Some("description"),
-            "request descriptions cannot be represented by the current Probe domain",
+            "request descriptions cannot be represented by the current Restazy domain",
         ));
     }
     let ancestors = folder_ancestors(request.common.folder_id.as_deref(), folders);
@@ -231,7 +231,7 @@ pub(super) fn effective_authentication(
             Some(&request.id),
             Some("authenticationType"),
             &format!(
-                "authentication type '{}' is preserved but the current Probe engine cannot execute it",
+                "authentication type '{}' is preserved but the current Restazy engine cannot execute it",
                 kind.as_str()
             ),
         ));
@@ -346,7 +346,7 @@ pub(super) fn effective_settings(
             resource_type,
             Some(&request.id),
             Some("settingValidateCertificates"),
-            "disabling certificate validation cannot be represented by the current Probe domain",
+            "disabling certificate validation cannot be represented by the current Restazy domain",
         ));
     }
     if !send_cookies || !store_cookies {
@@ -355,7 +355,7 @@ pub(super) fn effective_settings(
             resource_type,
             Some(&request.id),
             Some("cookieSettings"),
-            "Yaak cookie-jar settings cannot be represented by the current Probe domain",
+            "Yaak cookie-jar settings cannot be represented by the current Restazy domain",
         ));
     }
     RequestSettings {

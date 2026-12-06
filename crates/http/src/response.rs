@@ -284,7 +284,7 @@ async fn create_temporary_output(
         let sequence = OUTPUT_SEQUENCE.fetch_add(1, Ordering::Relaxed);
         let mut temporary_name = OsString::from(".");
         temporary_name.push(file_name);
-        temporary_name.push(format!(".probe-{}-{sequence}.part", std::process::id()));
+        temporary_name.push(format!(".restazy-{}-{sequence}.part", std::process::id()));
         let path = parent.join(temporary_name);
         match tokio::fs::OpenOptions::new()
             .write(true)

@@ -241,7 +241,7 @@ fn remove_at<T>(rows: &mut Vec<T>, index: usize) {
     }
 }
 
-impl ProbeApp {
+impl RestazyApp {
     pub(super) fn render_key_value_editor(
         &self,
         key: RequestKey,
@@ -394,7 +394,7 @@ impl ProbeApp {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use probe_core::{RawBody, RequestKind};
+    use restazy_core::{RawBody, RequestKind};
 
     #[test]
     fn header_and_form_adapters_use_their_native_fields() {

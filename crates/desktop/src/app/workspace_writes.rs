@@ -39,7 +39,7 @@ impl WorkspaceWriteQueues {
     }
 }
 
-impl ProbeApp {
+impl RestazyApp {
     /// Starts the next queued workspace write, or continues a pending close once
     /// every queue is drained. Call after enqueueing work or finishing a write.
     pub(super) fn pump_workspace_writes(&mut self, window: &mut Window, cx: &mut Context<Self>) {

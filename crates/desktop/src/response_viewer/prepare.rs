@@ -10,7 +10,7 @@ use crate::response_inspector::{
     INSPECT_MAX_BYTES, ResponseInspection, first_inspection_selection, inspect_response_body,
     inspection_value_ranges,
 };
-use probe_http::HttpResponse;
+use restazy_http::HttpResponse;
 
 #[derive(Clone, Debug, Eq, PartialEq)]
 enum DetectedImage {

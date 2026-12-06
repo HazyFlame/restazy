@@ -30,11 +30,11 @@ fn closing_active_websocket_tab_removes_session_and_sends_close(cx: &mut TestApp
     // WebSocket execution runs on Tokio; permit external wakes before connecting.
     cx.executor().allow_parking();
     cx.update(Theme::init);
-    let window = cx.open_window(size(px(900.0), px(640.0)), ProbeApp::new);
+    let window = cx.open_window(size(px(900.0), px(640.0)), RestazyApp::new);
     let fixture = writable_bundled_fixture("websocket-active-tab-close");
-    let mut loaded = probe_opencollection::load_workspace(&fixture).unwrap();
+    let mut loaded = restazy_opencollection::load_workspace(&fixture).unwrap();
     let key = loaded.requests()[0].key();
-    loaded.request_mut(key).unwrap().kind = probe_core::RequestKind::WebSocket { message: None };
+    loaded.request_mut(key).unwrap().kind = restazy_core::RequestKind::WebSocket { message: None };
     loaded.request_mut(key).unwrap().url = Some(format!("ws://{address}"));
     window
         .update(cx, |view, _, cx| {
@@ -59,8 +59,8 @@ fn closing_active_websocket_tab_removes_session_and_sends_close(cx: &mut TestApp
             view.websocket.apply(
                 generation,
                 crate::websocket::Update::Event(crate::websocket::TimelineEntry::new(
-                    probe_application::SessionEvent::Received(
-                        probe_application::SessionData::Text("late message".into()),
+                    restazy_application::SessionEvent::Received(
+                        restazy_application::SessionData::Text("late message".into()),
                     ),
                 )),
             );
@@ -107,11 +107,11 @@ fn websocket_disconnect_reconnect_and_workspace_replacement_cleanup(cx: &mut Tes
     // WebSocket execution runs on Tokio; permit external wakes before connecting.
     cx.executor().allow_parking();
     cx.update(Theme::init);
-    let window = cx.open_window(size(px(900.0), px(640.0)), ProbeApp::new);
+    let window = cx.open_window(size(px(900.0), px(640.0)), RestazyApp::new);
     let fixture = writable_bundled_fixture("websocket-cleanup");
-    let mut loaded = probe_opencollection::load_workspace(&fixture).unwrap();
+    let mut loaded = restazy_opencollection::load_workspace(&fixture).unwrap();
     let key = loaded.requests()[0].key();
-    loaded.request_mut(key).unwrap().kind = probe_core::RequestKind::WebSocket { message: None };
+    loaded.request_mut(key).unwrap().kind = restazy_core::RequestKind::WebSocket { message: None };
     loaded.request_mut(key).unwrap().url = Some(format!("ws://{address}"));
     window
         .update(cx, |view, _, cx| {
@@ -162,11 +162,11 @@ fn websocket_disconnect_reconnect_and_workspace_replacement_cleanup(cx: &mut Tes
             })
             .unwrap()
     });
-    let mut reconciled = probe_opencollection::load_workspace(&fixture).unwrap();
+    let mut reconciled = restazy_opencollection::load_workspace(&fixture).unwrap();
     let new_key = reconciled.requests()[0].key();
     // A disk edit must not reconnect a surviving logical request.
     reconciled.request_mut(new_key).unwrap().kind =
-        probe_core::RequestKind::WebSocket { message: None };
+        restazy_core::RequestKind::WebSocket { message: None };
     reconciled.request_mut(new_key).unwrap().url = Some("ws://127.0.0.1:1/changed-on-disk".into());
     window
         .update(cx, |view, _, _| {
@@ -196,7 +196,7 @@ fn websocket_disconnect_reconnect_and_workspace_replacement_cleanup(cx: &mut Tes
         closed_rx.try_recv().is_err(),
         "reconcile must leave the live socket open"
     );
-    let replacement = probe_opencollection::load_workspace(&fixture).unwrap();
+    let replacement = restazy_opencollection::load_workspace(&fixture).unwrap();
     window
         .update(cx, |view, _, _| {
             view.set_workspace(fixture.clone(), replacement);

@@ -22,7 +22,7 @@ die() {
 }
 
 package_version() {
-  cargo pkgid -p probe-cli | sed 's/.*@//'
+  cargo pkgid -p restazy-cli | sed 's/.*@//'
 }
 
 stamp_changelog() {

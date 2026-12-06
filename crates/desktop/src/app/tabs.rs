@@ -30,7 +30,7 @@ impl Render for TabDrag {
     }
 }
 
-impl ProbeApp {
+impl RestazyApp {
     pub(super) fn select_open_tab(&mut self, tab: crate::shell::OpenTab, cx: &mut Context<Self>) {
         match tab {
             crate::shell::OpenTab::Request(key) => self.select_request(key, cx),
@@ -61,7 +61,7 @@ impl ProbeApp {
 
     pub(super) fn new_detached_request(
         &mut self,
-        protocol: probe_core::RequestProtocol,
+        protocol: restazy_core::RequestProtocol,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
@@ -70,13 +70,16 @@ impl ProbeApp {
         };
         let request = Request {
             method: protocol.default_method().map(str::to_owned),
+            url: protocol.default_url().map(str::to_owned),
             kind: match protocol {
-                probe_core::RequestProtocol::Graphql => {
-                    probe_core::RequestKind::Graphql { body: None }
+                restazy_core::RequestProtocol::Graphql => {
+                    restazy_core::RequestKind::Graphql { body: None }
                 }
-                probe_core::RequestProtocol::Http => probe_core::RequestKind::Http { body: None },
-                probe_core::RequestProtocol::WebSocket => {
-                    probe_core::RequestKind::WebSocket { message: None }
+                restazy_core::RequestProtocol::Http => {
+                    restazy_core::RequestKind::Http { body: None }
+                }
+                restazy_core::RequestProtocol::WebSocket => {
+                    restazy_core::RequestKind::WebSocket { message: None }
                 }
             },
             ..Request::default()
@@ -525,7 +528,7 @@ impl ProbeApp {
         };
         draft.metadata.name = Some(name.clone());
         let protocol = draft.kind.protocol();
-        let mut update = match probe_core::RequestUpdate::between(None, &draft) {
+        let mut update = match restazy_core::RequestUpdate::between(None, &draft) {
             Ok(update) => update,
             Err(error) => {
                 self.show_toast(ToastIntent::Warning, error.to_string(), cx);
@@ -534,8 +537,8 @@ impl ProbeApp {
         };
         let graphql_update = update.graphql.take();
         update.name = None;
-        update.method = probe_core::FieldPatch::Unchanged;
-        update.url = probe_core::FieldPatch::Unchanged;
+        update.method = restazy_core::FieldPatch::Unchanged;
+        update.url = restazy_core::FieldPatch::Unchanged;
         let operation = StructureOperation::CreateRequest {
             parent,
             index: None,
@@ -563,7 +566,7 @@ impl ProbeApp {
         self.structure_task = Some(cx.spawn_in(window, async move |view, window| {
             let result = window
                 .background_spawn(async move {
-                    prepared.execute().map_err(|error| (matches!(error, probe_opencollection::StructureError::CommittedRefreshFailed { .. }), error.to_string()))
+                    prepared.execute().map_err(|error| (matches!(error, restazy_opencollection::StructureError::CommittedRefreshFailed { .. }), error.to_string()))
                 })
                 .await;
             let _ = view.update_in(window, |view, window, cx| {
@@ -710,7 +713,7 @@ impl ProbeApp {
                 let result = result.and_then(|saved| {
                     view.loaded_workspace
                         .as_mut()
-                        .ok_or(probe_opencollection::SaveError::CommittedButNotIntegrated)?
+                        .ok_or(restazy_opencollection::SaveError::CommittedButNotIntegrated)?
                         .complete_request_save(saved)
                 });
                 match result {
@@ -719,7 +722,7 @@ impl ProbeApp {
                         view.show_toast(ToastIntent::Success, "Request saved.", cx);
                         view.pump_workspace_writes(window, cx);
                     }
-                    Err(probe_opencollection::SaveError::CommittedButNotIntegrated) => {
+                    Err(restazy_opencollection::SaveError::CommittedButNotIntegrated) => {
                         view.persistence.fail(key);
                         view.pending_close = None;
                         view.recover_committed_save(save_workspace_path, None, window, cx);
@@ -808,7 +811,7 @@ impl ProbeApp {
             .loaded_workspace
             .as_ref()
             .and_then(|loaded| loaded.workspace().request(key))
-            .map_or(probe_core::RequestProtocol::Http, |request| {
+            .map_or(restazy_core::RequestProtocol::Http, |request| {
                 request.kind.protocol()
             });
         self.request_editor.ensure_available_section(key, protocol);

@@ -1,4 +1,4 @@
-//! Shared asynchronous HTTP construction and execution for Probe.
+//! Shared asynchronous HTTP construction and execution for Restazy.
 
 #![forbid(unsafe_code)]
 

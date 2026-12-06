@@ -1,9 +1,9 @@
 use super::*;
 use crate::app::postman_environment_import::PostmanEnvironmentImport;
-use probe_opencollection::load_workspace;
+use restazy_opencollection::load_workspace;
 
 fn prepared(source: &str) -> PostmanEnvironmentImport {
-    probe_postman::import_postman_environment(source)
+    restazy_postman::import_postman_environment(source)
         .unwrap()
         .into()
 }
@@ -70,7 +70,7 @@ fn confirm_import(workspace: &EnvironmentWorkspace, cx: &mut TestAppContext) {
     cx.run_until_parked();
 }
 
-fn assert_no_leak(view: &ProbeApp) {
+fn assert_no_leak(view: &RestazyApp) {
     assert!(!format!("{:?}", toast_debug(view)).contains(SECRET_SENTINEL));
 }
 
@@ -108,7 +108,7 @@ impl CredentialStore for AuditedImportStore {
     fn get(
         &self,
         id: &CredentialId,
-    ) -> Result<Option<probe_core::SecretValue>, CredentialStoreError> {
+    ) -> Result<Option<restazy_core::SecretValue>, CredentialStoreError> {
         if self.fail_lookup {
             return Err(CredentialStoreError::Unavailable);
         }
@@ -186,7 +186,7 @@ fn postman_environment_import_stores_secrets_after_yaml_without_activating(
             .iter()
             .find(|env| env.name == "Imported environment")
             .unwrap();
-        let original = probe_postman::import_postman_environment(&source)
+        let original = restazy_postman::import_postman_environment(&source)
             .unwrap()
             .environment;
         assert_eq!(imported.name, original.name);
@@ -371,7 +371,7 @@ fn postman_environment_import_is_available_for_an_empty_collection(cx: &mut Test
     let reloaded = load_workspace(&workspace.path).unwrap();
     assert_eq!(
         reloaded.workspace().environments(),
-        &[probe_postman::import_postman_environment(&source)
+        &[restazy_postman::import_postman_environment(&source)
             .unwrap()
             .environment]
     );

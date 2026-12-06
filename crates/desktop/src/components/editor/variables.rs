@@ -1,6 +1,6 @@
 use super::*;
 use gpui_kit::UnderlineStyle;
-use probe_core::VariableStatus;
+use restazy_core::VariableStatus;
 
 #[allow(clippy::too_many_arguments)]
 pub(in crate::components) fn variable_input_overlay(

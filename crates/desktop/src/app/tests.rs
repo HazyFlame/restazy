@@ -9,13 +9,13 @@ use gpui_kit::{
     KeyDownEvent, KeyUpEvent, Keystroke, Modifiers, MouseButton, TestAppContext, VisualTestContext,
     point, px, size,
 };
-use probe_core::{
+use restazy_core::{
     Environment, EnvironmentVariable, QueryParameter, Request, SecretVariable, Variable,
     VariableValue, VariableValueSet, WorkspaceItemRef,
 };
-use probe_http::{HttpResponse, ResponseHeader};
-use probe_postman::{COLLECTION_VARIABLES_ENVIRONMENT, inspect_postman_source};
-use probe_yaak::{ImportDiagnostic, ImportDiagnosticSeverity};
+use restazy_http::{HttpResponse, ResponseHeader};
+use restazy_postman::{COLLECTION_VARIABLES_ENVIRONMENT, inspect_postman_source};
+use restazy_yaak::{ImportDiagnostic, ImportDiagnosticSeverity};
 use tokio::sync::oneshot;
 
 use super::imports::{
@@ -24,7 +24,7 @@ use super::imports::{
 use super::{
     ApplicationDialog, ApplicationDialogAction, CloseImportSubmenu, DesktopMenu,
     IMPORT_DIAGNOSTIC_GROUP_LIMIT, ImportSource, OpenFileMenu, OpenImportSubmenu, PendingClose,
-    PrettyRevealState, ProbeApp, StoredSecretRename, SubmitEnvironmentManagerDialog,
+    PrettyRevealState, RestazyApp, StoredSecretRename, SubmitEnvironmentManagerDialog,
     bind_platform_hotkeys, format_import_diagnostics, request_key_remaps,
 };
 use crate::{
@@ -38,7 +38,7 @@ use crate::{
     toast::ToastIntent,
 };
 
-fn toast_debug(view: &ProbeApp) -> Vec<String> {
+fn toast_debug(view: &RestazyApp) -> Vec<String> {
     view.toasts
         .iter()
         .map(|(_, toast, status)| format!("{:?}: {} ({status:?})", toast.intent, toast.message))
@@ -48,7 +48,7 @@ fn toast_debug(view: &ProbeApp) -> Vec<String> {
 #[gpui_kit::test]
 fn idle_app_does_not_notify_for_caret_blink(cx: &mut TestAppContext) {
     cx.update(Theme::init);
-    let window = cx.open_window(size(px(900.0), px(640.0)), ProbeApp::new);
+    let window = cx.open_window(size(px(900.0), px(640.0)), RestazyApp::new);
     cx.run_until_parked();
     let notifications = std::rc::Rc::new(std::cell::Cell::new(0));
     let observed = notifications.clone();
@@ -69,10 +69,10 @@ fn websocket_elapsed_refresh_is_once_per_second_and_http_keeps_fast_cadence(
     cx: &mut TestAppContext,
 ) {
     cx.update(Theme::init);
-    let window = cx.open_window(size(px(900.0), px(640.0)), ProbeApp::new);
+    let window = cx.open_window(size(px(900.0), px(640.0)), RestazyApp::new);
     let fixture = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("../../tests/fixtures/opencollection/websocket.yml");
-    let loaded = probe_opencollection::load_workspace(&fixture).unwrap();
+    let loaded = restazy_opencollection::load_workspace(&fixture).unwrap();
     let websocket_key = loaded.requests()[0].key();
     let http_key = loaded.requests()[2].key();
     window
@@ -85,7 +85,7 @@ fn websocket_elapsed_refresh_is_once_per_second_and_http_keeps_fast_cadence(
             view.websocket.apply(
                 generation,
                 crate::websocket::Update::Event(crate::websocket::TimelineEntry::new(
-                    probe_application::SessionEvent::Opened {
+                    restazy_application::SessionEvent::Opened {
                         url: "ws://127.0.0.1".into(),
                     },
                 )),
@@ -140,7 +140,7 @@ fn websocket_elapsed_refresh_is_once_per_second_and_http_keeps_fast_cadence(
 
 #[test]
 fn projection_warning_identifies_unsupported_value_and_containing_item() {
-    let workspace = probe_opencollection::load_workspace_from_str(include_str!(
+    let workspace = restazy_opencollection::load_workspace_from_str(include_str!(
         "../../../../tests/fixtures/opencollection/diagnostic-context.yml"
     ))
     .unwrap();
@@ -151,21 +151,21 @@ fn projection_warning_identifies_unsupported_value_and_containing_item() {
     assert!(warning.contains("unsupported_item_type"));
     assert!(warning.contains("source YAML is preserved"));
 
-    let unnamed = probe_opencollection::load_workspace_from_str(
+    let unnamed = restazy_opencollection::load_workspace_from_str(
         "opencollection: 1.0.0\ninfo: {}\nbundled: true\nitems:\n  - info:\n      type: Contacts\n",
     )
     .unwrap();
     let warning = super::workspace::projection_warning(&unnamed).unwrap();
     assert!(warning.contains("\"Contacts\" at items/0/info/type"));
 
-    let supported = probe_opencollection::load_workspace_from_str(
+    let supported = restazy_opencollection::load_workspace_from_str(
         "opencollection: 1.0.0\ninfo: {}\nbundled: true\n",
     )
     .unwrap();
     assert!(super::workspace::projection_warning(&supported).is_none());
 }
 
-fn has_active_toast(view: &ProbeApp, intent: ToastIntent, text: &str) -> bool {
+fn has_active_toast(view: &RestazyApp, intent: ToastIntent, text: &str) -> bool {
     view.toasts.iter().any(|(_, toast, status)| {
         status != gpui_kit::base::ToastTransitionStatus::Ending
             && toast.intent == intent
@@ -177,7 +177,7 @@ fn has_active_toast(view: &ProbeApp, intent: ToastIntent, text: &str) -> bool {
 fn toast_stack_renders_and_the_front_toast_can_be_dismissed(cx: &mut TestAppContext) {
     cx.update(Theme::init);
     let window = cx.open_window(size(px(900.0), px(640.0)), |window, cx| {
-        ProbeApp::new(window, cx)
+        RestazyApp::new(window, cx)
     });
     window
         .update(cx, |view, _, cx| {
@@ -265,7 +265,7 @@ fn collection_folder_resolution_finds_and_orders_bundled_yaml_files() {
         .unwrap()
         .as_nanos();
     let directory = std::env::temp_dir().join(format!(
-        "probe-desktop-collection-resolution-{}-{unique}",
+        "restazy-desktop-collection-resolution-{}-{unique}",
         std::process::id()
     ));
     fs::create_dir(&directory).unwrap();
@@ -316,7 +316,7 @@ fn about_dialog_describes_the_app_and_offers_done() {
 #[test]
 fn destructive_only_dialogs_do_not_take_enter_as_primary_action() {
     let dialog = ApplicationDialog::Delete {
-        kind: probe_core::ItemKind::Request,
+        kind: restazy_core::ItemKind::Request,
         selector: "products/list".to_owned(),
         name: "List products".to_owned(),
         detail: "This cannot be undone.".to_owned(),
@@ -676,10 +676,10 @@ fn assert_save_shortcut_after_clicking_remove_row_persists_removal(
     cx.update(Theme::init);
     cx.update(bind_platform_hotkeys);
     let window = cx.open_window(size(px(900.0), px(640.0)), |window, cx| {
-        ProbeApp::new(window, cx)
+        RestazyApp::new(window, cx)
     });
     let fixture = writable_bundled_fixture(fixture_name);
-    let workspace = probe_opencollection::load_workspace(&fixture).unwrap();
+    let workspace = restazy_opencollection::load_workspace(&fixture).unwrap();
     let key = workspace.requests()[0].key();
     window
         .update(cx, |view, _, cx| {
@@ -726,7 +726,7 @@ fn assert_save_shortcut_after_clicking_remove_row_persists_removal(
         })
         .unwrap();
     assert!(!dirty, "save failed: {message:?}");
-    let reloaded = probe_opencollection::load_workspace(&fixture).unwrap();
+    let reloaded = restazy_opencollection::load_workspace(&fixture).unwrap();
     let request = reloaded
         .workspace()
         .request(reloaded.requests()[0].key())
@@ -798,7 +798,7 @@ fn macos_system_menu_delegates_services_to_the_operating_system() {
 fn view_menu_state_changes_are_persisted(cx: &mut TestAppContext) {
     cx.update(Theme::init);
     let window = cx.open_window(size(px(900.0), px(640.0)), |window, cx| {
-        ProbeApp::new(window, cx)
+        RestazyApp::new(window, cx)
     });
 
     window
@@ -820,7 +820,7 @@ fn desktop_menu_action_opens_the_requested_menu(cx: &mut TestAppContext) {
     use super::{DesktopMenuItem, ImportCurl, ImportPostmanExport, ImportYaakExport};
     cx.update(Theme::init);
     let window = cx.open_window(size(px(900.0), px(640.0)), |window, cx| {
-        ProbeApp::new(window, cx)
+        RestazyApp::new(window, cx)
     });
     cx.run_until_parked();
 
@@ -858,7 +858,7 @@ fn desktop_menu_action_opens_the_requested_menu(cx: &mut TestAppContext) {
     );
 }
 
-fn visible_tree_names(view: &ProbeApp) -> Vec<String> {
+fn visible_tree_names(view: &RestazyApp) -> Vec<String> {
     let Some(loaded) = &view.loaded_workspace else {
         return Vec::new();
     };
@@ -873,7 +873,7 @@ fn visible_tree_names(view: &ProbeApp) -> Vec<String> {
         .collect()
 }
 
-fn tree_item_is_in_view(view: &ProbeApp, item: WorkspaceItemRef) -> bool {
+fn tree_item_is_in_view(view: &RestazyApp, item: WorkspaceItemRef) -> bool {
     let Some(index) = view
         .visible_tree_rows
         .iter()
@@ -991,7 +991,7 @@ fn postman_lossy_import_requires_desktop_confirmation(cx: &mut TestAppContext) {
     cx.update(Theme::init);
     let preview = inspect_postman_source(postman_fixture("collection-lossy.json")).unwrap();
     let window = cx.open_window(size(px(900.0), px(640.0)), |window, cx| {
-        ProbeApp::new(window, cx)
+        RestazyApp::new(window, cx)
     });
     window
         .update(cx, |view, window, cx| {
@@ -1025,7 +1025,7 @@ fn postman_lossy_import_requires_desktop_confirmation(cx: &mut TestAppContext) {
 #[gpui_kit::test]
 fn successful_postman_import_selects_collection_variables_environment(cx: &mut TestAppContext) {
     cx.update(Theme::init);
-    let imported = probe_application::imports::inspect_import(
+    let imported = restazy_application::imports::inspect_import(
         ImportSource::Postman,
         postman_fixture("collection-v2.1.json"),
     )
@@ -1033,7 +1033,7 @@ fn successful_postman_import_selects_collection_variables_environment(cx: &mut T
     .convert(false)
     .unwrap();
     let destination = std::env::temp_dir().join(format!(
-        "probe-desktop-postman-{}-{}.yml",
+        "restazy-desktop-postman-{}-{}.yml",
         std::process::id(),
         SystemTime::now()
             .duration_since(UNIX_EPOCH)
@@ -1041,7 +1041,7 @@ fn successful_postman_import_selects_collection_variables_environment(cx: &mut T
             .as_nanos()
     ));
     let window = cx.open_window(size(px(900.0), px(640.0)), |window, cx| {
-        ProbeApp::new(window, cx)
+        RestazyApp::new(window, cx)
     });
     let canonical_destination = destination
         .parent()
@@ -1105,7 +1105,7 @@ fn successful_postman_import_selects_collection_variables_environment(cx: &mut T
 #[gpui_kit::test]
 fn successful_yaak_import_selects_global_environment(cx: &mut TestAppContext) {
     cx.update(Theme::init);
-    let imported = probe_application::imports::inspect_import(
+    let imported = restazy_application::imports::inspect_import(
         ImportSource::Yaak,
         yaak_fixture("export-v4.json"),
     )
@@ -1113,7 +1113,7 @@ fn successful_yaak_import_selects_global_environment(cx: &mut TestAppContext) {
     .convert(false)
     .unwrap();
     let destination = std::env::temp_dir().join(format!(
-        "probe-desktop-yaak-{}-{}.yml",
+        "restazy-desktop-yaak-{}-{}.yml",
         std::process::id(),
         SystemTime::now()
             .duration_since(UNIX_EPOCH)
@@ -1121,7 +1121,7 @@ fn successful_yaak_import_selects_global_environment(cx: &mut TestAppContext) {
             .as_nanos()
     ));
     let window = cx.open_window(size(px(900.0), px(640.0)), |window, cx| {
-        ProbeApp::new(window, cx)
+        RestazyApp::new(window, cx)
     });
     window
         .update(cx, |view, window, cx| {
@@ -1152,10 +1152,10 @@ fn successful_yaak_import_selects_global_environment(cx: &mut TestAppContext) {
 fn postman_import_protects_dirty_requests(cx: &mut TestAppContext) {
     cx.update(Theme::init);
     let window = cx.open_window(size(px(900.0), px(640.0)), |window, cx| {
-        ProbeApp::new(window, cx)
+        RestazyApp::new(window, cx)
     });
     let fixture = bundled_fixture().canonicalize().unwrap();
-    let workspace = probe_opencollection::load_workspace(&fixture).unwrap();
+    let workspace = restazy_opencollection::load_workspace(&fixture).unwrap();
     let key = workspace.requests()[0].key();
     window
         .update(cx, |view, window, cx| {
@@ -1182,7 +1182,7 @@ fn postman_import_protects_dirty_requests(cx: &mut TestAppContext) {
 fn import_submenu_actions_open_and_close_provider_state(cx: &mut TestAppContext) {
     cx.update(Theme::init);
     let window = cx.open_window(size(px(900.0), px(640.0)), |window, cx| {
-        ProbeApp::new(window, cx)
+        RestazyApp::new(window, cx)
     });
     window
         .update(cx, |view, _, cx| {
@@ -1230,7 +1230,7 @@ fn sidebar_import_submenu_keyboard_activation_restores_trigger_focus(cx: &mut Te
     cx.update(Theme::init);
     cx.update(bind_platform_hotkeys);
     let window = cx.open_window(size(px(900.0), px(640.0)), |window, cx| {
-        ProbeApp::new(window, cx)
+        RestazyApp::new(window, cx)
     });
     window
         .update(cx, |view, _, cx| {
@@ -1312,10 +1312,10 @@ fn writable_fixture(source: PathBuf, prefix: &str, suffix: &str) -> PathBuf {
 }
 
 fn writable_environment_fixture(suffix: &str) -> PathBuf {
-    writable_fixture(environment_fixture(), "probe-desktop-env", suffix)
+    writable_fixture(environment_fixture(), "restazy-desktop-env", suffix)
 }
 
-fn reconciled_workspace(workspace: probe_opencollection::LoadedWorkspace) -> ReconciledWorkspace {
+fn reconciled_workspace(workspace: restazy_opencollection::LoadedWorkspace) -> ReconciledWorkspace {
     let baselines = workspace
         .requests()
         .iter()
@@ -1347,13 +1347,16 @@ fn reconciled_workspace(workspace: probe_opencollection::LoadedWorkspace) -> Rec
 
 fn mixed_tab_window(
     cx: &mut TestAppContext,
-) -> (gpui_kit::WindowHandle<ProbeApp>, [crate::shell::OpenTab; 3]) {
+) -> (
+    gpui_kit::WindowHandle<RestazyApp>,
+    [crate::shell::OpenTab; 3],
+) {
     cx.update(Theme::init);
     let window = cx.open_window(size(px(1200.0), px(640.0)), |window, cx| {
-        ProbeApp::new(window, cx)
+        RestazyApp::new(window, cx)
     });
     let fixture = nested_fixture().canonicalize().unwrap();
-    let workspace = probe_opencollection::load_workspace(&fixture).unwrap();
+    let workspace = restazy_opencollection::load_workspace(&fixture).unwrap();
     let tabs = [
         workspace.requests()[0].key().into(),
         crate::shell::OverviewTab::Collection.into(),
@@ -1374,7 +1377,7 @@ fn mixed_tab_window(
 
 fn hover_and_wait(
     cx: &mut TestAppContext,
-    window: gpui_kit::WindowHandle<ProbeApp>,
+    window: gpui_kit::WindowHandle<RestazyApp>,
     point: gpui_kit::Point<gpui_kit::Pixels>,
 ) {
     {
@@ -1387,15 +1390,15 @@ fn hover_and_wait(
 }
 
 fn writable_bundled_fixture(suffix: &str) -> PathBuf {
-    writable_fixture(bundled_fixture(), "probe-desktop", suffix)
+    writable_fixture(bundled_fixture(), "restazy-desktop", suffix)
 }
 
 fn writable_large_fixture(suffix: &str) -> PathBuf {
-    writable_fixture(large_fixture(), "probe-desktop-large", suffix)
+    writable_fixture(large_fixture(), "restazy-desktop-large", suffix)
 }
 
 fn writable_structure_fixture(suffix: &str) -> PathBuf {
-    writable_fixture(nested_fixture(), "probe-desktop-structure", suffix)
+    writable_fixture(nested_fixture(), "restazy-desktop-structure", suffix)
 }
 
 mod assertions;

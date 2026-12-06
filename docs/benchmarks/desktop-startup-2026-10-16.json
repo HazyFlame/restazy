@@ -2,7 +2,7 @@
   "schema_version": 1,
   "platform": "macOS-26.7.1-arm64-arm-64bit",
   "machine": "arm64",
-  "binary": "target/release/probe-desktop",
+  "binary": "target/release/restazy",
   "binary_sha256": "afbb5b92e178121fd387aab077f13ca890653baef36c2ff37b8e4cfc80ef5581",
   "warmups": 3,
   "runs": 30,

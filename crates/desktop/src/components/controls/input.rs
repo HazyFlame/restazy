@@ -163,7 +163,7 @@ impl FieldInput {
 }
 
 #[derive(IntoElement)]
-pub(crate) struct ProbeTextInput {
+pub(crate) struct RestazyTextInput {
     pub(in crate::components) theme: Theme,
     pub(in crate::components) id: ElementId,
     pub(in crate::components) value: SharedString,
@@ -194,7 +194,7 @@ pub(crate) struct ProbeTextInput {
     pub(in crate::components) list_scroll: Option<ListScroll>,
 }
 
-impl RenderOnce for ProbeTextInput {
+impl RenderOnce for RestazyTextInput {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
         let component_id = self.id.clone();
         let context_menu = window.use_keyed_state(
@@ -437,8 +437,8 @@ pub(in crate::components) fn text_input_base(
     id: impl Into<ElementId>,
     value: impl Into<SharedString>,
     placeholder: impl Into<SharedString>,
-) -> ProbeTextInput {
-    ProbeTextInput {
+) -> RestazyTextInput {
+    RestazyTextInput {
         theme,
         id: id.into(),
         value: single_line(value),
@@ -822,7 +822,7 @@ pub(crate) fn variable_text_input(
     placeholder: impl Into<SharedString>,
     variables: VariableContext,
     on_value_change: impl Fn(SharedString, &mut Window, &mut App) + 'static,
-) -> ProbeTextInput {
+) -> RestazyTextInput {
     let mut input = text_input_base(theme, id, value, placeholder);
     input.variables = variables;
     input.variable_overlay = true;
@@ -857,7 +857,7 @@ pub(crate) fn dialog_text_input(
     autofocus: bool,
     on_value_change: impl Fn(SharedString, &mut Window, &mut App) + 'static,
     on_enter: impl Fn(SharedString, &mut Window, &mut App) + 'static,
-) -> ProbeTextInput {
+) -> RestazyTextInput {
     let mut input = text_input_base(theme, id, value, placeholder);
     input.on_change = Some(Rc::new(on_value_change));
     input.on_enter = Some(Rc::new(on_enter));
@@ -865,7 +865,7 @@ pub(crate) fn dialog_text_input(
     input
 }
 
-impl ProbeTextInput {
+impl RestazyTextInput {
     pub(crate) fn password(mut self, password: bool) -> Self {
         self.password = password;
         self

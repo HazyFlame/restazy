@@ -6,7 +6,7 @@ use common::*;
 #[test]
 fn version_flag_prints_workspace_version_and_exits_successfully() {
     for flag in ["--version", "-V"] {
-        let output = probe()
+        let output = restazy()
             .arg(flag)
             .output()
             .expect("restazy CLI binary should start");
@@ -23,7 +23,7 @@ fn version_flag_prints_workspace_version_and_exits_successfully() {
 
 #[test]
 fn help_still_works_alongside_version_flag() {
-    let output = probe()
+    let output = restazy()
         .arg("--help")
         .output()
         .expect("restazy CLI binary should start");
@@ -37,7 +37,7 @@ fn help_still_works_alongside_version_flag() {
 #[test]
 fn version_flag_honors_json_output() {
     for flag in ["--version", "-V"] {
-        let output = probe()
+        let output = restazy()
             .args([flag, "--json"])
             .output()
             .expect("restazy CLI binary should start");
@@ -60,7 +60,7 @@ fn version_flag_honors_json_output() {
 fn version_flag_honors_quiet() {
     for flag in ["--version", "-V"] {
         for quiet_flag in ["--quiet", "-q"] {
-            let output = probe()
+            let output = restazy()
                 .args([flag, quiet_flag])
                 .output()
                 .expect("restazy CLI binary should start");
@@ -77,7 +77,7 @@ fn version_flag_honors_quiet() {
 
 #[test]
 fn version_flag_still_rejects_json_and_quiet_together() {
-    let output = probe()
+    let output = restazy()
         .args(["--version", "--json", "--quiet"])
         .output()
         .expect("restazy CLI binary should start");

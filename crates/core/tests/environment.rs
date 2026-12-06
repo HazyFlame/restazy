@@ -1,6 +1,6 @@
 use std::collections::{BTreeMap, BTreeSet};
 
-use probe_core::{
+use restazy_core::{
     Authentication, AuthenticationKind, AuthenticationValue, Body, Documentation, Environment,
     EnvironmentResolutionError, EnvironmentVariable, FieldPatch, FormField, Header, MultipartPart,
     MultipartPartKind, MultipartValue, QueryParameter, RawBody, RawBodyKind, Request, RequestBody,
@@ -10,13 +10,13 @@ use probe_core::{
 };
 
 struct FakeProvider;
-impl probe_core::SecretProvider for FakeProvider {
+impl restazy_core::SecretProvider for FakeProvider {
     fn resolve_secret(
         &self,
-        context: &probe_core::SecretContext<'_>,
-    ) -> Result<Option<probe_core::SecretValue>, probe_core::SecretError> {
+        context: &restazy_core::SecretContext<'_>,
+    ) -> Result<Option<restazy_core::SecretValue>, restazy_core::SecretError> {
         Ok((context.variable_name == "token").then(|| {
-            probe_core::SecretValue::new("SUPER_SECRET_VALUE_THAT_MUST_NEVER_APPEAR".to_owned())
+            restazy_core::SecretValue::new("SUPER_SECRET_VALUE_THAT_MUST_NEVER_APPEAR".to_owned())
         }))
     }
 }
@@ -29,7 +29,7 @@ fn runtime_secrets_are_separate_and_follow_effective_inheritance() {
         vec![secret("token"), variable("derived", "Bearer {{token}}")],
     );
     let child = environment("child", Some("base"), vec![]);
-    let resolved = probe_core::resolve_environment_with_provider(
+    let resolved = restazy_core::resolve_environment_with_provider(
         &[base.clone(), child],
         Some("child"),
         &[],
@@ -62,12 +62,12 @@ fn runtime_secrets_are_separate_and_follow_effective_inheritance() {
     assert!(debug.contains("token"));
     assert!(!debug.contains("SUPER_SECRET_VALUE_THAT_MUST_NEVER_APPEAR"));
     let secret_value =
-        probe_core::SecretValue::new("SUPER_SECRET_VALUE_THAT_MUST_NEVER_APPEAR".to_owned());
+        restazy_core::SecretValue::new("SUPER_SECRET_VALUE_THAT_MUST_NEVER_APPEAR".to_owned());
     assert_eq!(format!("{secret_value:?}"), "SecretValue([REDACTED])");
     assert_eq!(format!("{secret_value}"), "[REDACTED]");
 
     let plain_child = environment("plain", Some("base"), vec![variable("token", "public")]);
-    let plain = probe_core::resolve_environment_with_provider(
+    let plain = restazy_core::resolve_environment_with_provider(
         &[base.clone(), plain_child],
         Some("plain"),
         &[],
@@ -82,7 +82,7 @@ fn runtime_secrets_are_separate_and_follow_effective_inheritance() {
         Some("base"),
         vec![variable("token", "public"), secret("token2")],
     );
-    let secret = probe_core::resolve_environment_with_provider(
+    let secret = restazy_core::resolve_environment_with_provider(
         &[base, secret_child],
         Some("secret"),
         &[],
@@ -108,7 +108,7 @@ fn transitive_secret_derivation_never_enters_the_public_variable_map() {
             variable("a_derived", "{{z_authorization}}"),
         ],
     )];
-    let resolved = probe_core::resolve_environment_with_provider(
+    let resolved = restazy_core::resolve_environment_with_provider(
         &environments,
         Some("local"),
         &[],
@@ -132,7 +132,7 @@ fn transitive_secret_derivation_never_enters_the_public_variable_map() {
 #[test]
 fn secret_runtime_override_is_never_public() {
     let environments = [environment("local", None, vec![secret("token")])];
-    let resolved = probe_core::resolve_environment_with_provider(
+    let resolved = restazy_core::resolve_environment_with_provider(
         &environments,
         Some("local"),
         &[(
@@ -177,16 +177,16 @@ fn secret_runtime_override_is_never_public() {
 #[test]
 fn provider_failure_is_distinct_and_never_formats_secret_material() {
     struct FailingProvider;
-    impl probe_core::SecretProvider for FailingProvider {
+    impl restazy_core::SecretProvider for FailingProvider {
         fn resolve_secret(
             &self,
-            _: &probe_core::SecretContext<'_>,
-        ) -> Result<Option<probe_core::SecretValue>, probe_core::SecretError> {
-            Err(probe_core::SecretError)
+            _: &restazy_core::SecretContext<'_>,
+        ) -> Result<Option<restazy_core::SecretValue>, restazy_core::SecretError> {
+            Err(restazy_core::SecretError)
         }
     }
     let environments = [environment("local", None, vec![secret("token")])];
-    let resolved = probe_core::resolve_environment_with_provider(
+    let resolved = restazy_core::resolve_environment_with_provider(
         &environments,
         Some("local"),
         &[],
@@ -224,12 +224,12 @@ fn provider_failure_is_distinct_and_never_formats_secret_material() {
 #[test]
 fn provider_failure_is_deferred_through_unused_plain_variables() {
     struct FailingProvider;
-    impl probe_core::SecretProvider for FailingProvider {
+    impl restazy_core::SecretProvider for FailingProvider {
         fn resolve_secret(
             &self,
-            _: &probe_core::SecretContext<'_>,
-        ) -> Result<Option<probe_core::SecretValue>, probe_core::SecretError> {
-            Err(probe_core::SecretError)
+            _: &restazy_core::SecretContext<'_>,
+        ) -> Result<Option<restazy_core::SecretValue>, restazy_core::SecretError> {
+            Err(restazy_core::SecretError)
         }
     }
     let environments = [environment(
@@ -242,7 +242,7 @@ fn provider_failure_is_deferred_through_unused_plain_variables() {
             variable("ordinary", "public"),
         ],
     )];
-    let resolved = probe_core::resolve_environment_with_provider(
+    let resolved = restazy_core::resolve_environment_with_provider(
         &environments,
         Some("local"),
         &[],
@@ -308,7 +308,7 @@ fn missing_secret_in_unused_plain_variable_is_deferred_until_interpolation() {
 #[test]
 fn request_presentation_retains_secret_references_instead_of_execution_values() {
     let environments = [environment("local", None, vec![secret("token")])];
-    let resolved = probe_core::resolve_environment_with_provider(
+    let resolved = restazy_core::resolve_environment_with_provider(
         &environments,
         Some("local"),
         &[],
@@ -326,7 +326,8 @@ fn request_presentation_retains_secret_references_instead_of_execution_values() 
         ..Request::default()
     };
     let execution = resolve_request(&request, &resolved).unwrap();
-    let display = probe_core::resolve_request_for_presentation(&request, &resolved, true).unwrap();
+    let display =
+        restazy_core::resolve_request_for_presentation(&request, &resolved, true).unwrap();
     assert!(
         execution
             .url
@@ -347,7 +348,7 @@ fn plain_to_secret_override_uses_the_effective_declaration() {
         environment("base", None, vec![variable("token", "public")]),
         environment("child", Some("base"), vec![secret("token")]),
     ];
-    let resolved = probe_core::resolve_environment_with_provider(
+    let resolved = restazy_core::resolve_environment_with_provider(
         &environments,
         Some("child"),
         &[],
@@ -370,7 +371,7 @@ fn runtime_secret_text_is_opaque_even_when_it_looks_like_a_template() {
         vec![secret("token"), variable("derived", "Bearer {{token}}")],
     )];
     let literal = "abc{{nonce}}";
-    let resolved = probe_core::resolve_environment_with_provider(
+    let resolved = restazy_core::resolve_environment_with_provider(
         &environments,
         Some("local"),
         &[("token".into(), literal.into())],
@@ -607,7 +608,7 @@ fn resolves_supported_request_fields_without_mutating_the_source() {
             disabled: false,
         }],
         kind: RequestKind::Http {
-            body: Some(RequestBody::Variants(vec![probe_core::BodyVariant {
+            body: Some(RequestBody::Variants(vec![restazy_core::BodyVariant {
                 title: "form".to_owned(),
                 selected: true,
                 body: Body::FormUrlEncoded(vec![FormField {
@@ -634,7 +635,7 @@ fn resolves_supported_request_fields_without_mutating_the_source() {
                 variable("method", "POST"),
                 variable("baseUrl", "https://dev.example.com"),
                 variable("token", "test-token"),
-                variable("tenant", "probe"),
+                variable("tenant", "restazy"),
             ],
         )],
         "complete",
@@ -649,17 +650,17 @@ fn resolves_supported_request_fields_without_mutating_the_source() {
         request_with_values.url.as_deref(),
         Some("https://dev.example.com/users")
     );
-    assert_eq!(request_with_values.headers[0].name, "X-probe");
+    assert_eq!(request_with_values.headers[0].name, "X-restazy");
     assert_eq!(request_with_values.headers[0].value, "Bearer test-token");
-    assert_eq!(request_with_values.query_parameters[0].value, "probe");
-    assert_eq!(request_with_values.path_parameters[0].value, "probe");
+    assert_eq!(request_with_values.query_parameters[0].value, "restazy");
+    assert_eq!(request_with_values.path_parameters[0].value, "restazy");
     let Some(RequestBody::Variants(variants)) = request_with_values.http_body() else {
         panic!("expected body variants");
     };
     let Body::FormUrlEncoded(fields) = &variants[0].body else {
         panic!("expected form body");
     };
-    assert_eq!(fields[0].value, "probe");
+    assert_eq!(fields[0].value, "restazy");
     assert_eq!(
         request_with_values
             .authentication
@@ -895,14 +896,14 @@ fn set_environment_variable_updates_overrides_and_rejects_secrets() {
         ),
     ];
 
-    probe_core::set_environment_variable(
+    restazy_core::set_environment_variable(
         &mut environments,
         "development",
         "token",
         "rotated".to_owned(),
     )
     .unwrap();
-    probe_core::set_environment_variable(
+    restazy_core::set_environment_variable(
         &mut environments,
         "development",
         "host",
@@ -921,7 +922,7 @@ fn set_environment_variable_updates_overrides_and_rejects_secrets() {
     );
 
     assert_eq!(
-        probe_core::set_environment_variable(
+        restazy_core::set_environment_variable(
             &mut environments,
             "development",
             "secretToken",
@@ -931,7 +932,7 @@ fn set_environment_variable_updates_overrides_and_rejects_secrets() {
         EnvironmentResolutionError::SecretVariableUnavailable("secretToken".to_owned())
     );
     assert_eq!(
-        probe_core::set_environment_variable(
+        restazy_core::set_environment_variable(
             &mut environments,
             "development",
             "inheritedSecret",
@@ -941,7 +942,7 @@ fn set_environment_variable_updates_overrides_and_rejects_secrets() {
         EnvironmentResolutionError::SecretVariableUnavailable("inheritedSecret".to_owned())
     );
     assert_eq!(
-        probe_core::set_environment_variable(
+        restazy_core::set_environment_variable(
             &mut environments,
             "missing",
             "host",
@@ -951,7 +952,7 @@ fn set_environment_variable_updates_overrides_and_rejects_secrets() {
         EnvironmentResolutionError::EnvironmentNotFound("missing".to_owned())
     );
     assert_eq!(
-        probe_core::set_environment_variable(
+        restazy_core::set_environment_variable(
             &mut environments,
             "development",
             "",
@@ -975,7 +976,7 @@ fn set_environment_description_updates_and_clears_only_the_named_environment() {
         environment("development", Some("base"), vec![]),
     ];
 
-    probe_core::set_environment_description(
+    restazy_core::set_environment_description(
         &mut environments,
         "development",
         &FieldPatch::Set(Documentation::Text("Local development".to_owned())),
@@ -987,7 +988,7 @@ fn set_environment_description_updates_and_clears_only_the_named_environment() {
         Some(Documentation::Text("Local development".to_owned()))
     );
 
-    probe_core::set_environment_description(
+    restazy_core::set_environment_description(
         &mut environments,
         "development",
         &FieldPatch::Set(Documentation::Null),
@@ -995,11 +996,11 @@ fn set_environment_description_updates_and_clears_only_the_named_environment() {
     .unwrap();
     assert_eq!(environments[1].description, Some(Documentation::Null));
 
-    probe_core::set_environment_description(&mut environments, "development", &FieldPatch::Clear)
+    restazy_core::set_environment_description(&mut environments, "development", &FieldPatch::Clear)
         .unwrap();
     assert_eq!(environments[1].description, None);
     assert_eq!(
-        probe_core::set_environment_description(&mut environments, "missing", &FieldPatch::Clear)
+        restazy_core::set_environment_description(&mut environments, "missing", &FieldPatch::Clear)
             .unwrap_err(),
         EnvironmentResolutionError::EnvironmentNotFound("missing".to_owned())
     );
@@ -1015,7 +1016,7 @@ fn setting_a_variant_variable_preserves_its_type_and_other_choices() {
                     title: "primary".to_owned(),
                     selected,
                     value: VariableValue::Typed {
-                        kind: probe_core::VariableValueType::String,
+                        kind: restazy_core::VariableValueType::String,
                         data: "old".to_owned(),
                     },
                 },
@@ -1030,8 +1031,13 @@ fn setting_a_variant_variable_preserves_its_type_and_other_choices() {
     };
     for selected in [true, false] {
         let mut environments = vec![environment("local", None, vec![variants(selected)])];
-        probe_core::set_environment_variable(&mut environments, "local", "mode", "new".to_owned())
-            .unwrap();
+        restazy_core::set_environment_variable(
+            &mut environments,
+            "local",
+            "mode",
+            "new".to_owned(),
+        )
+        .unwrap();
         let EnvironmentVariable::Plain(variable) = &environments[0].variables[0] else {
             panic!("expected plain variable")
         };
@@ -1044,7 +1050,7 @@ fn setting_a_variant_variable_preserves_its_type_and_other_choices() {
             assert_eq!(
                 values[0].value,
                 VariableValue::Typed {
-                    kind: probe_core::VariableValueType::String,
+                    kind: restazy_core::VariableValueType::String,
                     data: "new".to_owned()
                 }
             );
@@ -1056,7 +1062,7 @@ fn setting_a_variant_variable_preserves_its_type_and_other_choices() {
             assert_eq!(
                 values[0].value,
                 VariableValue::Typed {
-                    kind: probe_core::VariableValueType::String,
+                    kind: restazy_core::VariableValueType::String,
                     data: "old".to_owned()
                 }
             );
@@ -1095,7 +1101,7 @@ fn unset_environment_variable_removes_local_entry_and_restores_parent() {
         ),
     ];
 
-    probe_core::unset_environment_variable(&mut environments, "development", "host").unwrap();
+    restazy_core::unset_environment_variable(&mut environments, "development", "host").unwrap();
     let resolved = resolve_environment(&environments, "development").unwrap();
     assert_eq!(resolved.variable("host"), Some("api.example.com"));
     assert_eq!(resolved.variable("token"), Some("development-token"));
@@ -1107,7 +1113,7 @@ fn unset_environment_variable_removes_local_entry_and_restores_parent() {
     );
 
     assert_eq!(
-        probe_core::unset_environment_variable(&mut environments, "development", "host")
+        restazy_core::unset_environment_variable(&mut environments, "development", "host")
             .unwrap_err(),
         EnvironmentResolutionError::VariableNotFound {
             environment: "development".to_owned(),
@@ -1115,12 +1121,12 @@ fn unset_environment_variable_removes_local_entry_and_restores_parent() {
         }
     );
     assert_eq!(
-        probe_core::unset_environment_variable(&mut environments, "development", "secretToken")
+        restazy_core::unset_environment_variable(&mut environments, "development", "secretToken")
             .unwrap_err(),
         EnvironmentResolutionError::SecretVariableUnavailable("secretToken".to_owned())
     );
     assert_eq!(
-        probe_core::unset_environment_variable(
+        restazy_core::unset_environment_variable(
             &mut environments,
             "development",
             "inheritedSecret",
@@ -1132,7 +1138,7 @@ fn unset_environment_variable_removes_local_entry_and_restores_parent() {
         }
     );
     assert_eq!(
-        probe_core::unset_environment_variable(&mut environments, "missing", "host").unwrap_err(),
+        restazy_core::unset_environment_variable(&mut environments, "missing", "host").unwrap_err(),
         EnvironmentResolutionError::EnvironmentNotFound("missing".to_owned())
     );
     assert!(environments[1].variables.iter().any(|variable| {
@@ -1151,7 +1157,7 @@ fn create_environment_appends_and_validates_inheritance() {
         vec![variable("host", "api.example.com")],
     )];
 
-    probe_core::create_environment(
+    restazy_core::create_environment(
         &mut environments,
         "development".to_owned(),
         Some("base".to_owned()),
@@ -1175,11 +1181,11 @@ fn create_environment_rejects_invalid_names_and_parents() {
     let mut environments = vec![environment("base", None, vec![])];
 
     assert_eq!(
-        probe_core::create_environment(&mut environments, String::new(), None).unwrap_err(),
+        restazy_core::create_environment(&mut environments, String::new(), None).unwrap_err(),
         EnvironmentResolutionError::InvalidEnvironmentName
     );
     assert_eq!(
-        probe_core::create_environment(
+        restazy_core::create_environment(
             &mut environments,
             "base".to_owned(),
             Some("base".to_owned()),
@@ -1188,7 +1194,7 @@ fn create_environment_rejects_invalid_names_and_parents() {
         EnvironmentResolutionError::DuplicateEnvironment("base".to_owned())
     );
     assert_eq!(
-        probe_core::create_environment(
+        restazy_core::create_environment(
             &mut environments,
             "staging".to_owned(),
             Some("missing".to_owned()),
@@ -1215,7 +1221,7 @@ fn create_environment_rejects_inheritance_cycles() {
 
     let before = environments.clone();
     assert!(matches!(
-        probe_core::create_environment(&mut environments, "b".to_owned(), Some("a".to_owned()))
+        restazy_core::create_environment(&mut environments, "b".to_owned(), Some("a".to_owned()))
             .unwrap_err(),
         EnvironmentResolutionError::EnvironmentInheritanceCycle(_)
     ));
@@ -1225,18 +1231,18 @@ fn create_environment_rejects_inheritance_cycles() {
 #[test]
 fn revert_created_environment_removes_unused_names_but_keeps_parents() {
     let mut environments = vec![environment("base", None, vec![])];
-    probe_core::create_environment(&mut environments, "staging".to_owned(), None).unwrap();
-    probe_core::revert_created_environment(&mut environments, "staging");
+    restazy_core::create_environment(&mut environments, "staging".to_owned(), None).unwrap();
+    restazy_core::revert_created_environment(&mut environments, "staging");
     assert_eq!(environments.len(), 1);
     assert_eq!(environments[0].name, "base");
 
-    probe_core::create_environment(
+    restazy_core::create_environment(
         &mut environments,
         "staging".to_owned(),
         Some("base".to_owned()),
     )
     .unwrap();
-    probe_core::revert_created_environment(&mut environments, "base");
+    restazy_core::revert_created_environment(&mut environments, "base");
     assert_eq!(environments.len(), 2);
 }
 
@@ -1248,7 +1254,7 @@ fn replace_environment_validates_and_updates_child_references() {
     ];
     let mut replacement = environments[0].clone();
     replacement.name = "shared".to_owned();
-    probe_core::replace_environment(&mut environments, "base", replacement).unwrap();
+    restazy_core::replace_environment(&mut environments, "base", replacement).unwrap();
     assert_eq!(environments[0].name, "shared");
     assert_eq!(environments[1].extends.as_deref(), Some("shared"));
 
@@ -1256,7 +1262,7 @@ fn replace_environment_validates_and_updates_child_references() {
     let mut invalid = environments[1].clone();
     invalid.extends = Some("missing".to_owned());
     assert!(matches!(
-        probe_core::replace_environment(&mut environments, "development", invalid),
+        restazy_core::replace_environment(&mut environments, "development", invalid),
         Err(EnvironmentResolutionError::ParentEnvironmentNotFound { .. })
     ));
     assert_eq!(environments, before);
@@ -1285,7 +1291,7 @@ fn replace_environment_rejects_duplicate_variable_names() {
         let before = environments.clone();
         let replacement = environment("development", None, variables);
         assert_eq!(
-            probe_core::replace_environment(&mut environments, "development", replacement)
+            restazy_core::replace_environment(&mut environments, "development", replacement)
                 .unwrap_err(),
             EnvironmentResolutionError::DuplicateVariable {
                 environment: "development".to_owned(),
@@ -1303,14 +1309,14 @@ fn delete_environment_rejects_parents() {
         environment("development", Some("base"), vec![]),
     ];
     assert_eq!(
-        probe_core::delete_environment(&mut environments, "base").unwrap_err(),
+        restazy_core::delete_environment(&mut environments, "base").unwrap_err(),
         EnvironmentResolutionError::EnvironmentInUse("base".to_owned())
     );
-    probe_core::delete_environment(&mut environments, "development").unwrap();
+    restazy_core::delete_environment(&mut environments, "development").unwrap();
     assert_eq!(environments.len(), 1);
 }
 
-fn effective_names(rows: &[probe_core::EffectiveEnvironmentVariable]) -> Vec<(&str, &str, bool)> {
+fn effective_names(rows: &[restazy_core::EffectiveEnvironmentVariable]) -> Vec<(&str, &str, bool)> {
     rows.iter()
         .map(|row| {
             (
@@ -1352,7 +1358,7 @@ fn effective_environment_variables_resolve_inheritance_overrides_and_secrets() {
             vec![secret("token"), variable("local", "dev")],
         ),
     ];
-    let rows = probe_core::effective_environment_variables(&environments, &environments[2]);
+    let rows = restazy_core::effective_environment_variables(&environments, &environments[2]);
     assert_eq!(
         effective_names(&rows),
         vec![
@@ -1382,7 +1388,7 @@ fn variable_only_environment_snapshot_omits_certificate_secrets_and_preserves_re
     source.dot_env_file_path = Some(".env".into());
     source
         .client_certificates
-        .push(probe_core::ClientCertificate::Pem {
+        .push(restazy_core::ClientCertificate::Pem {
             domain: "localhost".into(),
             certificate_file_path: "cert.pem".into(),
             private_key_file_path: "key.pem".into(),

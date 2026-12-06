@@ -1,6 +1,6 @@
 use super::*;
 use gpui_kit::SharedString;
-use probe_core::FolderKey;
+use restazy_core::FolderKey;
 
 mod assertions;
 mod authentication;
@@ -13,7 +13,7 @@ mod websocket;
 
 use key_value::KeyValueEditorKind;
 
-impl ProbeApp {
+impl RestazyApp {
     pub(super) fn render_editor_breadcrumb(
         &self,
         folders: &[FolderKey],
@@ -586,7 +586,7 @@ impl ProbeApp {
     }
 }
 
-impl ProbeApp {
+impl RestazyApp {
     pub(super) fn render_save_button(
         &self,
         theme: Theme,

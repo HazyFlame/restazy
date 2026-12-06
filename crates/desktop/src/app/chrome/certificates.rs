@@ -1,13 +1,13 @@
 use super::*;
 use crate::components::IconButtonHint;
-use probe_core::ClientCertificate;
+use restazy_core::ClientCertificate;
 
 pub(in crate::app) const CERTIFICATE_ORDER_DESCRIPTION: &str =
     "Certificates are matched from top to bottom. The first matching enabled certificate is used.";
 pub(in crate::app) const CERTIFICATE_MOVE_UP: &str = "Move up - higher matching priority";
 pub(in crate::app) const CERTIFICATE_MOVE_DOWN: &str = "Move down - lower matching priority";
 
-impl ProbeApp {
+impl RestazyApp {
     pub(in crate::app::chrome) fn render_certificate_tab(
         &self,
         theme: Theme,

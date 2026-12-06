@@ -1,6 +1,6 @@
 use super::*;
 
-impl ProbeApp {
+impl RestazyApp {
     pub(super) fn render_toasts(
         &self,
         theme: Theme,
@@ -10,7 +10,7 @@ impl ProbeApp {
             return div().into_any_element();
         }
 
-        let mut stack = ToastStack::new("probe-toast-stack", self.toasts.stack_state.clone())
+        let mut stack = ToastStack::new("restazy-toast-stack", self.toasts.stack_state.clone())
             .motion(toast_stack_motion())
             .placement(Anchor::BottomRight)
             .focus_handle(self.toast_focus_handle.clone())
@@ -24,7 +24,7 @@ impl ProbeApp {
         for (id, notification, status) in self.toasts.iter() {
             let dismiss_view = cx.weak_entity();
             stack = stack.item(
-                ("probe-toast", id),
+                ("restazy-toast", id),
                 components::toast(theme, id, notification, status, move |_, _, cx| {
                     let _ = dismiss_view.update(cx, |view, cx| view.dismiss_toast(id, cx));
                 }),
@@ -569,7 +569,7 @@ impl ProbeApp {
                     let _ = new_http_request_view.update(cx, |view, cx| {
                         view.transient.structure_add_menu_open = false;
                         view.open_create_request_dialog(
-                            probe_core::RequestProtocol::Http,
+                            restazy_core::RequestProtocol::Http,
                             window,
                             cx,
                         );
@@ -590,7 +590,7 @@ impl ProbeApp {
                     let _ = new_graphql_request_view.update(cx, |view, cx| {
                         view.transient.structure_add_menu_open = false;
                         view.open_create_request_dialog(
-                            probe_core::RequestProtocol::Graphql,
+                            restazy_core::RequestProtocol::Graphql,
                             window,
                             cx,
                         );

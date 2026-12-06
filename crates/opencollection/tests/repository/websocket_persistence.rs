@@ -1,9 +1,9 @@
 use std::time::Duration;
 
-use probe_core::{
+use restazy_core::{
     RequestProtocolError, WebSocketMessage, WebSocketMessageKind, WebSocketMessageSet,
 };
-use probe_opencollection::ItemLocator;
+use restazy_opencollection::ItemLocator;
 
 use super::*;
 
@@ -11,7 +11,7 @@ fn yaml(path: &std::path::Path) -> serde_yaml_ng::Value {
     serde_yaml_ng::from_str(&fs::read_to_string(path).unwrap()).unwrap()
 }
 
-fn request<'a>(loaded: &'a probe_opencollection::LoadedWorkspace, selector: &str) -> &'a Request {
+fn request<'a>(loaded: &'a restazy_opencollection::LoadedWorkspace, selector: &str) -> &'a Request {
     loaded
         .workspace()
         .request(loaded.request_key(selector).unwrap())
@@ -42,7 +42,7 @@ fn bundled_websocket_edits_save_reload_and_preserve_unmodeled_yaml() {
     });
     edited.authentication = None;
     edited.docs = Some("Updated docs.".to_owned());
-    edited.kind = probe_core::RequestKind::WebSocket {
+    edited.kind = restazy_core::RequestKind::WebSocket {
         message: Some(WebSocketMessageSet::Single(message(
             WebSocketMessageKind::Text,
             "ping {{channel}}",
@@ -90,7 +90,7 @@ fn websocket_message_variant_edits_keep_titles_selection_and_unknown_variants() 
     let mut loaded = load_workspace(&path).unwrap();
     let base = request(&loaded, "items/1").clone();
     let mut edited = base.clone();
-    let probe_core::RequestKind::WebSocket {
+    let restazy_core::RequestKind::WebSocket {
         message: Some(WebSocketMessageSet::Variants(variants)),
     } = &mut edited.kind
     else {
@@ -119,7 +119,7 @@ fn websocket_message_variant_edits_keep_titles_selection_and_unknown_variants() 
     assert_eq!(messages[2]["message"]["type"], "cbor");
 
     let mut cleared = request(&reloaded, "items/1").clone();
-    cleared.kind = probe_core::RequestKind::WebSocket { message: None };
+    cleared.kind = restazy_core::RequestKind::WebSocket { message: None };
     let mut reloaded = reloaded;
     reloaded
         .update_request(
@@ -258,7 +258,7 @@ items:
     assert_eq!(
         request(&loaded, "items/1").websocket_message(),
         Some(&WebSocketMessageSet::Variants(vec![
-            probe_core::WebSocketMessageVariant {
+            restazy_core::WebSocketMessageVariant {
                 title: "Text".to_owned(),
                 selected: false,
                 message: message(WebSocketMessageKind::Text, "hello"),
@@ -434,7 +434,7 @@ fn unbundled_websocket_edits_save_reload_and_preserve_unknown_fields() {
 
     let mut edited = base.clone();
     edited.headers[0].value = "Bearer {{otherToken}}".to_owned();
-    edited.kind = probe_core::RequestKind::WebSocket {
+    edited.kind = restazy_core::RequestKind::WebSocket {
         message: Some(WebSocketMessageSet::Single(message(
             WebSocketMessageKind::Binary,
             "AAECAw==",
@@ -536,14 +536,14 @@ fn websocket_structure_operations_create_rename_and_reorder() {
     let mut loaded = load_workspace(&root).unwrap();
     let renamed = loaded
         .apply_structure(StructureOperation::Rename {
-            target: ItemLocator::new(probe_core::ItemKind::Request, "socket.yml"),
+            target: ItemLocator::new(restazy_core::ItemKind::Request, "socket.yml"),
             name: "Renamed socket".to_owned(),
         })
         .unwrap();
     assert_eq!(renamed.selector.as_deref(), Some("renamed-socket.yml"));
     loaded
         .apply_structure(StructureOperation::Reorder {
-            target: ItemLocator::new(probe_core::ItemKind::Request, "renamed-socket.yml"),
+            target: ItemLocator::new(restazy_core::ItemKind::Request, "renamed-socket.yml"),
             index: 1,
         })
         .unwrap();
@@ -565,7 +565,7 @@ fn websocket_structure_operations_create_rename_and_reorder() {
 #[test]
 fn created_requests_contain_only_fields_and_settings_valid_for_the_protocol() {
     let path = temporary_path("websocket-settings.yml");
-    let settings = probe_core::RequestSettings {
+    let settings = restazy_core::RequestSettings {
         timeout: Some(Duration::from_millis(1500)),
         follow_redirects: Some(false),
         max_redirects: Some(3),
@@ -586,9 +586,9 @@ fn created_requests_contain_only_fields_and_settings_valid_for_the_protocol() {
     };
     let collection = Collection {
         items: vec![
-            item(probe_core::RequestKind::Http { body: None }),
-            item(probe_core::RequestKind::Graphql { body: None }),
-            item(probe_core::RequestKind::WebSocket { message: None }),
+            item(restazy_core::RequestKind::Http { body: None }),
+            item(restazy_core::RequestKind::Graphql { body: None }),
+            item(restazy_core::RequestKind::WebSocket { message: None }),
         ],
         ..Collection::default()
     };
@@ -642,19 +642,19 @@ fn bundled_creation_from_a_domain_collection_round_trips_websocket_requests() {
             )]
             .into(),
         }),
-        settings: probe_core::RequestSettings {
+        settings: restazy_core::RequestSettings {
             timeout: Some(Duration::from_millis(2500)),
             keep_alive_interval: Some(Duration::from_secs(15)),
-            ..probe_core::RequestSettings::default()
+            ..restazy_core::RequestSettings::default()
         },
-        kind: probe_core::RequestKind::WebSocket {
+        kind: restazy_core::RequestKind::WebSocket {
             message: Some(WebSocketMessageSet::Variants(vec![
-                probe_core::WebSocketMessageVariant {
+                restazy_core::WebSocketMessageVariant {
                     title: "Hello".to_owned(),
                     selected: true,
                     message: message(WebSocketMessageKind::Text, "hello"),
                 },
-                probe_core::WebSocketMessageVariant {
+                restazy_core::WebSocketMessageVariant {
                     title: "Bytes".to_owned(),
                     selected: false,
                     message: message(WebSocketMessageKind::Binary, "AA=="),

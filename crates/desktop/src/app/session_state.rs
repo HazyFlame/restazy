@@ -1,9 +1,9 @@
 use crate::session::WorkspaceSessionState;
 use gpui_kit::{AppContext as _, Context};
 
-use super::{PaneLayout, ProbeApp, ToastIntent};
+use super::{PaneLayout, RestazyApp, ToastIntent};
 
-impl ProbeApp {
+impl RestazyApp {
     pub(super) fn restore_shell_state(&mut self, cx: &mut Context<Self>) {
         let Some(loaded) = &self.loaded_workspace else {
             return;

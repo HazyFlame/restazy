@@ -1,7 +1,7 @@
 use super::*;
-use probe_opencollection::ItemLocator;
+use restazy_opencollection::ItemLocator;
 
-impl ProbeApp {
+impl RestazyApp {
     pub(super) fn open_save_detached_request_dialog(
         &mut self,
         key: RequestKey,
@@ -61,7 +61,7 @@ impl ProbeApp {
                 .loaded_workspace
                 .as_ref()
                 .and_then(|loaded| loaded.workspace().request(key))
-                .map_or(probe_core::RequestProtocol::Http, |request| {
+                .map_or(restazy_core::RequestProtocol::Http, |request| {
                     request.kind.protocol()
                 });
             self.request_editor.ensure_available_section(key, protocol);
@@ -104,7 +104,7 @@ impl ProbeApp {
 
     pub(super) fn open_create_request_dialog(
         &mut self,
-        protocol: probe_core::RequestProtocol,
+        protocol: restazy_core::RequestProtocol,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
@@ -536,7 +536,7 @@ impl ProbeApp {
         self.structure_task = Some(cx.spawn_in(window, async move |view, window| {
             let result = window
                 .background_spawn(
-                    async move { prepared.execute().map_err(|error| (matches!(error, probe_opencollection::StructureError::CommittedRefreshFailed { .. }), error.to_string())) },
+                    async move { prepared.execute().map_err(|error| (matches!(error, restazy_opencollection::StructureError::CommittedRefreshFailed { .. }), error.to_string())) },
                 )
                 .await;
             let _ = view.update_in(window, |view, window, cx| {
@@ -757,7 +757,7 @@ impl ProbeApp {
                 .loaded_workspace
                 .as_ref()
                 .and_then(|loaded| loaded.workspace().request(key))
-                .map_or(probe_core::RequestProtocol::Http, |request| {
+                .map_or(restazy_core::RequestProtocol::Http, |request| {
                     request.kind.protocol()
                 });
             self.request_editor.ensure_available_section(key, protocol);

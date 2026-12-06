@@ -1,4 +1,4 @@
-use probe_core::{EnvironmentVariable, VariableValue, VariableValueSet, VariableValueType};
+use restazy_core::{EnvironmentVariable, VariableValue, VariableValueSet, VariableValueType};
 use serde_json::{Value, json};
 
 use super::{PostmanEnvironmentImportError as ImportError, import_postman_environment};
@@ -228,7 +228,7 @@ fn description_warning_does_not_disclose_description_or_value() {
     assert_eq!(diagnostic.field.as_deref(), Some("description"));
     assert_eq!(
         diagnostic.severity,
-        probe_core::ImportDiagnosticSeverity::Warning
+        restazy_core::ImportDiagnosticSeverity::Warning
     );
     let report = format!("{:?} {imported:?}", imported.diagnostics);
     for sensitive in ["private-description-content", "private-exported-token"] {

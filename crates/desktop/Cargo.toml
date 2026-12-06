@@ -1,5 +1,5 @@
 [package]
-name = "probe-desktop"
+name = "restazy-desktop"
 description = "A fast, native, local-first API client"
 version.workspace = true
 edition.workspace = true
@@ -34,14 +34,14 @@ startup-benchmark = []
 atomic-write-file = "0.3.1"
 directories = "6.0.0"
 icondata = { version = "0.7.0", default-features = false, features = ["lucide"] }
-# Kit coordinates GPUI and the unstyled base; Probe owns all presentation.
+# Kit coordinates GPUI and the unstyled base; Restazy owns all presentation.
 gpui-kit = { version = "0.8.0", default-features = false }
-probe-application = { path = "../application" }
-probe-core = { path = "../core" }
-probe-http = { path = "../http" }
-probe-opencollection = { path = "../opencollection" }
-probe-postman = { path = "../postman" }
-probe-yaak = { path = "../yaak" }
+restazy-application = { path = "../application" }
+restazy-core = { path = "../core" }
+restazy-http = { path = "../http" }
+restazy-opencollection = { path = "../opencollection" }
+restazy-postman = { path = "../postman" }
+restazy-yaak = { path = "../yaak" }
 serde = { version = "1.0.229", features = ["derive"] }
 serde_json = "1.0.151"
 toml = "0.8.23"
@@ -62,7 +62,7 @@ keyring = { version = "4.2.0", default-features = false, features = ["v1"] }
 
 [dev-dependencies]
 rustls = { version = "0.23.46", default-features = false, features = ["aws_lc_rs", "std"] }
-# Local in-process test peer only; production streaming uses probe-application.
+# Local in-process test peer only; production streaming uses restazy-application.
 tokio-tungstenite = { version = "0.29", default-features = false, features = ["handshake"] }
 futures-util = "0.3.34"
 tempfile = "3.27.0"

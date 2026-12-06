@@ -14,12 +14,12 @@ const ADDRESS_BAR_COMMAND: &str = r#"curl --request GET \
 fn import_window(
     cx: &mut TestAppContext,
     suffix: &str,
-) -> (gpui_kit::WindowHandle<ProbeApp>, PathBuf) {
+) -> (gpui_kit::WindowHandle<RestazyApp>, PathBuf) {
     cx.update(Theme::init);
     cx.update(bind_platform_hotkeys);
     let path = writable_structure_fixture(suffix);
-    let loaded = probe_opencollection::load_workspace(&path).unwrap();
-    let window = cx.open_window(size(px(900.0), px(800.0)), ProbeApp::new);
+    let loaded = restazy_opencollection::load_workspace(&path).unwrap();
+    let window = cx.open_window(size(px(900.0), px(800.0)), RestazyApp::new);
     window
         .update(cx, |view, _, _| {
             view.session_store = None;
@@ -30,7 +30,7 @@ fn import_window(
     (window, path)
 }
 
-fn fill_import(window: gpui_kit::WindowHandle<ProbeApp>, cx: &mut TestAppContext, command: &str) {
+fn fill_import(window: gpui_kit::WindowHandle<RestazyApp>, cx: &mut TestAppContext, command: &str) {
     window
         .update(cx, |view, window, cx| {
             view.open_curl_import_dialog(window, cx);
@@ -88,13 +88,13 @@ fn address_bar_paste_imports_multiline_curl(cx: &mut TestAppContext) {
                     .iter()
                     .any(|header| header.name.eq_ignore_ascii_case("authorization"))
             );
-            let Some(probe_core::RequestBody::Single(probe_core::Body::Raw(body))) =
+            let Some(restazy_core::RequestBody::Single(restazy_core::Body::Raw(body))) =
                 request.http_body()
             else {
                 panic!("expected raw body")
             };
-            assert_eq!(body.kind, probe_core::RawBodyKind::Json);
-            assert_eq!(request.settings, probe_core::RequestSettings::default());
+            assert_eq!(body.kind, restazy_core::RawBodyKind::Json);
+            assert_eq!(request.settings, restazy_core::RequestSettings::default());
             assert_eq!(
                 view.request_editor.section(key),
                 EditorSection::Body,
@@ -117,7 +117,7 @@ fn address_bar_paste_imports_multiline_curl(cx: &mut TestAppContext) {
             assert!(!view.persistence.is_dirty(key, request), "save failed");
         })
         .unwrap();
-    let reloaded = probe_opencollection::load_workspace(&path).unwrap();
+    let reloaded = restazy_opencollection::load_workspace(&path).unwrap();
     let persisted = reloaded
         .workspace()
         .request(reloaded.requests()[0].key())
@@ -126,11 +126,12 @@ fn address_bar_paste_imports_multiline_curl(cx: &mut TestAppContext) {
         persisted.url.as_deref(),
         Some("https://example.test/path?ip=1.1.1.2&loc=HNI")
     );
-    let Some(probe_core::RequestBody::Single(probe_core::Body::Raw(body))) = persisted.http_body()
+    let Some(restazy_core::RequestBody::Single(restazy_core::Body::Raw(body))) =
+        persisted.http_body()
     else {
         panic!("expected persisted raw body")
     };
-    assert_eq!(body.kind, probe_core::RawBodyKind::Json);
+    assert_eq!(body.kind, restazy_core::RawBodyKind::Json);
     fs::remove_file(path).unwrap();
 }
 
@@ -200,7 +201,7 @@ fn curl_import_selects_folder_persists_and_preserves_existing_drafts(cx: &mut Te
                 .unwrap()
                 .url = Some("https://draft.test/unsaved".into());
             view.persistence.edited(key);
-            view.new_detached_request(probe_core::RequestProtocol::Http, window, cx);
+            view.new_detached_request(restazy_core::RequestProtocol::Http, window, cx);
             let detached = view.shell.active_tab().unwrap();
             view.loaded_workspace
                 .as_mut()
@@ -278,7 +279,7 @@ fn curl_import_selects_folder_persists_and_preserves_existing_drafts(cx: &mut Te
             }));
         })
         .unwrap();
-    let disk = probe_opencollection::load_workspace(&path).unwrap();
+    let disk = restazy_opencollection::load_workspace(&path).unwrap();
     let imported = disk
         .requests()
         .iter()
@@ -287,7 +288,7 @@ fn curl_import_selects_folder_persists_and_preserves_existing_drafts(cx: &mut Te
             (request.metadata.name.as_deref() == Some("Imported")).then_some(request)
         })
         .unwrap();
-    let parsed = probe_application::parse_curl(COMMAND).unwrap();
+    let parsed = restazy_application::parse_curl(COMMAND).unwrap();
     assert_eq!(imported.headers, parsed.headers);
     assert_eq!(imported.http_body(), parsed.http_body());
     assert_eq!(imported.settings, parsed.settings);
@@ -306,9 +307,9 @@ fn curl_import_selects_folder_persists_and_preserves_existing_drafts(cx: &mut Te
 fn curl_import_write_failure_retains_input_and_retries_after_reload(cx: &mut TestAppContext) {
     let (window, path) = import_window(cx, "curl-conflict");
     fill_import(window, cx, COMMAND);
-    let mut external = probe_opencollection::load_workspace(&path).unwrap();
+    let mut external = restazy_opencollection::load_workspace(&path).unwrap();
     external
-        .apply_structure(probe_opencollection::StructureOperation::CreateFolder {
+        .apply_structure(restazy_opencollection::StructureOperation::CreateFolder {
             parent: None,
             index: None,
             name: "External".into(),
@@ -334,7 +335,7 @@ fn curl_import_write_failure_retains_input_and_retries_after_reload(cx: &mut Tes
             );
             assert!(!curl.committed);
             assert!(view.reconcile_filesystem_workspace(
-                probe_opencollection::load_workspace(&path).unwrap(),
+                restazy_opencollection::load_workspace(&path).unwrap(),
                 BTreeMap::new(),
                 window,
                 cx
@@ -358,7 +359,7 @@ fn curl_import_write_failure_retains_input_and_retries_after_reload(cx: &mut Tes
             assert!(view.structure_dialog.is_none(), "{:?}", toast_debug(view))
         })
         .unwrap();
-    let disk = probe_opencollection::load_workspace(&path).unwrap();
+    let disk = restazy_opencollection::load_workspace(&path).unwrap();
     assert!(disk.folders().iter().any(|folder| {
         disk.workspace()
             .folder(folder.key())
@@ -590,11 +591,11 @@ fn curl_import_keeps_its_lock_when_about_opens_and_defers_reload_and_close(
     fill_import(window, cx, COMMAND);
     window
         .update(cx, |view, window, cx| {
-            let fresh = probe_opencollection::load_workspace(&path).unwrap();
+            let fresh = restazy_opencollection::load_workspace(&path).unwrap();
             let baseline = view.loaded_workspace.as_ref().unwrap().baseline();
             view.submit_structure_dialog(window, cx);
             assert!(view.curl_import_in_progress());
-            // AboutProbe's global handler calls this shared entry point.
+            // AboutRestazy's global handler calls this shared entry point.
             view.show_application_dialog(ApplicationDialog::About, window, cx);
             assert!(view.application_dialog.is_none());
             assert!(
@@ -689,7 +690,7 @@ fn curl_import_resumes_saves_queued_during_atomic_creation(cx: &mut TestAppConte
             assert!(!view.request_is_dirty(key));
         })
         .unwrap();
-    let disk = probe_opencollection::load_workspace(&path).unwrap();
+    let disk = restazy_opencollection::load_workspace(&path).unwrap();
     assert_eq!(
         disk.workspace()
             .request(disk.request_key("items/0").unwrap())
@@ -724,7 +725,7 @@ items:
     .unwrap();
     window
         .update(cx, |view, _, cx| {
-            let loaded = probe_opencollection::load_workspace(&path).unwrap();
+            let loaded = restazy_opencollection::load_workspace(&path).unwrap();
             let folder = loaded.folder_key("items/0/items/0").unwrap();
             view.set_workspace(path.clone(), loaded);
             view.select_tree_item(WorkspaceItemRef::Folder(folder), cx);
@@ -809,7 +810,7 @@ items:
             assert!(view.structure_dialog.is_none(), "{:?}", toast_debug(view));
         })
         .unwrap();
-    let loaded = probe_opencollection::load_workspace(&path).unwrap();
+    let loaded = restazy_opencollection::load_workspace(&path).unwrap();
     let imported = loaded.request_key("items/1/items/0/items/0").unwrap();
     assert_eq!(
         loaded
@@ -839,11 +840,11 @@ fn curl_import_removed_destination_requires_explicit_reselection(cx: &mut TestAp
         })
         .unwrap();
     fill_import(window, cx, COMMAND);
-    let mut external = probe_opencollection::load_workspace(&path).unwrap();
+    let mut external = restazy_opencollection::load_workspace(&path).unwrap();
     external
-        .apply_structure(probe_opencollection::StructureOperation::Delete {
-            target: probe_opencollection::ItemLocator {
-                kind: probe_core::ItemKind::Folder,
+        .apply_structure(restazy_opencollection::StructureOperation::Delete {
+            target: restazy_opencollection::ItemLocator {
+                kind: restazy_core::ItemKind::Folder,
                 selector: "items/1".into(),
             },
         })
@@ -904,7 +905,7 @@ fn curl_import_removed_destination_requires_explicit_reselection(cx: &mut TestAp
             assert!(view.structure_dialog.is_none(), "{:?}", toast_debug(view))
         })
         .unwrap();
-    let disk = probe_opencollection::load_workspace(&path).unwrap();
+    let disk = restazy_opencollection::load_workspace(&path).unwrap();
     let imported = disk
         .workspace()
         .request(disk.request_key("items/1").unwrap())

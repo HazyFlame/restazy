@@ -25,7 +25,7 @@ pub(crate) fn documentation_text_input(
     placeholder: &'static str,
     on_value_change: impl Fn(SharedString, &mut Window, &mut App) + 'static,
 ) -> gpui_kit::AnyElement {
-    ProbeEditor {
+    RestazyEditor {
         retained_state,
         theme,
         id,
@@ -57,7 +57,7 @@ pub(crate) fn curl_command_input(
     readonly: bool,
     on_value_change: impl Fn(SharedString, &mut Window, &mut App) + 'static,
 ) -> gpui_kit::AnyElement {
-    ProbeEditor {
+    RestazyEditor {
         retained_state: None,
         theme,
         id,
@@ -91,7 +91,7 @@ pub(crate) fn websocket_composer(
     placeholder: &'static str,
     on_change: impl Fn(SharedString, &mut Window, &mut App) + 'static,
 ) -> gpui_kit::AnyElement {
-    ProbeEditor {
+    RestazyEditor {
         retained_state: Some(retained_state),
         theme,
         id,
@@ -138,7 +138,7 @@ pub(crate) fn body_text_input(
         variable_highlight_palette(theme),
         |kind, name| placeholder_tone(&variables, kind, name),
     );
-    ProbeEditor {
+    RestazyEditor {
         retained_state: Some(retained_state),
         theme,
         id: id.into(),
@@ -279,7 +279,7 @@ pub(crate) fn response_headers_input(
     theme: Theme,
     retained_state: RetainedEditorState,
     id: impl Into<ElementId>,
-    headers: &[probe_http::ResponseHeader],
+    headers: &[restazy_http::ResponseHeader],
     on_visible_range: impl Fn(Range<usize>, &mut App) + 'static,
 ) -> gpui_kit::AnyElement {
     let joined = join_header_lines(headers);
@@ -352,7 +352,7 @@ fn response_editor(
     on_mouse_down: Option<EditorMouseDownHandler>,
     extra_context_menu_actions: Vec<TextContextMenuExtraAction>,
 ) -> gpui_kit::AnyElement {
-    ProbeEditor {
+    RestazyEditor {
         retained_state: Some(retained_state),
         theme,
         id: id.into(),

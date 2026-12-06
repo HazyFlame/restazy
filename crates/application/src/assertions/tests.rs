@@ -1,6 +1,6 @@
 use std::cell::Cell;
 
-use probe_core::{SecretContext, SecretError, SecretValue, WorkspaceItemRef};
+use restazy_core::{SecretContext, SecretError, SecretValue, WorkspaceItemRef};
 
 use super::*;
 use crate::NoSecrets;
@@ -43,8 +43,8 @@ fn outcome(body: &[u8], expression: &str, operator: &str, value: Option<&str>) -
     .outcome
 }
 
-fn fixture() -> probe_opencollection::LoadedWorkspace {
-    probe_opencollection::load_workspace_from_str(include_str!(
+fn fixture() -> restazy_opencollection::LoadedWorkspace {
+    restazy_opencollection::load_workspace_from_str(include_str!(
         "../../../../tests/fixtures/opencollection/assertion-evaluation.yml"
     ))
     .unwrap()
@@ -1081,7 +1081,7 @@ fn every_diagnostic_path_withholds_untrusted_inputs() {
         ),
     ];
     for (mut assertion, body, complete, error, message) in cases {
-        assertion.description = Some(probe_core::Documentation::Text(SECRET.into()));
+        assertion.description = Some(restazy_core::Documentation::Text(SECRET.into()));
         let mut response = response(body);
         response.body_complete = complete;
         response.body_retention_error = Some(SECRET.into());
@@ -1514,7 +1514,7 @@ fn actuals_redact_literal_decoding_and_secret_derived_numbers() {
 #[test]
 fn structured_actuals_redact_whole_values_when_serialized_secrets_match() {
     let secrets = [SecretValue::new("container-secret".into())];
-    let redactor = probe_core::SecretRedactor::from_environments([]).with_values(&secrets);
+    let redactor = restazy_core::SecretRedactor::from_environments([]).with_values(&secrets);
     for body in [
         serde_json::json!({"echo": "container-secret"}),
         serde_json::json!(["container-secret"]),
@@ -1542,7 +1542,7 @@ fn structured_actuals_redact_decoded_strings_and_arrays_preserving_json_types() 
     // serialized container. Its decoded strings must still be redacted.
     let secret = "quoted\"secret\nline";
     let secrets = [SecretValue::new(secret.into())];
-    let redactor = probe_core::SecretRedactor::from_environments([]).with_values(&secrets);
+    let redactor = restazy_core::SecretRedactor::from_environments([]).with_values(&secrets);
     let body = serde_json::json!({
         "text": secret,
         "nested": [secret, {"echo": secret}, [secret, true, false, 42, 2.5, null]],
@@ -1576,7 +1576,7 @@ fn structured_actuals_redact_decoded_strings_and_arrays_preserving_json_types() 
 #[test]
 fn diagnostic_literals_fail_closed_when_their_encoding_cannot_be_checked() {
     let secrets = [SecretValue::new("private".into())];
-    let redactor = probe_core::SecretRedactor::from_environments([]).with_values(&secrets);
+    let redactor = restazy_core::SecretRedactor::from_environments([]).with_values(&secrets);
     for (value, expected) in [
         (r#"["\u0070rivate"]"#, "[REDACTED]"),
         (r#""\u0070rivate"#, "[REDACTED]"),
@@ -1635,7 +1635,7 @@ fn diagnostics_are_bounded_by_unicode_characters_after_redaction() {
     // A secret longer than the limit must be redacted before any prefix is retained.
     let secret = "s".repeat(MAX_ASSERTION_DIAGNOSTIC_CHARS * 2);
     let secrets = [SecretValue::new(secret.clone())];
-    let redactor = probe_core::SecretRedactor::from_environments([]).with_values(&secrets);
+    let redactor = restazy_core::SecretRedactor::from_environments([]).with_values(&secrets);
     let result = PendingAssertionResult {
         index: 0,
         outcome: AssertionOutcome::Failed,

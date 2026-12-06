@@ -11,11 +11,11 @@ use crate::credentials::{CredentialId, CredentialStore, NativeSecretProvider};
 use crate::filesystem::workspace_base_directory;
 use atomic_write_file::AtomicWriteFile;
 use directories::{ProjectDirs, UserDirs};
-use probe_application::{
+use restazy_application::{
     AssertionResult, HttpExecutionError, NoSecrets, RequestResolution, prepare_request,
 };
-use probe_core::{Environment, Request, RequestKey, SecretContext, SecretError, SecretProvider};
-use probe_http::{
+use restazy_core::{Environment, Request, RequestKey, SecretContext, SecretError, SecretProvider};
+use restazy_http::{
     ExecutionOptions, HttpEngine, HttpError, HttpProgress, HttpResponse, ResponseBodyFile,
     ResponseCache,
 };
@@ -44,7 +44,7 @@ pub(crate) enum ResponseState {
         response: Box<HttpResponse>,
         saved_to: Option<SavedResponseBody>,
         assertions: Vec<AssertionResult>,
-        assertion_declarations: Arc<Vec<probe_core::Assertion>>,
+        assertion_declarations: Arc<Vec<restazy_core::Assertion>>,
     },
     Failed(String),
     Cancelled,
@@ -75,7 +75,7 @@ impl ResponseState {
 pub(crate) struct ActiveRequest {
     pub(crate) generation: u64,
     pub(crate) cancellation: oneshot::Sender<()>,
-    assertion_declarations: Vec<probe_core::Assertion>,
+    assertion_declarations: Vec<restazy_core::Assertion>,
 }
 
 #[derive(Default)]
@@ -96,7 +96,7 @@ impl ExecutionState {
         &mut self,
         key: RequestKey,
         cancellation: oneshot::Sender<()>,
-        assertion_declarations: Vec<probe_core::Assertion>,
+        assertion_declarations: Vec<restazy_core::Assertion>,
     ) -> u64 {
         self.cancel(key);
         self.next_generation = self.next_generation.wrapping_add(1);
@@ -356,7 +356,7 @@ impl<S: CredentialStore + ?Sized> SecretProvider for ObservingSecretProvider<'_,
     fn resolve_secret(
         &self,
         context: &SecretContext<'_>,
-    ) -> Result<Option<probe_core::SecretValue>, SecretError> {
+    ) -> Result<Option<restazy_core::SecretValue>, SecretError> {
         let value = self.inner.resolve_secret(context)?;
         if let Some(environment) = context.environment_name
             && let Ok(id) = CredentialId::for_workspace(
@@ -413,7 +413,7 @@ impl ExecutionService {
         oneshot::Receiver<SecretPresenceReconciliation>,
     ) {
         use crate::websocket::{BRIDGE_CAPACITY, TimelineEntry, Update};
-        use probe_application::{SessionError, SessionEvent};
+        use restazy_application::{SessionError, SessionEvent};
         let (events, receiver) = mpsc::channel(BRIDGE_CAPACITY);
         let (presence_tx, presence) = oneshot::channel();
         let credentials = Arc::clone(&self.credentials);
@@ -450,7 +450,7 @@ impl ExecutionService {
             let mut session = match result {
                 Ok(session) => session,
                 Err(error) => {
-                    for event in [SessionEvent::Error(error), SessionEvent::Closed { origin: probe_application::CloseOrigin::Error, code: None, reason: String::new() }] {
+                    for event in [SessionEvent::Error(error), SessionEvent::Closed { origin: restazy_application::CloseOrigin::Error, code: None, reason: String::new() }] {
                         tokio::select! { biased; _ = &mut cancellation => return, _ = events.send(Update::Event(TimelineEntry::new(event))) => {} }
                     }
                     return;
@@ -471,9 +471,9 @@ impl ExecutionService {
 
     pub(crate) fn send_websocket(
         &self,
-        sender: probe_application::SessionSender,
-        data: probe_application::SessionData,
-    ) -> oneshot::Receiver<Result<(), probe_application::SessionError>> {
+        sender: restazy_application::SessionSender,
+        data: restazy_application::SessionData,
+    ) -> oneshot::Receiver<Result<(), restazy_application::SessionError>> {
         let (tx, rx) = oneshot::channel();
         self.runtime
             .as_ref()
@@ -569,10 +569,10 @@ impl ExecutionService {
 
 /// Request and environment inputs owned by one desktop execution.
 pub(crate) struct ExecutionInput {
-    pub(crate) certificate_override: probe_application::CertificateOverride,
+    pub(crate) certificate_override: restazy_application::CertificateOverride,
     pub(crate) request: Request,
     pub(crate) environments: Vec<Environment>,
-    pub(crate) client_certificates: Vec<probe_core::ClientCertificate>,
+    pub(crate) client_certificates: Vec<restazy_core::ClientCertificate>,
     pub(crate) environment: Option<String>,
     /// Saved workspace whose native credentials supply secret values.
     pub(crate) credential_workspace: Option<PathBuf>,
@@ -780,9 +780,9 @@ pub(crate) fn response_cache() -> ResponseCache {
     if let Some(directory) = crate::startup_benchmark::directory() {
         return ResponseCache::new(directory.join("responses"), RESPONSE_CACHE_QUOTA_BYTES);
     }
-    let directory = ProjectDirs::from("dev", "Probe", "Probe")
+    let directory = ProjectDirs::from("dev", "Restazy", "Restazy")
         .map(|directories| directories.cache_dir().join("responses"))
-        .unwrap_or_else(|| std::env::temp_dir().join("probe-responses"));
+        .unwrap_or_else(|| std::env::temp_dir().join("restazy-responses"));
     ResponseCache::new(directory, RESPONSE_CACHE_QUOTA_BYTES)
 }
 
@@ -846,12 +846,12 @@ mod tests {
     use crate::credentials::{
         CredentialId, CredentialStore, CredentialStoreError, NativeCredentialStore,
     };
-    use probe_core::{
+    use restazy_core::{
         Environment, EnvironmentVariable, Header, Request, SecretValue, SecretVariable, Variable,
         VariableValue, VariableValueSet,
     };
-    use probe_http::ExecutionOptions;
-    use probe_http::{HttpError, HttpProgress, HttpResponse, ResponseCache, ResponseHeader};
+    use restazy_http::ExecutionOptions;
+    use restazy_http::{HttpError, HttpProgress, HttpResponse, ResponseCache, ResponseHeader};
     use sha2::{Digest, Sha256};
     use tokio::sync::oneshot;
 
@@ -861,31 +861,31 @@ mod tests {
         save_response_body, suggested_request_filename, suggested_response_filename,
     };
 
-    fn key() -> probe_core::RequestKey {
-        let workspace = probe_core::Workspace::from_collection(probe_core::Collection {
-            items: vec![probe_core::CollectionItem::Request(
-                probe_core::Request::default(),
+    fn key() -> restazy_core::RequestKey {
+        let workspace = restazy_core::Workspace::from_collection(restazy_core::Collection {
+            items: vec![restazy_core::CollectionItem::Request(
+                restazy_core::Request::default(),
             )],
-            ..probe_core::Collection::default()
+            ..restazy_core::Collection::default()
         });
-        let probe_core::WorkspaceItemRef::Request(key) = workspace.root_items()[0] else {
+        let restazy_core::WorkspaceItemRef::Request(key) = workspace.root_items()[0] else {
             panic!("expected request key");
         };
         key
     }
 
-    fn two_keys() -> (probe_core::RequestKey, probe_core::RequestKey) {
-        let workspace = probe_core::Workspace::from_collection(probe_core::Collection {
+    fn two_keys() -> (restazy_core::RequestKey, restazy_core::RequestKey) {
+        let workspace = restazy_core::Workspace::from_collection(restazy_core::Collection {
             items: vec![
-                probe_core::CollectionItem::Request(probe_core::Request::default()),
-                probe_core::CollectionItem::Request(probe_core::Request::default()),
+                restazy_core::CollectionItem::Request(restazy_core::Request::default()),
+                restazy_core::CollectionItem::Request(restazy_core::Request::default()),
             ],
-            ..probe_core::Collection::default()
+            ..restazy_core::Collection::default()
         });
-        let probe_core::WorkspaceItemRef::Request(first) = workspace.root_items()[0] else {
+        let restazy_core::WorkspaceItemRef::Request(first) = workspace.root_items()[0] else {
             panic!("expected first request key");
         };
-        let probe_core::WorkspaceItemRef::Request(second) = workspace.root_items()[1] else {
+        let restazy_core::WorkspaceItemRef::Request(second) = workspace.root_items()[1] else {
             panic!("expected second request key");
         };
         (first, second)
@@ -921,9 +921,9 @@ mod tests {
     }
 
     fn outcomes(
-        outcome: probe_application::AssertionOutcome,
-    ) -> Vec<probe_application::AssertionResult> {
-        vec![probe_application::AssertionResult {
+        outcome: restazy_application::AssertionOutcome,
+    ) -> Vec<restazy_application::AssertionResult> {
+        vec![restazy_application::AssertionResult {
             diagnostic: None,
             actual: None,
             actual_truncated: false,
@@ -934,7 +934,7 @@ mod tests {
 
     #[test]
     fn assertion_snapshots_follow_generation_and_key_lifecycle() {
-        use probe_application::AssertionOutcome::{Failed, Passed};
+        use restazy_application::AssertionOutcome::{Failed, Passed};
         let (a, b) = two_keys();
         let (new_a, new_b) = two_keys();
         let mut state = ExecutionState::default();
@@ -942,7 +942,7 @@ mod tests {
         let first = state.begin(a, tx);
         state.finish(a, first, Ok((response(200), outcomes(Passed))), None);
         let (tx, _) = oneshot::channel();
-        let declaration = probe_core::Assertion {
+        let declaration = restazy_core::Assertion {
             expression: "response.status".into(),
             operator: "equals".into(),
             value: Some("{{original}}".into()),
@@ -1209,7 +1209,7 @@ mod tests {
     #[test]
     fn response_body_can_be_saved_from_memory_or_an_existing_download() {
         let directory = std::env::temp_dir().join(format!(
-            "probe-response-save-{}-{}",
+            "restazy-response-save-{}-{}",
             std::process::id(),
             SystemTime::now()
                 .duration_since(UNIX_EPOCH)
@@ -1262,7 +1262,7 @@ mod tests {
             .expect("execution service should start");
         let (result, _, _) = service.execute(
             ExecutionInput {
-                certificate_override: probe_application::CertificateOverride::Automatic,
+                certificate_override: restazy_application::CertificateOverride::Automatic,
                 request: Request {
                     method: Some("GET".to_owned()),
                     url: Some("http://127.0.0.1:1/phase-12".to_owned()),
@@ -1365,7 +1365,7 @@ mod tests {
 
     fn native_input(request: Request, workspace: PathBuf) -> ExecutionInput {
         ExecutionInput {
-            certificate_override: probe_application::CertificateOverride::Automatic,
+            certificate_override: restazy_application::CertificateOverride::Automatic,
             request,
             environments: native_test_environment(),
             client_certificates: Vec::new(),
@@ -1441,8 +1441,8 @@ mod tests {
 
     #[test]
     fn desktop_assertions_use_original_bytes_and_assertion_only_native_secrets() {
-        use probe_application::{AssertionError, AssertionOutcome};
-        use probe_core::{Assertion, RequestKind, RequestRuntime};
+        use restazy_application::{AssertionError, AssertionOutcome};
+        use restazy_core::{Assertion, RequestKind, RequestRuntime};
         for graphql in [false, true] {
             let secret = "ASSERTION_ONLY_NATIVE_SECRET";
             let workspace = std::env::temp_dir();
@@ -1536,10 +1536,10 @@ mod tests {
 
     #[test]
     fn desktop_large_plain_assertion_responses_keep_paging_and_stream_complete_saves() {
-        use probe_application::AssertionOutcome;
-        use probe_core::{Assertion, RequestRuntime};
+        use restazy_application::AssertionOutcome;
+        use restazy_core::{Assertion, RequestRuntime};
         for save in [false, true] {
-            let mut body = vec![b'x'; probe_http::MAX_IN_MEMORY_RESPONSE_BYTES];
+            let mut body = vec![b'x'; restazy_http::MAX_IN_MEMORY_RESPONSE_BYTES];
             body.extend(vec![b'y'; 1024]);
             let expected = body.clone();
             let listener = TcpListener::bind("127.0.0.1:0").unwrap();
@@ -1566,7 +1566,7 @@ mod tests {
             let (_cancel, cancellation) = oneshot::channel();
             let (receiver, mut progress, _) = service.execute(
                 ExecutionInput {
-                    certificate_override: probe_application::CertificateOverride::Automatic,
+                    certificate_override: restazy_application::CertificateOverride::Automatic,
                     request: Request {
                         url: Some(format!("http://{address}/")),
                         method: Some("GET".into()),
@@ -1623,8 +1623,12 @@ mod tests {
                 assert!(document.file_backed);
                 assert_eq!(document.total_size, expected.len());
                 assert_eq!(
-                    super::read_response_page(file, probe_http::MAX_IN_MEMORY_RESPONSE_BYTES, 1024)
-                        .unwrap(),
+                    super::read_response_page(
+                        file,
+                        restazy_http::MAX_IN_MEMORY_RESPONSE_BYTES,
+                        1024
+                    )
+                    .unwrap(),
                     vec![b'y'; 1024]
                 );
             }
@@ -1639,7 +1643,7 @@ mod tests {
     fn desktop_sends_resolve_collection_client_certificate_scope() {
         for assertions in [
             None,
-            Some(vec![probe_core::Assertion {
+            Some(vec![restazy_core::Assertion {
                 expression: "response.status".into(),
                 operator: "equals".into(),
                 value: Some("200".into()),
@@ -1653,17 +1657,17 @@ mod tests {
             let (_cancel, cancellation) = oneshot::channel();
             let (receiver, _, _) = service.execute(
                 ExecutionInput {
-                    certificate_override: probe_application::CertificateOverride::Automatic,
+                    certificate_override: restazy_application::CertificateOverride::Automatic,
                     request: Request {
                         url: Some("https://127.0.0.1:1/".into()),
                         method: Some("GET".into()),
-                        runtime: probe_core::RequestRuntime { assertions },
+                        runtime: restazy_core::RequestRuntime { assertions },
                         ..Request::default()
                     },
                     environments: Vec::new(),
                     environment: None,
                     credential_workspace: None,
-                    client_certificates: vec![probe_core::ClientCertificate::Pem {
+                    client_certificates: vec![restazy_core::ClientCertificate::Pem {
                         domain: "127.0.0.1:1".into(),
                         disabled: false,
                         certificate_file_path: directory
@@ -1697,7 +1701,7 @@ mod tests {
 
     #[test]
     fn desktop_direct_save_refuses_request_assertion_and_certificate_secrets_consistently() {
-        use probe_core::{Assertion, ClientCertificate};
+        use restazy_core::{Assertion, ClientCertificate};
         for source in ["request", "assertion", "certificate"] {
             for with_assertions in [false, true] {
                 if source == "assertion" && !with_assertions {
@@ -1750,8 +1754,8 @@ mod tests {
                     }];
                 }
                 if source == "certificate" {
-                    input.certificate_override = probe_application::CertificateOverride::Selected(
-                        probe_application::CertificateRef {
+                    input.certificate_override = restazy_application::CertificateOverride::Selected(
+                        restazy_application::CertificateRef {
                             certificate: input.client_certificates[0].clone(),
                             environment: None,
                         },
@@ -1906,7 +1910,7 @@ mod tests {
             .unwrap();
         let service = ExecutionService::with_credentials(store.clone()).unwrap();
         let output = workspace.join(format!(
-            "probe-secret-output-{}-{}",
+            "restazy-secret-output-{}-{}",
             std::process::id(),
             SystemTime::now()
                 .duration_since(UNIX_EPOCH)
@@ -1941,8 +1945,8 @@ mod tests {
     fn websocket_desktop_adapter_sends_initial_once_and_literal_runtime_then_closes() {
         use crate::websocket::Update;
         use futures_util::{SinkExt, StreamExt};
-        use probe_application::{SessionData, SessionEvent};
-        use probe_core::{
+        use restazy_application::{SessionData, SessionEvent};
+        use restazy_core::{
             RequestKind, WebSocketMessage, WebSocketMessageKind, WebSocketMessageSet,
         };
         let workspace = std::env::temp_dir();
@@ -1990,7 +1994,7 @@ mod tests {
                 assert!(binary.display.contains("AAEC"));
                 sender.close();
                 let Some(Update::Event(closed)) = events.recv().await else { panic!(); };
-                assert!(matches!(closed.event, SessionEvent::Closed { origin: probe_application::CloseOrigin::Local, .. }));
+                assert!(matches!(closed.event, SessionEvent::Closed { origin: restazy_application::CloseOrigin::Local, .. }));
                 assert!(events.recv().await.is_none());
                 server.await.unwrap();
             }).await.unwrap();
@@ -2001,7 +2005,7 @@ mod tests {
     fn websocket_remote_close_is_safe_and_desktop_bridge_backpressures() {
         use crate::websocket::{BRIDGE_CAPACITY, Update};
         use futures_util::SinkExt;
-        use probe_application::{CloseOrigin, SessionData, SessionEvent};
+        use restazy_application::{CloseOrigin, SessionData, SessionEvent};
         let workspace = std::env::temp_dir();
         let secret = "REMOTE_CLOSE_SECRET";
         let store = Arc::new(FakeCredentials::new(false));
@@ -2024,7 +2028,7 @@ mod tests {
                     let _ = socket.next().await;
                 });
                 let (_cancel, cancellation) = oneshot::channel();
-                let input = native_input(Request { url: Some(url), kind: probe_core::RequestKind::WebSocket { message: None }, ..Default::default() }, workspace);
+                let input = native_input(Request { url: Some(url), kind: restazy_core::RequestKind::WebSocket { message: None }, ..Default::default() }, workspace);
                 let (mut events, _) = service.connect_websocket(input, cancellation);
                 burst_sent_rx.await.unwrap();
                 let deadline = tokio::time::Instant::now() + Duration::from_secs(5);
@@ -2054,13 +2058,13 @@ mod tests {
     #[test]
     fn websocket_connect_can_be_cancelled_and_failure_has_one_typed_error() {
         use crate::websocket::Update;
-        use probe_application::SessionEvent;
+        use restazy_application::SessionEvent;
         let service = ExecutionService::with_credentials(Arc::new(NativeCredentialStore)).unwrap();
         service.runtime.as_ref().unwrap().block_on(async {
             tokio::time::timeout(Duration::from_secs(5), async {
                 let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
                 let input = || ExecutionInput {
- certificate_override: probe_application::CertificateOverride::Automatic, request: Request { url: Some(format!("ws://{}", listener.local_addr().unwrap())), kind: probe_core::RequestKind::WebSocket { message: None }, ..Request::default() }, environments: vec![], client_certificates: vec![], environment: None, credential_workspace: None };
+ certificate_override: restazy_application::CertificateOverride::Automatic, request: Request { url: Some(format!("ws://{}", listener.local_addr().unwrap())), kind: restazy_core::RequestKind::WebSocket { message: None }, ..Request::default() }, environments: vec![], client_certificates: vec![], environment: None, credential_workspace: None };
                 let (cancel, cancellation) = oneshot::channel();
                 let (mut events, _) = service.connect_websocket(input(), cancellation);
                 let (_stream, _) = listener.accept().await.unwrap();
@@ -2126,7 +2130,7 @@ mod tests {
 #[cfg(test)]
 mod certificate_override_mtls_tests {
     use super::*;
-    use probe_application::{CertificateOverride, CertificateRef};
+    use restazy_application::{CertificateOverride, CertificateRef};
     mod peer {
         include!(concat!(
             env!("CARGO_MANIFEST_DIR"),
@@ -2142,7 +2146,7 @@ mod certificate_override_mtls_tests {
     fn worker_uses_certificate_override_for_http_graphql_and_direct_save() {
         // A subprocess supplies test CA trust without mutating process-global
         // environment variables or the operating system trust store.
-        const CHILD: &str = "PROBE_CERT_OVERRIDE_MTLS_CHILD";
+        const CHILD: &str = "RESTAZY_CERT_OVERRIDE_MTLS_CHILD";
         if std::env::var_os(CHILD).is_none() {
             let directory = tempfile::TempDir::new().unwrap();
             let output = std::process::Command::new(std::env::current_exe().unwrap())
@@ -2167,16 +2171,16 @@ mod certificate_override_mtls_tests {
                     let directory = tempfile::TempDir::new().unwrap();
                     let (port, server) = peer::mtls_server(r#"{"ok":true}"#, true);
                     let selected = if mode == "pkcs12" {
-                        probe_core::ClientCertificate::Pkcs12 {
+                        restazy_core::ClientCertificate::Pkcs12 {
                             domain: "localhost".into(),
                             disabled: false,
                             pkcs12_file_path: peer::tls_fixture("client-protected.p12")
                                 .display()
                                 .to_string(),
-                            passphrase: Some("probe-test-only-password".into()),
+                            passphrase: Some("restazy-test-only-password".into()),
                         }
                     } else {
-                        probe_core::ClientCertificate::Pem {
+                        restazy_core::ClientCertificate::Pem {
                             domain: "localhost".into(),
                             disabled: false,
                             certificate_file_path: peer::tls_fixture("client.pem")
@@ -2190,7 +2194,7 @@ mod certificate_override_mtls_tests {
                     };
                     // Automatic would fail loading this declaration. A manual
                     // choice must bypass both its files and unreachable secrets.
-                    let broken = probe_core::ClientCertificate::Pem {
+                    let broken = restazy_core::ClientCertificate::Pem {
                         domain: "localhost".into(),
                         disabled: false,
                         certificate_file_path: "missing.pem".into(),
@@ -2209,9 +2213,9 @@ mod certificate_override_mtls_tests {
                         method: Some("POST".into()),
                         url: Some(format!("https://localhost:{port}")),
                         kind: if graphql {
-                            probe_core::RequestKind::Graphql {
-                                body: Some(probe_core::GraphqlBody::Single(
-                                    probe_core::GraphqlOperation {
+                            restazy_core::RequestKind::Graphql {
+                                body: Some(restazy_core::GraphqlBody::Single(
+                                    restazy_core::GraphqlOperation {
                                         query: Some("query { ok }".into()),
                                         ..Default::default()
                                     },

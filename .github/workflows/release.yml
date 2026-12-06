@@ -90,7 +90,7 @@ jobs:
         with:
           key: ${{ matrix.platform }}
       - name: Build restazy CLI
-        run: cargo build --release -p probe-cli --bin restazy-cli --target ${{ matrix.target }}
+        run: cargo build --release -p restazy-cli --bin restazy-cli --target ${{ matrix.target }}
       - name: Set package metadata
         id: metadata
         shell: bash
@@ -198,7 +198,7 @@ jobs:
         run: cargo install cargo-bundle --version 0.11.0 --locked
       - name: Build macOS app bundle
         if: runner.os == 'macOS'
-        run: cargo bundle --release -p probe-desktop --format osx --target ${{ matrix.target }}
+        run: cargo bundle --release -p restazy-desktop --format osx --target ${{ matrix.target }}
       - name: Ad-hoc sign macOS app bundle
         if: runner.os == 'macOS'
         run: codesign --force --deep --sign - "target/${{ matrix.target }}/release/bundle/osx/restazy.app"
@@ -214,7 +214,7 @@ jobs:
             "dist/${{ steps.metadata.outputs.asset_name }}.zip"
       - name: Build desktop binary
         if: runner.os != 'macOS'
-        run: cargo build --release -p probe-desktop --target ${{ matrix.target }}
+        run: cargo build --release -p restazy-desktop --target ${{ matrix.target }}
       - name: Prepare desktop package directory
         if: runner.os != 'macOS'
         shell: bash

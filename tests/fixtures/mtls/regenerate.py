@@ -6,19 +6,19 @@ import tempfile
 
 
 BASE = Path(__file__).resolve().parent
-PASSWORD = "pass:probe-test-only-password"
+PASSWORD = "pass:restazy-test-only-password"
 
 
 def openssl(*args):
     subprocess.run(["openssl", *map(str, args)], check=True)
 
 
-with tempfile.TemporaryDirectory(prefix="probe-mtls-") as temporary:
+with tempfile.TemporaryDirectory(prefix="restazy-mtls-") as temporary:
     scratch = Path(temporary)
     ca_key = scratch / "ca-key.pem"
     openssl(
         "req", "-x509", "-newkey", "rsa:2048", "-nodes", "-keyout", ca_key,
-        "-out", BASE / "ca.pem", "-subj", "/CN=Probe test-only CA", "-days", "36500",
+        "-out", BASE / "ca.pem", "-subj", "/CN=Restazy test-only CA", "-days", "36500",
         "-addext", "basicConstraints=critical,CA:TRUE",
         "-addext", "keyUsage=critical,keyCertSign,cRLSign",
     )
@@ -30,7 +30,7 @@ with tempfile.TemporaryDirectory(prefix="probe-mtls-") as temporary:
         else:
             openssl("genrsa", "-traditional", "-out", key, "2048")
         csr = scratch / f"{name}.csr"
-        openssl("req", "-new", "-key", key, "-out", csr, "-subj", f"/CN=Probe test-only {name}")
+        openssl("req", "-new", "-key", key, "-out", csr, "-subj", f"/CN=Restazy test-only {name}")
         extensions = scratch / f"{name}.ext"
         extensions.write_text(
             "basicConstraints=critical,CA:FALSE\n"
@@ -41,7 +41,7 @@ with tempfile.TemporaryDirectory(prefix="probe-mtls-") as temporary:
         if name == "wrong-client":
             openssl(
                 "req", "-x509", "-key", key, "-out", certificate,
-                "-subj", "/CN=Probe untrusted test-only client", "-days", "36500",
+                "-subj", "/CN=Restazy untrusted test-only client", "-days", "36500",
                 "-addext", "basicConstraints=critical,CA:TRUE",
             )
         else:

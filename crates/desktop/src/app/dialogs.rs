@@ -1,8 +1,8 @@
 use std::{borrow::Cow, collections::BTreeMap, path::PathBuf};
 
 use gpui_kit::Action;
-use probe_core::{Environment, ImportDiagnostic, ImportDiagnosticSeverity, ItemKind, RequestKey};
-use probe_yaak::{YaakImportPreview, YaakWorkspaceSummary};
+use restazy_core::{Environment, ImportDiagnostic, ImportDiagnosticSeverity, ItemKind, RequestKey};
+use restazy_yaak::{YaakImportPreview, YaakWorkspaceSummary};
 
 use crate::{components, session::SessionState, user_config::ThemeMode};
 
@@ -19,7 +19,7 @@ pub(crate) struct EnvironmentManagerDialog {
     pub(crate) tab: super::EnvironmentTab,
     pub(crate) certificate_editor: Option<super::CertificateEditor>,
     pub(crate) certificates_scroll: gpui_kit::ScrollHandle,
-    pub(crate) certificate_metadata: Option<Vec<probe_http::CertificateInspection>>,
+    pub(crate) certificate_metadata: Option<Vec<restazy_http::CertificateInspection>>,
     pub(crate) certificate_metadata_refresh_pending: bool,
     pub(crate) certificate_generation: std::rc::Rc<()>,
     draft: Environment,
@@ -27,7 +27,8 @@ pub(crate) struct EnvironmentManagerDialog {
     pub(crate) variable_row_ids: Vec<u64>,
     pub(crate) next_variable_row_id: u64,
     // Invalidated by draft edits and workspace reconciliation; secret presence is rendered separately.
-    effective_rows: std::cell::OnceCell<std::rc::Rc<Vec<probe_core::EffectiveEnvironmentVariable>>>,
+    effective_rows:
+        std::cell::OnceCell<std::rc::Rc<Vec<restazy_core::EffectiveEnvironmentVariable>>>,
     #[cfg(test)]
     pub(crate) effective_row_builds: std::cell::Cell<usize>,
     pub(crate) active_field: Option<(
@@ -113,8 +114,8 @@ impl EnvironmentManagerDialog {
     pub(crate) fn edit_client_certificates(
         &mut self,
         update: impl FnOnce(
-            &mut Vec<probe_core::ClientCertificate>,
-            &mut Option<Vec<probe_http::CertificateInspection>>,
+            &mut Vec<restazy_core::ClientCertificate>,
+            &mut Option<Vec<restazy_http::CertificateInspection>>,
         ),
     ) {
         let mut metadata = self.certificate_metadata.take();
@@ -157,15 +158,15 @@ impl EnvironmentManagerDialog {
             return;
         }
         self.edit_client_certificates(|certificates, _metadata| match &mut certificates[index] {
-            probe_core::ClientCertificate::Pem { disabled, .. }
-            | probe_core::ClientCertificate::Pkcs12 { disabled, .. } => *disabled = !enabled,
+            restazy_core::ClientCertificate::Pem { disabled, .. }
+            | restazy_core::ClientCertificate::Pkcs12 { disabled, .. } => *disabled = !enabled,
         });
     }
 
     pub(crate) fn effective_rows(
         &self,
         environments: &[Environment],
-    ) -> std::rc::Rc<Vec<probe_core::EffectiveEnvironmentVariable>> {
+    ) -> std::rc::Rc<Vec<restazy_core::EffectiveEnvironmentVariable>> {
         self.effective_rows
             .get_or_init(|| {
                 #[cfg(test)]
@@ -173,7 +174,7 @@ impl EnvironmentManagerDialog {
                     self.effective_row_builds
                         .set(self.effective_row_builds.get() + 1);
                 }
-                std::rc::Rc::new(probe_core::effective_environment_variables(
+                std::rc::Rc::new(restazy_core::effective_environment_variables(
                     environments,
                     &self.draft,
                 ))
@@ -199,11 +200,11 @@ impl EnvironmentManagerDialog {
     #[cfg(test)]
     pub(crate) fn cached_effective_rows(
         &self,
-    ) -> Option<std::rc::Rc<Vec<probe_core::EffectiveEnvironmentVariable>>> {
+    ) -> Option<std::rc::Rc<Vec<restazy_core::EffectiveEnvironmentVariable>>> {
         self.effective_rows.get().cloned()
     }
 
-    pub(crate) fn add_variable(&mut self, variable: probe_core::EnvironmentVariable) {
+    pub(crate) fn add_variable(&mut self, variable: restazy_core::EnvironmentVariable) {
         self.draft_mut().variables.push(variable);
         self.variable_row_ids.push(self.next_variable_row_id);
         self.next_variable_row_id += 1;
@@ -299,7 +300,7 @@ pub(crate) enum ApplicationDialog {
     ConfirmPostmanEnvironmentImport {
         import: Box<super::postman_environment_import::PostmanEnvironmentImport>,
         workspace_path: Option<PathBuf>,
-        baseline: probe_opencollection::WorkspaceBaseline,
+        baseline: restazy_opencollection::WorkspaceBaseline,
         detail: String,
     },
     ConfirmPartialImport {

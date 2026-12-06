@@ -1,11 +1,11 @@
 # restazy
 
-[![Latest release](https://img.shields.io/github/v/release/crizant/probe)](https://github.com/crizant/probe/releases/latest)
-[![CI](https://github.com/crizant/probe/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/crizant/probe/actions/workflows/ci.yml)
-[![GitHub stars](https://img.shields.io/github/stars/crizant/probe)](https://github.com/crizant/probe)
-[![License: Apache-2.0](https://img.shields.io/github/license/crizant/probe)](LICENSE)
+[![Latest release](https://img.shields.io/github/v/release/crizant/restazy)](https://github.com/crizant/restazy/releases/latest)
+[![CI](https://github.com/crizant/restazy/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/crizant/restazy/actions/workflows/ci.yml)
+[![GitHub stars](https://img.shields.io/github/stars/crizant/restazy)](https://github.com/crizant/restazy)
+[![License: Apache-2.0](https://img.shields.io/github/license/crizant/restazy)](LICENSE)
 
-<img src="docs/assets/probe-app-icon.png" alt="restazy app icon" width="128" height="128" />
+<img src="docs/assets/restazy-app-icon.png" alt="restazy app icon" width="128" height="128" />
 
 A fast, native, local-first API client for macOS, Windows, and Linux.
 
@@ -60,7 +60,7 @@ To check response status codes and JSON fields, follow
 
 ## Installation
 
-Download the latest version of restazy for your platform from the [GitHub Releases](https://github.com/crizant/probe/releases) page.
+Download the latest version of restazy for your platform from the [GitHub Releases](https://github.com/crizant/restazy/releases) page.
 
 ### macOS
 
@@ -181,7 +181,7 @@ In Desktop, choose **Open Collection…** to open an OpenCollection YAML file or
 collection directory, select a request, and send it. Choose an environment when
 requests use variables.
 
-For workspaces stored in Git, add `.*.probe-lock` to the repository's `.gitignore`.
+For workspaces stored in Git, add `.*.restazy-lock` to the repository's `.gitignore`.
 It covers restazy's persistent lock sidecars in all nested directories. Keep these
 local files out of commits: checked-out sidecars can have permissions that prevent
 Unix saves, or belong to another user in a shared checkout. Leave sidecars in place while writers are running; see
@@ -261,8 +261,8 @@ documentation set. Start with the [documentation index](docs/README.md) when
 exploring the project.
 
 ```bash
-cargo run -p probe-cli -- --help
-cargo run -p probe-desktop
+cargo run -p restazy-cli -- --help
+cargo run -p restazy-desktop
 cargo fmt --check
 cargo clippy --all-targets --all-features
 cargo test

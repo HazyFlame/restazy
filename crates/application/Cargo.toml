@@ -1,5 +1,5 @@
 [package]
-name = "probe-application"
+name = "restazy-application"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -8,12 +8,12 @@ rust-version.workspace = true
 [dependencies]
 base64 = "0.22.1"
 url = "2.5.8"
-probe-core = { path = "../core" }
-probe-http = { path = "../http" }
-probe-opencollection = { path = "../opencollection" }
-probe-postman = { path = "../postman" }
-probe-yaak = { path = "../yaak" }
-probe-websocket = { path = "../websocket" }
+restazy-core = { path = "../core" }
+restazy-http = { path = "../http" }
+restazy-opencollection = { path = "../opencollection" }
+restazy-postman = { path = "../postman" }
+restazy-yaak = { path = "../yaak" }
+restazy-websocket = { path = "../websocket" }
 serde_json = "1"
 tokio = { version = "1.53.1", features = ["rt", "macros", "sync"] }
 

@@ -593,6 +593,15 @@ impl RequestProtocol {
             Self::WebSocket => None,
         }
     }
+
+    /// Returns the URL seeded into a newly created request.
+    #[must_use]
+    pub const fn default_url(self) -> Option<&'static str> {
+        match self {
+            Self::Http | Self::Graphql => Some("{{host}}/"),
+            Self::WebSocket => Some("wss://{{host}}/"),
+        }
+    }
 }
 
 /// The protocol of a native request and the body that belongs to that protocol.
@@ -1092,7 +1101,7 @@ impl Request {
         Ok(())
     }
 
-    /// Converts an owned request into the HTTP request consumed by Probe's engine.
+    /// Converts an owned request into the HTTP request consumed by Restazy's engine.
     ///
     /// Native GraphQL requests become GraphQL-over-HTTP: GET requests carry the selected
     /// operation in query parameters, other methods carry a JSON envelope body.

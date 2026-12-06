@@ -1,5 +1,5 @@
 use super::*;
-use probe_core::Documentation;
+use restazy_core::Documentation;
 
 fn environment_description(root: &std::path::Path, name: &str) -> Option<Documentation> {
     load_workspace(root)
@@ -16,7 +16,7 @@ fn yaml(path: &std::path::Path) -> serde_yaml_ng::Value {
 }
 
 pub(super) fn resolved_variable(
-    loaded: &probe_opencollection::LoadedWorkspace,
+    loaded: &restazy_opencollection::LoadedWorkspace,
     environment: &str,
     name: &str,
 ) -> Option<String> {
@@ -187,17 +187,17 @@ fn atomic_environment_source() -> String {
 }
 
 fn development_with_region(
-    loaded: &probe_opencollection::LoadedWorkspace,
-) -> probe_core::Environment {
+    loaded: &restazy_opencollection::LoadedWorkspace,
+) -> restazy_core::Environment {
     let mut replacement = loaded.workspace().environments()[1].clone();
     replacement.extends = None;
     replacement
         .variables
-        .push(probe_core::EnvironmentVariable::Plain(
-            probe_core::Variable {
+        .push(restazy_core::EnvironmentVariable::Plain(
+            restazy_core::Variable {
                 name: Some("region".to_owned()),
-                value: Some(probe_core::VariableValueSet::Single(
-                    probe_core::VariableValue::String("ap-southeast-2".to_owned()),
+                value: Some(restazy_core::VariableValueSet::Single(
+                    restazy_core::VariableValue::String("ap-southeast-2".to_owned()),
                 )),
                 disabled: false,
             },
@@ -608,11 +608,11 @@ fn environment_replace_preserves_unknown_fields_and_edits_secret_declarations() 
         .retain(|variable| variable.is_secret() || variable.name() != Some("host"));
     replacement
         .variables
-        .push(probe_core::EnvironmentVariable::Plain(
-            probe_core::Variable {
+        .push(restazy_core::EnvironmentVariable::Plain(
+            restazy_core::Variable {
                 name: Some("region".to_owned()),
-                value: Some(probe_core::VariableValueSet::Single(
-                    probe_core::VariableValue::String("ap-southeast-2".to_owned()),
+                value: Some(restazy_core::VariableValueSet::Single(
+                    restazy_core::VariableValue::String("ap-southeast-2".to_owned()),
                 )),
                 disabled: true,
             },
@@ -653,7 +653,7 @@ fn environment_replace_preserves_unknown_fields_and_edits_secret_declarations() 
 
     let mut base = loaded.workspace().environments()[0].clone();
     base.variables
-        .retain(|variable| matches!(variable, probe_core::EnvironmentVariable::Plain(_)));
+        .retain(|variable| matches!(variable, restazy_core::EnvironmentVariable::Plain(_)));
     let prepared = loaded.prepare_environment_replace("base", base).unwrap();
     let saved = prepared.execute().unwrap();
     loaded.complete_environment_replace(saved).unwrap();
@@ -667,7 +667,7 @@ fn environment_replace_preserves_unknown_fields_and_edits_secret_declarations() 
             .variables
             .iter()
             .any(|variable| matches!(variable,
-            probe_core::EnvironmentVariable::Secret(secret)
+            restazy_core::EnvironmentVariable::Secret(secret)
                 if secret.name.as_deref() == Some("secretToken")))
     );
     fs::remove_file(path).unwrap();
@@ -681,8 +681,8 @@ fn environment_replace_adds_and_renames_secret_declarations_without_values() {
     let mut development = loaded.workspace().environments()[1].clone();
     development
         .variables
-        .push(probe_core::EnvironmentVariable::Secret(
-            probe_core::SecretVariable {
+        .push(restazy_core::EnvironmentVariable::Secret(
+            restazy_core::SecretVariable {
                 name: Some("signingKey".to_owned()),
                 value_type: None,
                 disabled: false,
@@ -704,7 +704,7 @@ fn environment_replace_adds_and_renames_secret_declarations_without_values() {
         .variables
         .iter_mut()
         .find_map(|variable| match variable {
-            probe_core::EnvironmentVariable::Secret(secret)
+            restazy_core::EnvironmentVariable::Secret(secret)
                 if secret.name.as_deref() == Some("signingKey") =>
             {
                 Some(secret)
@@ -743,17 +743,17 @@ fn environment_replace_rejects_variable_name_collisions_without_writing() {
     replacement.variables.retain(|variable| {
         !matches!(
             variable,
-            probe_core::EnvironmentVariable::Secret(secret)
+            restazy_core::EnvironmentVariable::Secret(secret)
                 if secret.name.as_deref() == Some("secretToken")
         )
     });
     replacement
         .variables
-        .push(probe_core::EnvironmentVariable::Plain(
-            probe_core::Variable {
+        .push(restazy_core::EnvironmentVariable::Plain(
+            restazy_core::Variable {
                 name: Some("secretToken".to_owned()),
-                value: Some(probe_core::VariableValueSet::Single(
-                    probe_core::VariableValue::String("plain".to_owned()),
+                value: Some(restazy_core::VariableValueSet::Single(
+                    restazy_core::VariableValue::String("plain".to_owned()),
                 )),
                 disabled: false,
             },
@@ -980,14 +980,14 @@ fn environment_replace_updates_plain_and_existing_secret_without_leaking_value()
     let mut base = loaded.workspace().environments()[0].clone();
     for variable in &mut base.variables {
         match variable {
-            probe_core::EnvironmentVariable::Plain(plain)
+            restazy_core::EnvironmentVariable::Plain(plain)
                 if plain.name.as_deref() == Some("host") =>
             {
-                plain.value = Some(probe_core::VariableValueSet::Single(
-                    probe_core::VariableValue::String("changed.example".into()),
+                plain.value = Some(restazy_core::VariableValueSet::Single(
+                    restazy_core::VariableValue::String("changed.example".into()),
                 ));
             }
-            probe_core::EnvironmentVariable::Secret(secret)
+            restazy_core::EnvironmentVariable::Secret(secret)
                 if secret.name.as_deref() == Some("secretToken") =>
             {
                 secret.disabled = true;
@@ -1012,7 +1012,7 @@ fn environment_replace_updates_plain_and_existing_secret_without_leaking_value()
     );
     assert!(reloaded.workspace().environments()[0].variables.iter().any(
         |variable| matches!(variable,
-        probe_core::EnvironmentVariable::Secret(secret)
+        restazy_core::EnvironmentVariable::Secret(secret)
             if secret.name.as_deref() == Some("secretToken") && secret.disabled)
     ));
     fs::remove_file(path).unwrap();
@@ -1029,10 +1029,10 @@ fn environment_replace_plain_with_secret_removes_plaintext_value() {
         .iter_mut()
         .find(|variable| {
             matches!(variable,
-        probe_core::EnvironmentVariable::Plain(plain) if plain.name.as_deref() == Some("token"))
+        restazy_core::EnvironmentVariable::Plain(plain) if plain.name.as_deref() == Some("token"))
         })
         .unwrap();
-    *token = probe_core::EnvironmentVariable::Secret(probe_core::SecretVariable {
+    *token = restazy_core::EnvironmentVariable::Secret(restazy_core::SecretVariable {
         name: Some("token".to_owned()),
         value_type: None,
         disabled: false,
@@ -1450,7 +1450,7 @@ fn complete_environment_import_round_trips_without_changing_existing_environment
         assert!(matches!(
             loaded.prepare_environment_import(imported),
             Err(SaveError::Environment(
-                probe_core::EnvironmentResolutionError::DuplicateEnvironment(_)
+                restazy_core::EnvironmentResolutionError::DuplicateEnvironment(_)
             ))
         ));
         assert_eq!(loaded.workspace().environments(), in_memory.as_slice());

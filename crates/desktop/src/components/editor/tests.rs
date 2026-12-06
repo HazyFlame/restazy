@@ -9,7 +9,7 @@ use gpui_kit::{
 use super::core::detect_indentation;
 use super::*;
 use crate::theme::Theme;
-use probe_core::VariableStatus;
+use restazy_core::VariableStatus;
 
 #[test]
 fn editor_paint_style_uses_visible_caret_and_selection() {
@@ -377,7 +377,7 @@ fn path_placeholders_are_classified_apart_from_matching_environment_names() {
         VariableStatus::Missing
     );
 
-    let path_only = VariableContext::default().with_path_values(&[probe_core::QueryParameter {
+    let path_only = VariableContext::default().with_path_values(&[restazy_core::QueryParameter {
         name: "host".to_owned(),
         value: "42".to_owned(),
         disabled: false,
@@ -392,12 +392,12 @@ fn path_placeholders_are_classified_apart_from_matching_environment_names() {
     );
 
     let blank_or_disabled = VariableContext::default().with_path_values(&[
-        probe_core::QueryParameter {
+        restazy_core::QueryParameter {
             name: "blank".to_owned(),
             value: String::new(),
             disabled: false,
         },
-        probe_core::QueryParameter {
+        restazy_core::QueryParameter {
             name: "off".to_owned(),
             value: "kept".to_owned(),
             disabled: true,

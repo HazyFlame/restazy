@@ -1,6 +1,6 @@
 use super::*;
 
-impl ProbeApp {
+impl RestazyApp {
     /// Formats the active JSON or XML request body in place.
     pub(super) fn beautify_request_body(&mut self, key: RequestKey, cx: &mut Context<Self>) {
         let Some(request) = self

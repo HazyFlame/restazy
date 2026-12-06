@@ -19,7 +19,7 @@ fn inspect_temp_source(
         .unwrap()
         .as_nanos();
     let path = std::env::temp_dir().join(format!(
-        "probe-streaming-inspection-{}-{unique}.{suffix}",
+        "restazy-streaming-inspection-{}-{unique}.{suffix}",
         std::process::id()
     ));
     std::fs::write(&path, source).unwrap();

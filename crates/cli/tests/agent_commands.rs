@@ -5,7 +5,7 @@ use common::*;
 
 #[test]
 fn agent_help_and_unsupported_arguments() {
-    let output = probe().args(["agent", "--help"]).output().unwrap();
+    let output = restazy().args(["agent", "--help"]).output().unwrap();
     assert!(output.status.success());
     assert!(output.stderr.is_empty());
     assert!(String::from_utf8_lossy(&output.stdout).contains("install [--force] [--json]"));
@@ -18,7 +18,7 @@ fn agent_help_and_unsupported_arguments() {
         vec!["agent", "skill", "install", "--unknown"],
         vec!["agent", "skill", "install", "extra"],
     ] {
-        let output = probe().args(args).arg("--json").output().unwrap();
+        let output = restazy().args(args).arg("--json").output().unwrap();
         assert_eq!(output.status.code(), Some(2));
         let json: Value = serde_json::from_slice(&output.stdout).unwrap();
         assert_eq!(json["schemaVersion"], 1);
@@ -55,7 +55,7 @@ fn output_retrying_text_file_busy(command: &mut Command) -> std::process::Output
 fn moved_binary_installs_offline_without_a_repository_or_working_directory_dependency() {
     let home = temporary_path("agent-home");
     fs::create_dir(&home).unwrap();
-    let binary = home.join("probe");
+    let binary = home.join("restazy");
     fs::copy(env!("CARGO_BIN_EXE_restazy-cli"), &binary).unwrap();
     let invoke = |force: bool| {
         let mut command = Command::new(&binary);
@@ -68,7 +68,7 @@ fn moved_binary_installs_offline_without_a_repository_or_working_directory_depen
         }
         output_retrying_text_file_busy(&mut command)
     };
-    let skill = home.join(".agents/skills/probe");
+    let skill = home.join(".agents/skills/restazy");
     for changed in [true, false] {
         let output = invoke(false);
         assert!(
@@ -91,7 +91,7 @@ fn moved_binary_installs_offline_without_a_repository_or_working_directory_depen
     }
     assert_eq!(
         fs::read(skill.join("SKILL.md")).unwrap(),
-        include_bytes!("../../../.agents/skills/probe/SKILL.md")
+        include_bytes!("../../../.agents/skills/restazy/SKILL.md")
     );
     assert_eq!(
         fs::read(skill.join("references/cli.md")).unwrap(),
@@ -114,7 +114,7 @@ fn moved_binary_installs_offline_without_a_repository_or_working_directory_depen
     assert_eq!(json["changed"], false);
     assert_eq!(
         fs::read(skill.join("SKILL.md")).unwrap(),
-        include_bytes!("../../../.agents/skills/probe/SKILL.md")
+        include_bytes!("../../../.agents/skills/restazy/SKILL.md")
     );
     fs::remove_dir_all(home).unwrap();
 }

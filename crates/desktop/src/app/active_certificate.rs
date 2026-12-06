@@ -1,15 +1,15 @@
 //! Transient next-request certificate selection and preview. Never uses the native secret provider.
 use super::*;
 use crate::components::IconButtonHint;
-use probe_application::{CertificateOverride, CertificatePreview, CertificateRef};
+use restazy_application::{CertificateOverride, CertificatePreview, CertificateRef};
 
 #[derive(Clone, PartialEq)]
 struct Inputs {
     workspace: Option<PathBuf>,
     key: RequestKey,
     request: Request,
-    environments: Vec<probe_core::Environment>,
-    certificates: Vec<probe_core::ClientCertificate>,
+    environments: Vec<restazy_core::Environment>,
+    certificates: Vec<restazy_core::ClientCertificate>,
     selected: Option<String>,
     selection: CertificateOverride,
 }
@@ -21,8 +21,8 @@ impl Inputs {
         workspace: Option<&std::path::Path>,
         key: RequestKey,
         request: &Request,
-        environments: &[probe_core::Environment],
-        certificates: &[probe_core::ClientCertificate],
+        environments: &[restazy_core::Environment],
+        certificates: &[restazy_core::ClientCertificate],
         selected: Option<&str>,
     ) -> bool {
         self.workspace.as_deref() == workspace
@@ -39,7 +39,7 @@ impl Inputs {
 #[derive(Clone)]
 struct Candidate {
     reference: CertificateRef,
-    inspection: probe_http::CertificateInspection,
+    inspection: restazy_http::CertificateInspection,
     source: Option<PublicFileRevision>,
 }
 
@@ -80,13 +80,13 @@ impl PublicFileRevision {
     }
 }
 
-fn certificate_file(certificate: &probe_core::ClientCertificate) -> (&str, &'static str) {
+fn certificate_file(certificate: &restazy_core::ClientCertificate) -> (&str, &'static str) {
     match certificate {
-        probe_core::ClientCertificate::Pem {
+        restazy_core::ClientCertificate::Pem {
             certificate_file_path,
             ..
         } => (certificate_file_path, "PEM"),
-        probe_core::ClientCertificate::Pkcs12 {
+        restazy_core::ClientCertificate::Pkcs12 {
             pkcs12_file_path, ..
         } => (pkcs12_file_path, "PKCS#12"),
     }
@@ -94,15 +94,15 @@ fn certificate_file(certificate: &probe_core::ClientCertificate) -> (&str, &'sta
 
 fn public_source_revision(
     inputs: &Inputs,
-    certificate: &probe_core::ClientCertificate,
+    certificate: &restazy_core::ClientCertificate,
 ) -> Option<PublicFileRevision> {
     let (path, _) = certificate_file(certificate);
-    let environment = probe_core::resolve_environment_for_templates_with_provider(
+    let environment = restazy_core::resolve_environment_for_templates_with_provider(
         [path],
         &inputs.environments,
         inputs.selected.as_deref(),
         &[],
-        &probe_application::NoSecrets,
+        &restazy_application::NoSecrets,
         None,
     )
     .ok()?;
@@ -123,7 +123,7 @@ fn inspect_candidates(
     inputs: &Inputs,
     references: Vec<CertificateRef>,
     previous: &[Candidate],
-    mut inspect: impl FnMut(&probe_core::ClientCertificate) -> probe_http::CertificateInspection,
+    mut inspect: impl FnMut(&restazy_core::ClientCertificate) -> restazy_http::CertificateInspection,
 ) -> Vec<Candidate> {
     references
         .into_iter()
@@ -147,9 +147,9 @@ fn inspect_candidates(
                 })
                 .cloned();
             if source.is_some() && stable.is_none() {
-                inspection = probe_http::CertificateInspection {
+                inspection = restazy_http::CertificateInspection {
                     metadata: None,
-                    validation: Err(probe_http::HttpError::ClientConfiguration(
+                    validation: Err(restazy_http::HttpError::ClientConfiguration(
                         "Certificate changed during inspection; metadata will be refreshed.".into(),
                     )),
                 };
@@ -168,7 +168,7 @@ pub(super) struct ActiveCertificate {
     inputs: Option<Arc<Inputs>>,
     generation: Rc<()>,
     result: Option<CertificatePreview>,
-    inspection: Option<probe_http::CertificateInspection>,
+    inspection: Option<restazy_http::CertificateInspection>,
     candidates: Vec<Candidate>,
     pending: bool,
     visible_while_refreshing: bool,
@@ -214,7 +214,7 @@ impl ActiveCertificate {
         generation: &Rc<()>,
         current_matches: bool,
         result: CertificatePreview,
-        inspection: Option<probe_http::CertificateInspection>,
+        inspection: Option<restazy_http::CertificateInspection>,
     ) -> bool {
         if !Rc::ptr_eq(generation, &self.generation) || !current_matches {
             return false;
@@ -378,7 +378,7 @@ fn certificate_detail(
         )
 }
 
-impl ProbeApp {
+impl RestazyApp {
     fn certificate_preview_inputs(&self) -> Option<Inputs> {
         let loaded = self.loaded_workspace.as_ref()?;
         let request = self.active_request()?;
@@ -463,22 +463,24 @@ impl ProbeApp {
             let (result, inspection, candidates) = cx
                 .background_spawn(async move {
                     let inputs = worker_inputs;
-                    let resolution = probe_application::RequestResolution {
+                    let resolution = restazy_application::RequestResolution {
                         environments: &inputs.environments,
                         environment: inputs.selected.as_deref(),
                         client_certificates: &inputs.certificates,
                         certificate_override: Some(&inputs.selection),
                         ..Default::default()
                     };
-                    let result =
-                        probe_application::preview_client_certificate(&inputs.request, &resolution);
-                    let inspect = |certificate: &probe_core::ClientCertificate| {
-                        probe_application::inspect_certificate(
+                    let result = restazy_application::preview_client_certificate(
+                        &inputs.request,
+                        &resolution,
+                    );
+                    let inspect = |certificate: &restazy_core::ClientCertificate| {
+                        restazy_application::inspect_certificate(
                             certificate,
                             &inputs.environments,
                             inputs.selected.as_deref(),
-                            &probe_application::NoSecrets,
-                            &probe_http::ExecutionOptions {
+                            &restazy_application::NoSecrets,
+                            &restazy_http::ExecutionOptions {
                                 base_directory: inputs
                                     .workspace
                                     .as_deref()
@@ -490,7 +492,7 @@ impl ProbeApp {
                     };
                     let candidates = inspect_candidates(
                         &inputs,
-                        probe_application::certificate_candidates(&inputs.request, &resolution),
+                        restazy_application::certificate_candidates(&inputs.request, &resolution),
                         &previous,
                         inspect,
                     );
@@ -696,11 +698,11 @@ impl ProbeApp {
                     |name| format!("Environment: {name}"),
                 );
                 let path = match certificate {
-                    probe_core::ClientCertificate::Pem {
+                    restazy_core::ClientCertificate::Pem {
                         certificate_file_path,
                         ..
                     } => certificate_file_path,
-                    probe_core::ClientCertificate::Pkcs12 {
+                    restazy_core::ClientCertificate::Pkcs12 {
                         pkcs12_file_path, ..
                     } => pkcs12_file_path,
                 };
@@ -861,7 +863,7 @@ mod tests {
 
     #[test]
     fn pending_preview_rejects_tab_workspace_url_and_environment_changes() {
-        let loaded = probe_opencollection::load_workspace_from_str(include_str!(
+        let loaded = restazy_opencollection::load_workspace_from_str(include_str!(
             "../../../../tests/fixtures/opencollection/mtls-execution.yml"
         ))
         .unwrap();
@@ -913,7 +915,8 @@ mod tests {
             match_rule: "localhost:8443".into(),
         });
         let mut saved = inputs.clone();
-        if let probe_core::ClientCertificate::Pem { passphrase, .. } = &mut saved.certificates[0] {
+        if let restazy_core::ClientCertificate::Pem { passphrase, .. } = &mut saved.certificates[0]
+        {
             *passphrase = Some("updated".into());
         }
         state.set_inputs(Some(Arc::new(saved.clone())));
@@ -950,12 +953,12 @@ mod tests {
     fn preview_reuses_snapshots_and_observes_unsaved_variables(cx: &mut gpui_kit::TestAppContext) {
         cx.update(Theme::init);
         let window = cx.open_window(gpui_kit::size(px(1180.0), px(780.0)), |window, cx| {
-            ProbeApp::new(window, cx)
+            RestazyApp::new(window, cx)
         });
         window
             .update(cx, |view, _, cx| {
                 view.session_store = None;
-                let loaded = probe_opencollection::load_workspace_from_str(include_str!(
+                let loaded = restazy_opencollection::load_workspace_from_str(include_str!(
                     "../../../../tests/fixtures/opencollection/mtls-variables.yml"
                 ))
                 .unwrap();
@@ -1010,7 +1013,7 @@ mod tests {
                     &snapshot
                 ));
 
-                let loaded = probe_opencollection::load_workspace_from_str(include_str!(
+                let loaded = restazy_opencollection::load_workspace_from_str(include_str!(
                     "../../../../tests/fixtures/opencollection/phase4-environments.yml"
                 ))
                 .unwrap();
@@ -1030,18 +1033,18 @@ mod tests {
 
     #[test]
     fn public_inspection_retains_selection_with_unavailable_metadata_and_expired_dates() {
-        let loaded = probe_opencollection::load_workspace_from_str(include_str!(
+        let loaded = restazy_opencollection::load_workspace_from_str(include_str!(
             "../../../../tests/fixtures/opencollection/mtls-execution.yml"
         ))
         .unwrap();
         let certificate = &loaded.workspace().client_certificates()[0];
         let inspect = |certificate| {
-            probe_application::inspect_certificate(
+            restazy_application::inspect_certificate(
                 certificate,
                 &[],
                 None,
-                &probe_application::NoSecrets,
-                &probe_http::ExecutionOptions {
+                &restazy_application::NoSecrets,
+                &restazy_http::ExecutionOptions {
                     base_directory: Some(
                         std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
                             .join("../../tests/fixtures/mtls"),
@@ -1055,7 +1058,7 @@ mod tests {
         assert!(missing.metadata.is_none());
         assert!(missing.validation.is_err());
         let mut certificate = certificate.clone();
-        if let probe_core::ClientCertificate::Pem {
+        if let restazy_core::ClientCertificate::Pem {
             certificate_file_path,
             private_key_file_path,
             passphrase,
@@ -1074,8 +1077,8 @@ mod tests {
             Some("Certificate has expired.")
         );
     }
-    fn public_pem(path: &str) -> probe_core::ClientCertificate {
-        probe_core::ClientCertificate::Pem {
+    fn public_pem(path: &str) -> restazy_core::ClientCertificate {
+        restazy_core::ClientCertificate::Pem {
             domain: "localhost:8443".into(),
             certificate_file_path: path.into(),
             private_key_file_path: "must-not-be-read.pem".into(),
@@ -1085,15 +1088,15 @@ mod tests {
     }
 
     fn inspect_public(
-        certificate: &probe_core::ClientCertificate,
+        certificate: &restazy_core::ClientCertificate,
         inputs: &Inputs,
-    ) -> probe_http::CertificateInspection {
-        probe_application::inspect_certificate(
+    ) -> restazy_http::CertificateInspection {
+        restazy_application::inspect_certificate(
             certificate,
             &inputs.environments,
             inputs.selected.as_deref(),
-            &probe_application::NoSecrets,
-            &probe_http::ExecutionOptions {
+            &restazy_application::NoSecrets,
+            &restazy_http::ExecutionOptions {
                 base_directory: inputs
                     .workspace
                     .as_deref()
@@ -1114,7 +1117,7 @@ mod tests {
         let second = directory.path().join("second.pem");
         std::fs::copy(fixtures.join("client.pem"), &first).unwrap();
         std::fs::copy(&first, &second).unwrap();
-        let mut loaded = probe_opencollection::load_workspace_from_str(include_str!(
+        let mut loaded = restazy_opencollection::load_workspace_from_str(include_str!(
             "../../../../tests/fixtures/opencollection/mtls-variables.yml"
         ))
         .unwrap();
@@ -1247,7 +1250,7 @@ mod tests {
 
     #[test]
     fn option_labels_include_files_and_disambiguate_duplicate_subjects_without_losing_warnings() {
-        let loaded = probe_opencollection::load_workspace_from_str(include_str!(
+        let loaded = restazy_opencollection::load_workspace_from_str(include_str!(
             "../../../../tests/fixtures/opencollection/mtls-execution.yml"
         ))
         .unwrap();

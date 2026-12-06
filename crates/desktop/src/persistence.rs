@@ -1,6 +1,6 @@
 use std::collections::{BTreeMap, VecDeque};
 
-use probe_core::{Request, RequestDiffError, RequestKey, RequestUpdate};
+use restazy_core::{Request, RequestDiffError, RequestKey, RequestUpdate};
 
 #[derive(Debug, Default)]
 pub(crate) struct PersistenceState {
@@ -99,14 +99,14 @@ impl PersistenceState {
 
 #[cfg(test)]
 mod tests {
-    use probe_core::{
+    use restazy_core::{
         Collection, CollectionItem, GraphqlBody, GraphqlBodyVariant, GraphqlOperation, Request,
         RequestDiffError, RequestKind, RequestProtocolError, Workspace, WorkspaceItemRef,
     };
 
     use super::PersistenceState;
 
-    fn request_key() -> probe_core::RequestKey {
+    fn request_key() -> restazy_core::RequestKey {
         let workspace = Workspace::from_collection(Collection {
             items: vec![CollectionItem::Request(Request::default())],
             ..Collection::default()

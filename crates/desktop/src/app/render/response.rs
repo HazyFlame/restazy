@@ -14,7 +14,7 @@ fn response_tab_badge(theme: Theme, color: gpui_kit::Rgba) -> gpui_kit::Div {
         .bg(color.opacity(0.1))
 }
 
-impl ProbeApp {
+impl RestazyApp {
     pub(super) fn render_response_panel(
         &self,
         theme: Theme,
@@ -519,7 +519,7 @@ impl ProbeApp {
 
     fn render_assertion_summary(
         &self,
-        assertions: &[probe_application::AssertionResult],
+        assertions: &[restazy_application::AssertionResult],
         theme: Theme,
     ) -> gpui_kit::Stateful<gpui_kit::Div> {
         use crate::response_viewer::assertions::{counts, summary};
@@ -561,12 +561,12 @@ impl ProbeApp {
     fn render_assertion_result_row(
         &self,
         key: RequestKey,
-        result: &probe_application::AssertionResult,
-        declaration: Option<&probe_core::Assertion>,
+        result: &restazy_application::AssertionResult,
+        declaration: Option<&restazy_core::Assertion>,
         theme: Theme,
         cx: &mut Context<Self>,
     ) -> gpui_kit::Stateful<gpui_kit::Div> {
-        use probe_application::AssertionOutcome;
+        use restazy_application::AssertionOutcome;
         let index = result.index;
         let disabled = result.outcome == AssertionOutcome::Disabled;
         let failed = result.outcome == AssertionOutcome::Failed;
@@ -933,7 +933,7 @@ impl ProbeApp {
     fn render_response_image(
         &self,
         theme: Theme,
-        key: probe_core::RequestKey,
+        key: restazy_core::RequestKey,
         document: &PreparedDocument,
     ) -> gpui_kit::AnyElement {
         match document.image_preview.as_ref() {
@@ -1010,7 +1010,7 @@ impl ProbeApp {
     pub(super) fn render_response_body(
         &self,
         theme: Theme,
-        key: probe_core::RequestKey,
+        key: restazy_core::RequestKey,
         document: &PreparedDocument,
         cx: &mut Context<Self>,
     ) -> gpui_kit::AnyElement {
@@ -1167,7 +1167,7 @@ impl ProbeApp {
     pub(super) fn render_response_headers(
         &self,
         theme: Theme,
-        key: probe_core::RequestKey,
+        key: restazy_core::RequestKey,
         document: &PreparedDocument,
         cx: &mut Context<Self>,
     ) -> gpui_kit::AnyElement {
@@ -1204,7 +1204,7 @@ impl ProbeApp {
     pub(super) fn render_response_inspector(
         &self,
         theme: Theme,
-        key: probe_core::RequestKey,
+        key: restazy_core::RequestKey,
         document: &PreparedDocument,
         cx: &mut Context<Self>,
     ) -> gpui_kit::AnyElement {
@@ -1380,7 +1380,7 @@ impl ProbeApp {
     pub(super) fn render_inspector_list_row(
         &self,
         theme: Theme,
-        key: probe_core::RequestKey,
+        key: restazy_core::RequestKey,
         row: InspectListRow,
         document: &PreparedDocument,
         selected: Option<InspectSelection>,

@@ -7,7 +7,7 @@ enum EnvironmentCreation {
     Import(Box<PostmanEnvironmentImport>),
 }
 
-impl ProbeApp {
+impl RestazyApp {
     pub(super) fn close_workspace_now(&mut self, cx: &mut Context<Self>) {
         self.capture_session();
         self.execution.clear();
@@ -449,7 +449,7 @@ impl ProbeApp {
             .environments()
             .iter()
             .find(|environment| environment.name == original_name)
-            .map_or(probe_core::FieldPatch::Unchanged, |original| {
+            .map_or(restazy_core::FieldPatch::Unchanged, |original| {
                 super::documentation::patch(&original.description, &replacement.description)
             });
         let prepared = match loaded.prepare_environment_replace_with_description(
@@ -502,11 +502,11 @@ impl ProbeApp {
                 view.environment_save_task = None;
                 let result = result.and_then(|saved| {
                     if view.environment_save_workspace_path != view.workspace_path {
-                        return Err(probe_opencollection::SaveError::CommittedButNotIntegrated);
+                        return Err(restazy_opencollection::SaveError::CommittedButNotIntegrated);
                     }
                     view.loaded_workspace
                         .as_mut()
-                        .ok_or(probe_opencollection::SaveError::CommittedButNotIntegrated)?
+                        .ok_or(restazy_opencollection::SaveError::CommittedButNotIntegrated)?
                         .complete_environment_replace(saved)
                 });
                 match result {
@@ -539,7 +539,7 @@ impl ProbeApp {
                         view.clear_environment_dialog_error(cx);
                         view.show_toast(ToastIntent::Success, "Environment saved.", cx);
                     }
-                    Err(probe_opencollection::SaveError::CommittedButNotIntegrated) => {
+                    Err(restazy_opencollection::SaveError::CommittedButNotIntegrated) => {
                         view.environment_manager_close_after_save = false;
                         view.environment_save_workspace_path = None;
                         view.pending_close = None;
@@ -646,7 +646,7 @@ impl ProbeApp {
                             view.close_environment_manager_dialog(window, cx);
                         }
                     }
-                    Err(probe_opencollection::SaveError::CommittedButNotIntegrated) => {
+                    Err(restazy_opencollection::SaveError::CommittedButNotIntegrated) => {
                         view.environment_save_workspace_path = None;
                         view.pending_close = None;
                         view.recover_committed_save(save_workspace_path, None, window, cx);
@@ -674,11 +674,11 @@ impl ProbeApp {
         saved: CompletedEnvironmentDelete,
         name: &str,
         cx: &mut Context<Self>,
-    ) -> Result<bool, probe_opencollection::SaveError> {
+    ) -> Result<bool, restazy_opencollection::SaveError> {
         if self.environment_save_workspace_path != self.workspace_path
             || self.loaded_workspace.is_none()
         {
-            return Err(probe_opencollection::SaveError::CommittedButNotIntegrated);
+            return Err(restazy_opencollection::SaveError::CommittedButNotIntegrated);
         }
         let deleted_current = self
             .environment_manager_dialog
@@ -918,7 +918,7 @@ impl ProbeApp {
             let result = cx.background_spawn(async move {
                 let source = fs::read_to_string(path)
                     .map_err(|_| "Could not read the Postman environment JSON file.")?;
-                probe_postman::import_postman_environment(&source)
+                restazy_postman::import_postman_environment(&source)
                     .map(PostmanEnvironmentImport::from)
                     .map_err(|_| "Could not import: invalid or unsupported Postman environment JSON.")
             }).await;
@@ -1028,8 +1028,8 @@ impl ProbeApp {
                 self.show_environment_dialog_error(
                     if imported {
                         match error {
-                            probe_opencollection::SaveError::Environment(
-                                probe_core::EnvironmentResolutionError::DuplicateEnvironment(_)
+                            restazy_opencollection::SaveError::Environment(
+                                restazy_core::EnvironmentResolutionError::DuplicateEnvironment(_)
                             ) => "An environment with this name already exists. Nothing was imported.",
                             _ => "Could not import environment. The environment is invalid for this collection.",
                         }.to_owned()
@@ -1059,11 +1059,11 @@ impl ProbeApp {
                 view.environment_save_task = None;
                 let result = result.and_then(|saved| {
                     if view.environment_save_workspace_path != view.workspace_path {
-                        return Err(probe_opencollection::SaveError::CommittedButNotIntegrated);
+                        return Err(restazy_opencollection::SaveError::CommittedButNotIntegrated);
                     }
                     view.loaded_workspace
                         .as_mut()
-                        .ok_or(probe_opencollection::SaveError::CommittedButNotIntegrated)?
+                        .ok_or(restazy_opencollection::SaveError::CommittedButNotIntegrated)?
                         .complete_environment_create(saved)
                 });
                 match result {
@@ -1089,7 +1089,7 @@ impl ProbeApp {
                             view.pump_workspace_writes(window, cx);
                         }
                     }
-                    Err(probe_opencollection::SaveError::CommittedButNotIntegrated) => {
+                    Err(restazy_opencollection::SaveError::CommittedButNotIntegrated) => {
                         if imported {
                             view.secret_write_in_progress = false;
                             if imported_secrets.as_ref().is_some_and(|secrets| secrets.has_values()) {
@@ -1155,7 +1155,7 @@ fn environment_has_secret_declaration(
     environments: &[Environment],
     environment: &Environment,
 ) -> bool {
-    probe_core::effective_environment_variables(environments, environment)
+    restazy_core::effective_environment_variables(environments, environment)
         .iter()
         .any(|row| {
             row.variable.is_secret()

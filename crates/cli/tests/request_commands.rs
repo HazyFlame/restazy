@@ -19,7 +19,7 @@ fn request_get_keeps_secret_and_missing_header_and_auth_placeholders() {
     source.push_str("config:\n  environments:\n    - name: local\n      variables:\n        - name: token\n          secret: true\n");
     fs::write(&workspace, source).unwrap();
     for flags in [&[][..], &["--environment", "local"][..]] {
-        let output = probe()
+        let output = restazy()
             .args(["request", "get"])
             .arg(&workspace)
             .arg("items/0")
@@ -33,7 +33,7 @@ fn request_get_keeps_secret_and_missing_header_and_auth_placeholders() {
             assert_eq!(output.status.code(), Some(5), "{output:?}");
             assert!(output.stdout.is_empty());
             assert_eq!(output.stderr, b"error[secret_variable_unavailable]: secret variable has no runtime value: token\n");
-            let json = probe()
+            let json = restazy()
                 .args(["request", "get"])
                 .arg(&workspace)
                 .arg("items/0")
@@ -64,7 +64,7 @@ fn request_get_keeps_secret_and_missing_header_and_auth_placeholders() {
             environment
         );
         assert_eq!(output.stdout, expected.as_bytes());
-        let json = probe()
+        let json = restazy()
             .args(["request", "get"])
             .arg(&workspace)
             .arg("items/0")
@@ -94,7 +94,7 @@ fn header_only_secrets_do_not_hide_the_effective_initial_url() {
     let mut source = fs::read_to_string(&workspace).unwrap();
     source.push_str("config:\n  environments:\n    - name: local\n      variables:\n        - name: token\n          secret: true\n");
     fs::write(&workspace, source).unwrap();
-    let output = probe()
+    let output = restazy()
         .args(["request", "run"])
         .arg(&workspace)
         .args([
@@ -142,7 +142,7 @@ fn runtime_environment_secret_reaches_http_but_is_redacted_everywhere_presented(
     let (server_url, server) = serve_once(TEST_SECRET.as_bytes().to_vec(), "text/plain");
     let workspace = secret_runtime_fixture(&server_url);
     let source = fs::read(&workspace).unwrap();
-    let output = probe()
+    let output = restazy()
         .args(["request", "run"])
         .arg(&workspace)
         .arg("items/0")
@@ -178,7 +178,7 @@ fn runtime_environment_secret_reaches_http_but_is_redacted_everywhere_presented(
 #[test]
 fn secret_dry_run_override_and_missing_value_fail_closed() {
     let workspace = secret_runtime_fixture("http://127.0.0.1:1");
-    let dry = probe()
+    let dry = restazy()
         .args(["request", "run"])
         .arg(&workspace)
         .arg("items/0")
@@ -196,7 +196,7 @@ fn secret_dry_run_override_and_missing_value_fail_closed() {
     assert!(dry.status.success());
     assert!(!String::from_utf8_lossy(&dry.stdout).contains(TEST_SECRET));
 
-    let override_output = probe()
+    let override_output = restazy()
         .args(["request", "run"])
         .arg(&workspace)
         .arg("items/0")
@@ -212,7 +212,7 @@ fn secret_dry_run_override_and_missing_value_fail_closed() {
     assert!(override_output.status.success());
     assert!(!String::from_utf8_lossy(&override_output.stdout).contains(TEST_SECRET));
 
-    let missing = probe()
+    let missing = restazy()
         .args(["request", "run"])
         .arg(&workspace)
         .arg("items/0")
@@ -254,7 +254,7 @@ fn graphql_runtime_secret_is_sent_and_presentation_retains_reference() {
         .replace("operationName: Viewer", "operationName: '{{login}}'")
         .replace("enabled\\\":true", "enabled\\\":\\\"{{login}}\\\"");
     fs::write(&workspace, source).unwrap();
-    let output = probe()
+    let output = restazy()
         .args(["request", "run"])
         .arg(&workspace)
         .arg("items/0")
@@ -294,7 +294,7 @@ fn failed_http_execution_does_not_print_secret_url_or_diagnostic() {
         .unwrap()
         .replace("/users/{{userId}}", "/users/{{token}}");
     fs::write(&workspace, source).unwrap();
-    let output = probe()
+    let output = restazy()
         .args(["request", "run"])
         .arg(&workspace)
         .arg("items/0")
@@ -322,7 +322,7 @@ fn dry_run_without_resolution_options_preserves_literal_templates() {
         "http://example.invalid/{{unfinished",
     );
     fs::write(&workspace, source).unwrap();
-    let output = probe()
+    let output = restazy()
         .args(["request", "run"])
         .arg(&workspace)
         .arg("items/0")
@@ -331,7 +331,7 @@ fn dry_run_without_resolution_options_preserves_literal_templates() {
         .unwrap();
     assert!(output.status.success());
     assert!(String::from_utf8_lossy(&output.stdout).contains("{{unfinished"));
-    let provider_only = probe()
+    let provider_only = restazy()
         .args(["request", "run"])
         .arg(&workspace)
         .arg("items/0")
@@ -350,7 +350,7 @@ fn secret_provider_accepts_only_one_supported_backend() {
         vec!["--secret-provider", "file"],
         vec!["--secret-provider", "env", "--secret-provider", "env"],
     ] {
-        let output = probe()
+        let output = restazy()
             .args(["request", "run"])
             .arg(&workspace)
             .arg("items/0")
@@ -394,7 +394,7 @@ fn run_value_options_require_values_before_another_option() {
             "--output requires a non-empty value",
         ),
     ] {
-        let output = probe()
+        let output = restazy()
             .args(["request", "run"])
             .arg(&workspace)
             .arg("items/0")
@@ -413,13 +413,13 @@ fn run_value_options_require_values_before_another_option() {
 #[test]
 fn lists_requests_deterministically_as_json() {
     let path = fixture("unbundled");
-    let first = probe()
+    let first = restazy()
         .args(["request", "list"])
         .arg(&path)
         .arg("--json")
         .output()
         .expect("first list command should run");
-    let second = probe()
+    let second = restazy()
         .args(["request", "list"])
         .arg(&path)
         .arg("--json")
@@ -433,7 +433,7 @@ fn lists_requests_deterministically_as_json() {
     assert_eq!(value["requests"][0]["selector"], "health.yml");
     assert_eq!(value["requests"][1]["selector"], "users/list-users.yml");
 
-    let human = probe()
+    let human = restazy()
         .args(["request", "list"])
         .arg(&path)
         .output()
@@ -451,7 +451,7 @@ fn lists_requests_deterministically_as_json() {
 
 #[test]
 fn request_list_includes_type_field() {
-    let output = probe()
+    let output = restazy()
         .args(["request", "list"])
         .arg(fixture("graphql-http.yml"))
         .arg("--json")
@@ -479,7 +479,7 @@ fn reads_a_bundled_workspace_from_stdin() {
 
 #[test]
 fn quiet_mode_suppresses_success_output() {
-    let output = probe()
+    let output = restazy()
         .args(["collection", "validate"])
         .arg(fixture("unbundled"))
         .arg("--quiet")
@@ -493,7 +493,7 @@ fn quiet_mode_suppresses_success_output() {
 
 #[test]
 fn gets_request_by_repository_selector() {
-    let output = probe()
+    let output = restazy()
         .args(["request", "get"])
         .arg(fixture("unbundled"))
         .arg("users/list-users.yml")
@@ -513,7 +513,7 @@ fn gets_request_by_repository_selector() {
 
 #[test]
 fn gets_complete_request_json_contract() {
-    let output = probe()
+    let output = restazy()
         .args(["request", "get"])
         .arg(fixture("phase1-bundled.yml"))
         .arg("items/0/items/0")
@@ -543,7 +543,7 @@ fn gets_complete_request_json_contract() {
 
 #[test]
 fn gets_first_class_graphql_fields_as_json() {
-    let output = probe()
+    let output = restazy()
         .args(["request", "get"])
         .arg(fixture("graphql-http.yml"))
         .args(["items/0", "--environment", "local", "--json"])
@@ -563,7 +563,7 @@ fn gets_first_class_graphql_fields_as_json() {
 fn sets_and_persists_request_fields_as_json() {
     let workspace = temporary_path("phase7-workspace.yml");
     fs::copy(fixture("phase1-round-trip.yml"), &workspace).unwrap();
-    let output = probe()
+    let output = restazy()
         .args(["request", "set"])
         .arg(&workspace)
         .arg("items/0")
@@ -588,7 +588,7 @@ fn sets_and_persists_request_fields_as_json() {
     assert_eq!(value["method"], "PUT");
     assert_eq!(value["url"], "https://api.example.com/pets/42");
 
-    let inspect = probe()
+    let inspect = restazy()
         .args(["request", "get"])
         .arg(&workspace)
         .args(["items/0", "--json"])
@@ -615,7 +615,7 @@ fn sets_and_persists_request_fields_as_json() {
 fn sets_and_persists_graphql_fields_as_json() {
     let workspace = temporary_path("graphql-set-workspace.yml");
     fs::copy(fixture("graphql-http.yml"), &workspace).unwrap();
-    let output = probe()
+    let output = restazy()
         .args(["request", "set"])
         .arg(&workspace)
         .arg("items/0")
@@ -634,7 +634,7 @@ fn sets_and_persists_graphql_fields_as_json() {
     assert_eq!(value["graphql"]["variables"]["includeName"], true);
     assert_eq!(value["graphql"]["operationName"], "Viewer");
 
-    let operation = probe()
+    let operation = restazy()
         .args(["request", "set"])
         .arg(&workspace)
         .arg("items/0")
@@ -656,7 +656,7 @@ fn sets_and_persists_graphql_fields_as_json() {
         1
     );
 
-    let cleared = probe()
+    let cleared = restazy()
         .args(["request", "set"])
         .arg(&workspace)
         .arg("items/0")
@@ -676,7 +676,7 @@ fn sets_and_persists_graphql_fields_as_json() {
     assert!(value["graphql"]["extensions"].is_null());
     assert!(value["graphql"]["query"].is_string());
 
-    let cleared_name = probe()
+    let cleared_name = restazy()
         .args(["request", "set"])
         .arg(&workspace)
         .arg("items/0")
@@ -699,7 +699,7 @@ fn graphql_operation_name_handles_literal_null_string_vs_json_null() {
     let workspace = temporary_path("graphql-null-test.yml");
     fs::copy(fixture("graphql-http.yml"), &workspace).unwrap();
 
-    let set_literal_null = probe()
+    let set_literal_null = restazy()
         .args(["request", "set"])
         .arg(&workspace)
         .arg("items/0")
@@ -710,7 +710,7 @@ fn graphql_operation_name_handles_literal_null_string_vs_json_null() {
     let value: Value = serde_json::from_slice(&set_literal_null.stdout).unwrap();
     assert_eq!(value["graphql"]["operationName"], "null");
 
-    let clear_with_json_null = probe()
+    let clear_with_json_null = restazy()
         .args(["request", "set"])
         .arg(&workspace)
         .arg("items/0")
@@ -729,7 +729,7 @@ fn graphql_operation_name_rejects_non_string() {
     let workspace = temporary_path("graphql-bad-op-name.yml");
     fs::copy(fixture("graphql-http.yml"), &workspace).unwrap();
 
-    let output = probe()
+    let output = restazy()
         .args(["request", "set"])
         .arg(&workspace)
         .args(["items/0", "--graphql-operation-name", "123", "--json"])
@@ -758,7 +758,7 @@ fn graphql_set_rejects_invalid_variables_and_http_targets() {
         ),
         (&[][..], "request is not a native GraphQL request"),
     ] {
-        let output = probe()
+        let output = restazy()
             .args(["request", "set"])
             .arg(fixture("phase1-round-trip.yml"))
             .args([
@@ -783,7 +783,7 @@ fn graphql_create_with_query_implies_graphql_type() {
     let workspace = temporary_path("graphql-create-implied.yml");
     fs::copy(fixture("phase1-round-trip.yml"), &workspace).unwrap();
 
-    let output = probe()
+    let output = restazy()
         .args(["request", "create"])
         .arg(&workspace)
         .args([
@@ -800,7 +800,7 @@ fn graphql_create_with_query_implies_graphql_type() {
     let value: Value = serde_json::from_slice(&output.stdout).unwrap();
     assert_eq!(value["operation"], "create");
 
-    let get_output = probe()
+    let get_output = restazy()
         .args(["request", "get"])
         .arg(&workspace)
         .args([value["selector"].as_str().unwrap(), "--json"])
@@ -822,7 +822,7 @@ fn graphql_create_rejects_conflicting_http_type() {
     let workspace = temporary_path("graphql-create-conflict.yml");
     fs::copy(fixture("phase1-round-trip.yml"), &workspace).unwrap();
 
-    let output = probe()
+    let output = restazy()
         .args(["request", "create"])
         .arg(&workspace)
         .args([
@@ -860,7 +860,7 @@ fn graphql_get_rejects_ambiguous_body_variants() {
         ),
     )
     .unwrap();
-    let output = probe()
+    let output = restazy()
         .args(["request", "get"])
         .arg(&workspace)
         .args(["items/0", "--json"])
@@ -881,7 +881,7 @@ fn graphql_get_rejects_ambiguous_body_variants() {
 
 #[test]
 fn reports_graphql_variable_locations() {
-    let output = probe()
+    let output = restazy()
         .args(["request", "variables"])
         .arg(fixture("graphql-http.yml"))
         .args(["items/0", "--environment", "local", "--json"])
@@ -903,7 +903,7 @@ fn reports_graphql_variable_locations() {
 
 #[test]
 fn gets_graphql_fields_in_human_output() {
-    let output = probe()
+    let output = restazy()
         .args(["request", "get"])
         .arg(fixture("graphql-http.yml"))
         .args(["items/0", "--environment", "local"])
@@ -920,7 +920,7 @@ fn gets_graphql_fields_in_human_output() {
 
 #[test]
 fn set_requires_at_least_one_explicit_field() {
-    let output = probe()
+    let output = restazy()
         .args(["request", "set"])
         .arg(fixture("phase1-round-trip.yml"))
         .args(["items/0", "--json"])
@@ -1002,7 +1002,7 @@ fn mutating_commands_reject_stdin_as_read_only() {
 
 #[test]
 fn gets_request_resolved_with_selected_environment() {
-    let output = probe()
+    let output = restazy()
         .args(["request", "get"])
         .arg(fixture("phase4-environments.yml"))
         .arg("items/0")
@@ -1027,7 +1027,7 @@ fn gets_request_resolved_with_selected_environment() {
 #[test]
 fn discovers_request_variables_as_versioned_deterministic_json() {
     let command = || {
-        probe()
+        restazy()
             .args(["request", "variables"])
             .arg(fixture("phase4-environments.yml"))
             .arg("items/0")
@@ -1081,7 +1081,7 @@ fn discovers_missing_and_secret_variables_without_resolving_values() {
         ("items/1", "missing", false, false),
         ("items/2", "secretToken", true, true),
     ] {
-        let output = probe()
+        let output = restazy()
             .args(["request", "variables"])
             .arg(fixture("phase4-environments.yml"))
             .arg(selector)
@@ -1100,7 +1100,7 @@ fn discovers_missing_and_secret_variables_without_resolving_values() {
         assert_eq!(variable["secret"], secret);
     }
 
-    let missing_environment = probe()
+    let missing_environment = restazy()
         .args(["request", "variables"])
         .arg(fixture("phase4-environments.yml"))
         .arg("items/0")
@@ -1114,7 +1114,7 @@ fn discovers_missing_and_secret_variables_without_resolving_values() {
 
 #[test]
 fn renders_request_variables_for_humans_and_rejects_runtime_values() {
-    let output = probe()
+    let output = restazy()
         .args(["request", "variables"])
         .arg(fixture("phase4-environments.yml"))
         .arg("items/2")
@@ -1129,7 +1129,7 @@ fn renders_request_variables_for_humans_and_rejects_runtime_values() {
         "NAME         DEFINED  SECRET  USED IN\nbaseUrl      true     false   url\nsecretToken  true     true    header: Authorization\n"
     );
 
-    let rejected = probe()
+    let rejected = restazy()
         .args(["request", "variables"])
         .arg(fixture("phase4-environments.yml"))
         .arg("items/2")
@@ -1146,7 +1146,7 @@ fn reports_environment_resolution_errors() {
         ("items/0", "production", "environment_not_found"),
         ("items/2", "development", "secret_variable_unavailable"),
     ] {
-        let output = probe()
+        let output = restazy()
             .args(["request", "get"])
             .arg(fixture("phase4-environments.yml"))
             .arg(selector)
@@ -1161,7 +1161,7 @@ fn reports_environment_resolution_errors() {
 
 #[test]
 fn get_preserves_undefined_request_variables() {
-    let output = probe()
+    let output = restazy()
         .args(["request", "get"])
         .arg(fixture("phase4-environments.yml"))
         .arg("items/1")
@@ -1177,7 +1177,7 @@ fn get_preserves_undefined_request_variables() {
 #[test]
 fn strict_variables_rejects_undefined_request_variables() {
     for action in ["get", "run"] {
-        let output = probe()
+        let output = restazy()
             .args(["request", action])
             .arg(fixture("phase4-environments.yml"))
             .arg("items/1")
@@ -1195,7 +1195,7 @@ fn strict_variables_rejects_undefined_request_variables() {
         assert_eq!(value["error"]["category"], "missing_variable");
     }
 
-    let output = probe()
+    let output = restazy()
         .args(["request", "get"])
         .arg(fixture("phase4-environments.yml"))
         .arg("items/1")
@@ -1209,7 +1209,7 @@ fn strict_variables_rejects_undefined_request_variables() {
 
 #[test]
 fn reports_request_not_found_as_structured_error() {
-    let output = probe()
+    let output = restazy()
         .args(["request", "get"])
         .arg(fixture("unbundled"))
         .arg("missing.yml")
@@ -1227,7 +1227,7 @@ fn reports_request_not_found_as_structured_error() {
 
 #[test]
 fn quiet_mode_preserves_failure_diagnostics_and_status() {
-    let output = probe()
+    let output = restazy()
         .args(["request", "get"])
         .arg(fixture("unbundled"))
         .arg("missing.yml")
@@ -1244,7 +1244,7 @@ fn quiet_mode_preserves_failure_diagnostics_and_status() {
 fn executes_request_as_deterministic_json() {
     let (server_url, server) = serve_once(b"{\"result\":\"ok\"}".to_vec(), "application/json");
     let workspace = runtime_fixture(&server_url);
-    let output = probe()
+    let output = restazy()
         .args(["request", "run"])
         .arg(&workspace)
         .arg("items/0")
@@ -1273,7 +1273,7 @@ fn executes_request_as_deterministic_json() {
             .head
             .contains("authorization: Bearer cli-token\r\n")
     );
-    assert!(captured.head.contains("x-probe: phase-five\r\n"));
+    assert!(captured.head.contains("x-restazy: phase-five\r\n"));
     assert_eq!(captured.body, b"{\"source\":\"cli\"}");
     fs::remove_file(workspace).unwrap();
 }
@@ -1281,7 +1281,7 @@ fn executes_request_as_deterministic_json() {
 #[test]
 fn relative_file_body_is_read_from_the_workspace_directory() {
     let (server_url, server) = serve_once(Vec::new(), "text/plain");
-    let output = probe()
+    let output = restazy()
         .args(["request", "run"])
         .arg(fixture("relative-file-body.yml"))
         .args([
@@ -1317,7 +1317,7 @@ fn executes_graphql_json_envelopes_and_preserves_application_errors() {
         let response = r#"{"data":{"viewer":{"login":"octocat"}},"errors":[{"message":"viewer is unavailable"}]}"#;
         let (server_url, server) = serve_once(response.as_bytes().to_vec(), "application/json");
         let workspace = graphql_runtime_fixture(&server_url);
-        let mut command = probe();
+        let mut command = restazy();
         command
             .args(["request", "run"])
             .arg(&workspace)
@@ -1375,7 +1375,7 @@ fn executes_native_graphql_get_with_query_parameters() {
             .replace("method: POST", "method: GET"),
     )
     .unwrap();
-    let output = probe()
+    let output = restazy()
         .args(["request", "run"])
         .arg(&workspace)
         .args(["items/0", "--environment", "local", "--json"])
@@ -1397,7 +1397,7 @@ fn executes_native_graphql_get_with_query_parameters() {
 fn native_graphql_runtime_variables_override_the_environment() {
     let (server_url, server) = serve_once(br#"{"data":{}}"#.to_vec(), "application/json");
     let workspace = graphql_runtime_fixture(&server_url);
-    let output = probe()
+    let output = restazy()
         .args(["request", "run"])
         .arg(&workspace)
         .args([
@@ -1423,7 +1423,7 @@ fn run_uses_runtime_variables_without_an_environment_and_does_not_persist_them()
     let (server_url, server) = serve_once(Vec::new(), "text/plain");
     let workspace = runtime_variables_fixture(&server_url);
     let before = fs::read(&workspace).unwrap();
-    let output = probe()
+    let output = restazy()
         .args(["request", "run"])
         .arg(&workspace)
         .arg("items/0")
@@ -1455,7 +1455,7 @@ fn run_runtime_variables_override_a_selected_environment_and_last_value_wins() {
     let (server_url, server) = serve_once(Vec::new(), "text/plain");
     let workspace = runtime_variables_fixture(&server_url);
     let before = fs::read(&workspace).unwrap();
-    let output = probe()
+    let output = restazy()
         .args(["request", "run"])
         .arg(&workspace)
         .arg("items/0")
@@ -1488,7 +1488,7 @@ fn run_runtime_variables_override_a_selected_environment_and_last_value_wins() {
 #[test]
 fn run_rejects_malformed_runtime_variables_without_exposing_the_value() {
     for value in ["missing-separator", "=secret-value"] {
-        let output = probe()
+        let output = restazy()
             .args(["request", "run"])
             .arg(fixture("phase-runtime-variables.yml"))
             .args(["items/0", "--var", value, "--json"])
@@ -1520,7 +1520,7 @@ fn effective_request_urls_do_not_look_like_redirects() {
         let (base_url, server) = serve_once(b"hello".to_vec(), "text/plain");
         let url = format!("{}{path}", base_url.replacen("http:", "HTTP:", 1));
         let workspace = run_url_fixture(&url, parameters);
-        let output = probe()
+        let output = restazy()
             .args(["request", "run"])
             .arg(&workspace)
             .arg("items/0")
@@ -1557,7 +1557,7 @@ fn secret_bearing_urls_keep_references_in_human_and_json_output() {
         let mut source = fs::read_to_string(&workspace).unwrap();
         source.push_str("config:\n  environments:\n    - name: local\n      variables:\n        - name: token\n          secret: true\n");
         fs::write(&workspace, source).unwrap();
-        let mut command = probe();
+        let mut command = restazy();
         command
             .args(["request", "run"])
             .arg(&workspace)
@@ -1618,7 +1618,7 @@ fn real_redirects_show_the_final_url_and_keep_json_unchanged() {
             write!(stream, "HTTP/1.1 302 Found\r\nLocation: {location}\r\nContent-Length: 0\r\nConnection: close\r\n\r\n").unwrap();
         });
         let workspace = run_url_fixture(&initial_url, "");
-        let mut command = probe();
+        let mut command = restazy();
         command
             .args(["request", "run"])
             .arg(&workspace)
@@ -1707,7 +1707,7 @@ fn json_response_includes_headers_with_or_without_show_headers() {
 
 #[test]
 fn show_headers_uses_standard_flag_validation_and_help() {
-    let output = probe()
+    let output = restazy()
         .args(["request", "run", "--show-headers", "--show-headers"])
         .output()
         .unwrap();
@@ -1717,7 +1717,7 @@ fn show_headers_uses_standard_flag_validation_and_help() {
             .contains("--show-headers may only be specified once")
     );
     for args in [&["--help"][..], &["request", "run", "--help"][..]] {
-        let output = probe().args(args).output().unwrap();
+        let output = restazy().args(args).output().unwrap();
         assert!(output.status.success());
         assert!(String::from_utf8_lossy(&output.stdout).contains("--show-headers"));
     }
@@ -1787,7 +1787,7 @@ fn run_response_output(body: &str, content_type: &'static str, json: bool) -> St
 fn run_response_with_flags(body: &str, content_type: &'static str, flags: &[&str]) -> String {
     let (server_url, server) = serve_once(body.as_bytes().to_vec(), content_type);
     let workspace = runtime_fixture(&server_url);
-    let mut command = probe();
+    let mut command = restazy();
     command
         .args(["request", "run"])
         .arg(&workspace)
@@ -1809,7 +1809,7 @@ fn writes_response_body_to_an_explicit_file() {
         let (server_url, server) = serve_once(response_body.clone(), "application/octet-stream");
         let workspace = runtime_fixture(&server_url);
         let body_output = temporary_path("response.bin");
-        let mut command = probe();
+        let mut command = restazy();
         command
             .args(["request", "run"])
             .arg(&workspace)
@@ -1849,7 +1849,7 @@ fn omits_large_response_body_from_stdout() {
         let response_body = vec![b'x'; MAX_IN_MEMORY_RESPONSE_BYTES + 1];
         let (server_url, server) = serve_once(response_body, "text/plain");
         let workspace = runtime_fixture(&server_url);
-        let mut command = probe();
+        let mut command = restazy();
         command
             .args(["request", "run"])
             .arg(&workspace)
@@ -1883,7 +1883,7 @@ fn binary_response_body_is_omitted_without_changing_json() {
     for json in [false, true] {
         let (server_url, server) = serve_once(vec![0, 159, 146, 150], "application/octet-stream");
         let workspace = runtime_fixture(&server_url);
-        let mut command = probe();
+        let mut command = restazy();
         command.args(["request", "run"]).arg(&workspace).args([
             "items/0",
             "--environment",
@@ -1920,7 +1920,7 @@ fn run_sends_undefined_request_variables() {
     let workspace = temporary_path("undefined-variable.yml");
     let source = fs::read_to_string(fixture("phase4-environments.yml")).unwrap();
     fs::write(&workspace, source.replace("https://{{host}}", &server_url)).unwrap();
-    let output = probe()
+    let output = restazy()
         .args(["request", "run"])
         .arg(&workspace)
         .arg("items/1")
@@ -1947,7 +1947,7 @@ fn dry_run_resolves_without_opening_a_network_connection() {
         .expect("listener should be non-blocking");
     let server_url = format!("http://{}", listener.local_addr().unwrap());
     let workspace = runtime_fixture(&server_url);
-    let output = probe()
+    let output = restazy()
         .args(["request", "run"])
         .arg(&workspace)
         .arg("items/0")
@@ -1980,7 +1980,7 @@ fn dry_run_resolves_without_opening_a_network_connection() {
 
 #[test]
 fn dry_run_applies_environment_and_runtime_variables() {
-    let output = probe()
+    let output = restazy()
         .args(["request", "run"])
         .arg(fixture("phase4-environments.yml"))
         .arg("items/0")
@@ -2001,7 +2001,7 @@ fn dry_run_applies_environment_and_runtime_variables() {
         "GET https://dev.example.com/us/users\n"
     );
 
-    let json = probe()
+    let json = restazy()
         .args(["request", "run"])
         .arg(fixture("phase4-environments.yml"))
         .arg("items/0")
@@ -2024,7 +2024,7 @@ fn dry_run_applies_environment_and_runtime_variables() {
 
 #[test]
 fn dry_run_fails_closed_when_a_secret_variable_is_unavailable() {
-    let output = probe()
+    let output = restazy()
         .args(["request", "run"])
         .arg(fixture("phase4-environments.yml"))
         .arg("items/2")
@@ -2046,7 +2046,7 @@ fn dry_run_fails_closed_when_a_secret_variable_is_unavailable() {
 
 #[test]
 fn dry_run_rejects_an_output_file() {
-    let output = probe()
+    let output = restazy()
         .args(["request", "run"])
         .arg(fixture("phase4-environments.yml"))
         .arg("items/0")
@@ -2061,7 +2061,7 @@ fn dry_run_rejects_an_output_file() {
 
 #[test]
 fn distinguishes_invalid_workspace() {
-    let output = probe()
+    let output = restazy()
         .args(["collection", "validate"])
         .arg(fixture("does-not-exist.yml"))
         .arg("--json")
@@ -2076,7 +2076,7 @@ fn distinguishes_invalid_workspace() {
 
 #[test]
 fn distinguishes_invalid_arguments() {
-    let output = probe()
+    let output = restazy()
         .args(["unknown", "command", "--json"])
         .output()
         .expect("invalid command should run");
@@ -2091,7 +2091,7 @@ fn distinguishes_invalid_arguments() {
 
 #[test]
 fn rejects_json_and_quiet_together_as_structured_error() {
-    let output = probe()
+    let output = restazy()
         .args(["collection", "validate"])
         .arg(fixture("unbundled"))
         .args(["--json", "--quiet"])
@@ -2106,7 +2106,7 @@ fn rejects_json_and_quiet_together_as_structured_error() {
 }
 
 fn request_json(workspace: &std::path::Path, selector: &str) -> Value {
-    let output = probe()
+    let output = restazy()
         .args(["request", "get"])
         .arg(workspace)
         .args([selector, "--json"])
@@ -2121,7 +2121,7 @@ fn request_json(workspace: &std::path::Path, selector: &str) -> Value {
 }
 
 fn set_fields(workspace: &std::path::Path, selector: &str, args: &[&str]) -> Value {
-    let output = probe()
+    let output = restazy()
         .args(["request", "set"])
         .arg(workspace)
         .arg(selector)
@@ -2147,14 +2147,14 @@ fn sets_replaces_and_clears_headers_parameters_body_and_auth() {
         "items/0",
         &[
             "--headers",
-            r#"[{"name":"X-Probe","value":"1","disabled":true}]"#,
+            r#"[{"name":"X-Restazy","value":"1","disabled":true}]"#,
             "--body",
             r#"{"type":"text","data":"hello"}"#,
             "--auth",
             r#"{"type":"basic","username":"demo","password":"secret"}"#,
         ],
     );
-    assert_eq!(updated["headers"][0]["name"], "X-Probe");
+    assert_eq!(updated["headers"][0]["name"], "X-Restazy");
     assert_eq!(updated["headers"][0]["disabled"], true);
     assert_eq!(updated["body"]["value"]["type"], "text");
     assert_eq!(updated["body"]["value"]["data"], "hello");
@@ -2250,7 +2250,7 @@ fn sets_replaces_and_clears_headers_parameters_body_and_auth() {
     assert!(saved.contains("name: ownerId") || saved.contains("name: petId"));
     assert!(saved.contains("type: path"));
     assert!(!saved.contains("name: preview"));
-    assert!(saved.contains("name: Probe Team") || saved.contains("summary:"));
+    assert!(saved.contains("name: Restazy Team") || saved.contains("summary:"));
     fs::remove_file(params).unwrap();
 }
 
@@ -2363,7 +2363,7 @@ fn body_write_rejects_ambiguous_variant_selection_without_writing() {
         "        - { title: Two, selected: true, body: { type: text, data: b } }\n",
     );
     fs::write(&workspace, source).unwrap();
-    let output = probe()
+    let output = restazy()
         .args(["request", "set"])
         .arg(&workspace)
         .args([
@@ -2391,7 +2391,7 @@ fn body_write_rejects_ambiguous_variant_selection_without_writing() {
 fn create_persists_headers_parameters_body_and_auth() {
     let workspace = temporary_path("request-create-fields.yml");
     fs::copy(fixture("phase1-round-trip.yml"), &workspace).unwrap();
-    let output = probe()
+    let output = restazy()
         .args(["request", "create"])
         .arg(&workspace)
         .args([
@@ -2447,7 +2447,7 @@ fn http_field_writes_reject_invalid_values_and_graphql_bodies() {
     let graphql = temporary_path("request-graphql-fields.yml");
     fs::copy(fixture("graphql-http.yml"), &graphql).unwrap();
     let original = fs::read(&graphql).unwrap();
-    let output = probe()
+    let output = restazy()
         .args(["request", "set"])
         .arg(&graphql)
         .args([
@@ -2546,7 +2546,7 @@ fn http_field_writes_reject_invalid_values_and_graphql_bodies() {
         ),
     ];
     for (args, message) in cases {
-        let output = probe()
+        let output = restazy()
             .args(["request", "set"])
             .arg(&workspace)
             .arg("items/0")
@@ -2560,7 +2560,7 @@ fn http_field_writes_reject_invalid_values_and_graphql_bodies() {
         assert_eq!(value["error"]["message"], message, "{args:?}");
     }
 
-    let created = probe()
+    let created = restazy()
         .args(["request", "create"])
         .arg(&workspace)
         .args([

@@ -1,12 +1,12 @@
 use std::{fs, path::PathBuf, time::Duration};
 
-use probe_core::{
+use restazy_core::{
     AuthenticationKind, AuthenticationValue, Body, CollectionItem, Documentation,
     EnvironmentVariable, MultipartValue, RawBodyKind, RequestBody, VariableValue, VariableValueSet,
     VariableValueType, WebSocketMessage, WebSocketMessageKind, WebSocketMessageSet, Workspace,
     WorkspaceItemRef, resolve_environment, resolve_request,
 };
-use probe_opencollection::{ProjectionDiagnosticKind, parse};
+use restazy_opencollection::{ProjectionDiagnosticKind, parse};
 
 fn fixture(name: &str) -> String {
     let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
@@ -29,7 +29,7 @@ fn parses_collection_folders_and_http_requests() {
     assert_eq!(collection.metadata.authors.len(), 1);
     assert_eq!(
         collection.metadata.authors[0].email.as_deref(),
-        Some("probe@example.com")
+        Some("restazy@example.com")
     );
     assert_eq!(collection.items.len(), 2);
 
@@ -194,7 +194,7 @@ fn parses_and_interpolates_native_graphql_requests() {
 
     assert_eq!(request.method.as_deref(), Some("POST"));
     assert_eq!(request.url.as_deref(), Some("{{serverUrl}}/graphql"));
-    let probe_core::GraphqlBody::Single(graphql) = request.graphql().unwrap() else {
+    let restazy_core::GraphqlBody::Single(graphql) = request.graphql().unwrap() else {
         panic!("fixture should contain one GraphQL body");
     };
     assert_eq!(graphql.operation_name.as_deref(), Some("Viewer"));
@@ -334,7 +334,7 @@ fn parses_and_interpolates_native_websocket_requests() {
         resolved.url.as_deref(),
         Some("wss://socket.example.com/events")
     );
-    assert_eq!(resolved.headers[0].value, "probe-orders");
+    assert_eq!(resolved.headers[0].value, "restazy-orders");
     assert_eq!(
         resolved.authentication.as_ref().unwrap().properties["token"],
         AuthenticationValue::String("local-token".to_owned())

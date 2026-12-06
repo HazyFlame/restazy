@@ -2,7 +2,7 @@ use super::*;
 
 impl gpui_kit::Global for LoadedUserConfig {}
 
-impl ProbeApp {
+impl RestazyApp {
     pub(super) fn save_settings(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let Some(ApplicationDialog::Settings { theme, verify_ssl }) = self.application_dialog
         else {
@@ -79,11 +79,11 @@ mod tests {
         cx.update(bind_platform_hotkeys);
     }
 
-    fn settings_window(cx: &mut TestAppContext) -> gpui_kit::WindowHandle<ProbeApp> {
-        cx.open_window(size(px(900.0), px(640.0)), ProbeApp::new)
+    fn settings_window(cx: &mut TestAppContext) -> gpui_kit::WindowHandle<RestazyApp> {
+        cx.open_window(size(px(900.0), px(640.0)), RestazyApp::new)
     }
 
-    fn show_settings(window: gpui_kit::WindowHandle<ProbeApp>, cx: &mut TestAppContext) {
+    fn show_settings(window: gpui_kit::WindowHandle<RestazyApp>, cx: &mut TestAppContext) {
         window
             .update(cx, |view, window, cx| {
                 view.show_application_dialog(
@@ -100,7 +100,7 @@ mod tests {
     }
 
     fn click_settings_control(
-        window: gpui_kit::WindowHandle<ProbeApp>,
+        window: gpui_kit::WindowHandle<RestazyApp>,
         cx: &mut TestAppContext,
         selector: &'static str,
     ) {

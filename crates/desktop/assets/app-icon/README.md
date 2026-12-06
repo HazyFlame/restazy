@@ -18,5 +18,4 @@ Generated assets:
 `packaging/linux/dev.restazy.desktop.desktop` points at `dev.restazy.desktop`.
 
 The desktop application identifier is `dev.restazy.desktop`; the credential
-store service keeps its previous identifier so existing stored secrets remain
-readable.
+store service is `dev.restazy.desktop.credentials.v1`.

@@ -13,7 +13,7 @@ struct EditorHarness {
 impl Render for EditorHarness {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let view = cx.weak_entity();
-        let element = ProbeEditor {
+        let element = RestazyEditor {
             retained_state: None,
             theme: Theme::light(),
             id: "native-editor-test".into(),
@@ -45,7 +45,7 @@ impl Render for EditorHarness {
         .into_any_element();
         let field: Entity<EditorField> =
             window.use_keyed_state("native-editor-test", cx, |_, _| {
-                panic!("ProbeEditor should have installed its state")
+                panic!("RestazyEditor should have installed its state")
             });
         self.editor = Some(field.read(cx).state.clone());
         element
@@ -89,7 +89,7 @@ fn assert_input(cx: &mut TestAppContext, language: &str, case: [&str; 3]) {
 }
 
 #[gpui_kit::test]
-fn probe_json_config_enables_expected_pairs(cx: &mut TestAppContext) {
+fn restazy_json_config_enables_expected_pairs(cx: &mut TestAppContext) {
     for (input, expected) in [
         ("{", "{}"),
         ("[", "[]"),
@@ -118,7 +118,7 @@ fn json_context_prevents_duplicate_closing_quote(cx: &mut TestAppContext) {
 }
 
 #[gpui_kit::test]
-fn probe_editor_enables_smart_indent_only_for_json(cx: &mut TestAppContext) {
+fn restazy_editor_enables_smart_indent_only_for_json(cx: &mut TestAppContext) {
     for (language, expected) in [("", "{\n}"), ("xml", "{\n}"), ("json", "{\n  \n}")] {
         let (window, editor) = setup(cx, "{}", language, false);
         window
@@ -178,7 +178,7 @@ fn language_switch_updates_smart_indent_without_reset(cx: &mut TestAppContext) {
 }
 
 #[gpui_kit::test]
-fn probe_search_card_uses_native_session(cx: &mut TestAppContext) {
+fn restazy_search_card_uses_native_session(cx: &mut TestAppContext) {
     cx.update(|cx| cx.bind_keys([KeyBinding::new("ctrl-f", Search, None)]));
     let text = format!("needle\n{}needle", "row\n".repeat(60));
     let (window, editor) = setup(cx, &text, "", true);

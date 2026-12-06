@@ -3,8 +3,8 @@
 
 use std::{collections::VecDeque, fmt};
 
-use probe_core::WebSocketMessageKind;
-use probe_websocket::{
+use restazy_core::WebSocketMessageKind;
+use restazy_websocket::{
     WebSocketConnection, WebSocketData, WebSocketError, WebSocketEvent, WebSocketRequest,
 };
 use tokio::sync::{mpsc, oneshot, watch};
@@ -417,7 +417,7 @@ mod streaming_test {
 mod tests {
     use super::*;
     use futures_util::{SinkExt, StreamExt};
-    use probe_core::{Request, RequestKind};
+    use restazy_core::{Request, RequestKind};
     use streaming_test::bounded;
     use tokio::net::TcpListener;
     use tokio_tungstenite::{accept_async, tungstenite::Message};

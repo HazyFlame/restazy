@@ -2,9 +2,9 @@
 
 use std::{fs, io::Read, path::Path};
 
-use probe_application::parse_curl;
-use probe_core::{FieldPatch, RequestProtocol, RequestUpdate};
-use probe_opencollection::StructureOperation;
+use restazy_application::parse_curl;
+use restazy_core::{FieldPatch, RequestProtocol, RequestUpdate};
+use restazy_opencollection::StructureOperation;
 
 use crate::{CliError, CommandOutput, WorkspaceInput, error::invalid_import, structure};
 

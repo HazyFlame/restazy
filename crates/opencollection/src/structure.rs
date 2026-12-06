@@ -8,7 +8,7 @@ use std::{
 use atomic_write_file::AtomicWriteFile;
 use serde_yaml_ng::{Mapping, Value};
 
-use probe_core::{
+use restazy_core::{
     FieldPatch, GraphqlUpdate, ItemKind, RequestProtocol, RequestSettings, RequestUpdate,
 };
 
@@ -496,7 +496,7 @@ fn request_value(
     if let Some(method) = method {
         if protocol.default_method().is_none() {
             return Err(StructureError::InvalidDocument(
-                probe_core::RequestProtocolError::UnsupportedField {
+                restazy_core::RequestProtocolError::UnsupportedField {
                     protocol,
                     field: "an HTTP method",
                 }
@@ -924,7 +924,7 @@ mod tests {
     #[test]
     fn transaction_reports_a_failed_rollback() {
         let root = std::env::temp_dir().join(format!(
-            "probe-transaction-test-{}-{}",
+            "restazy-transaction-test-{}-{}",
             std::process::id(),
             unique_suffix()
         ));
@@ -983,7 +983,7 @@ mod tests {
     #[test]
     fn rename_preflights_every_fallible_document_read_before_moving_the_path() {
         let root = std::env::temp_dir().join(format!(
-            "probe-rename-test-{}-{}",
+            "restazy-rename-test-{}-{}",
             std::process::id(),
             unique_suffix()
         ));
@@ -1045,7 +1045,7 @@ mod tests {
             index: None,
             selector_remaps: BTreeMap::new(),
         };
-        let tombstone = PathBuf::from("outside").join(".probe-delete-test");
+        let tombstone = PathBuf::from("outside").join(".restazy-delete-test");
 
         let error = finish_deletion(&tombstone, result.clone(), |_| {
             Err(io::Error::other("cleanup failed"))

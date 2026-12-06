@@ -1,6 +1,6 @@
 use super::*;
 use gpui_kit::Focusable as _;
-use probe_core::VariableStatus::{Resolved, SecretWithoutValue};
+use restazy_core::VariableStatus::{Resolved, SecretWithoutValue};
 use std::path::Path;
 
 fn renders(visual: &mut VisualTestContext, selector: &'static str) -> bool {
@@ -22,7 +22,7 @@ fn set_manager_status(
     });
 }
 
-fn secret_input_is_focused(view: &ProbeApp, window: &Window, cx: &gpui_kit::App) -> bool {
+fn secret_input_is_focused(view: &RestazyApp, window: &Window, cx: &gpui_kit::App) -> bool {
     view.secret_value_dialog
         .as_ref()
         .unwrap()
@@ -320,7 +320,7 @@ fn manager_trash_removes_declaration_without_deleting_native_value(cx: &mut Test
     });
     cx.run_until_parked();
 
-    let saved = probe_opencollection::load_workspace(&workspace.path).unwrap();
+    let saved = restazy_opencollection::load_workspace(&workspace.path).unwrap();
     let base = saved
         .workspace()
         .environments()
@@ -647,10 +647,10 @@ fn manager_delete_failure_restores_status_and_reports_error(cx: &mut TestAppCont
 }
 
 fn open_editor_secret_dialog(
-    view: &mut ProbeApp,
+    view: &mut RestazyApp,
     workspace: &Path,
     window: &mut Window,
-    cx: &mut Context<ProbeApp>,
+    cx: &mut Context<RestazyApp>,
 ) {
     view.open_editor_secret_value_dialog(
         workspace.to_path_buf(),
@@ -924,7 +924,7 @@ fn secret_placeholder_status_follows_presence_without_reading_the_store(cx: &mut
             request_key,
             |request| {
                 request.headers = (0..8)
-                    .map(|index| probe_core::Header {
+                    .map(|index| restazy_core::Header {
                         name: format!("X-{index}"),
                         value: "{{secretToken}} {{token}}".to_owned(),
                         disabled: false,
@@ -958,14 +958,14 @@ fn secret_placeholder_status_follows_presence_without_reading_the_store(cx: &mut
         view.select_environment(Some("development".into()), cx);
         assert_eq!(view.variable_context(cx).status("secretToken"), Resolved);
 
-        let other_workspace = probe_opencollection::load_workspace(&other).unwrap();
+        let other_workspace = restazy_opencollection::load_workspace(&other).unwrap();
         view.set_workspace(other.clone(), other_workspace);
         view.select_environment(Some("development".into()), cx);
         assert_unknown_secret(&view.variable_context(cx), "secretToken");
     });
     cx.run_until_parked();
 
-    let reloaded = probe_opencollection::load_workspace(&workspace.path).unwrap();
+    let reloaded = restazy_opencollection::load_workspace(&workspace.path).unwrap();
     workspace.update(cx, |view, _, cx| {
         view.set_workspace(workspace.path.clone(), reloaded);
         view.select_environment(Some("development".into()), cx);
@@ -989,7 +989,7 @@ fn restored_session_presence_highlights_without_reading_the_store(cx: &mut TestA
         .unwrap()
         .as_nanos();
     let session_store = crate::session::SessionStore::at(std::env::temp_dir().join(format!(
-        "probe-presence-{unique}-{}/desktop-session.json",
+        "restazy-presence-{unique}-{}/desktop-session.json",
         std::process::id()
     )));
     let mut saved = crate::session::SessionState::default();

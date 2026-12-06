@@ -1,5 +1,5 @@
 use super::*;
-use probe_core::VariableStatus::{Resolved, SecretWithoutValue};
+use restazy_core::VariableStatus::{Resolved, SecretWithoutValue};
 
 pub(super) fn park_until(
     cx: &mut TestAppContext,
@@ -31,7 +31,7 @@ pub(super) fn park_until(
 fn send_secret_request(
     workspace: &EnvironmentWorkspace,
     cx: &mut TestAppContext,
-) -> probe_core::RequestKey {
+) -> restazy_core::RequestKey {
     // Permit external Tokio thread wakes before dispatching the request.
     cx.executor().allow_parking();
     workspace.store.allow_execution_reads();
@@ -52,7 +52,7 @@ fn send_secret_request(
 fn wait_for_response(
     workspace: &EnvironmentWorkspace,
     cx: &mut TestAppContext,
-    key: probe_core::RequestKey,
+    key: restazy_core::RequestKey,
 ) {
     // `begin` records `Running` before secret resolution or the socket call
     // finishes. Presence can update while that state is still current.
@@ -69,7 +69,7 @@ fn wait_for_response(
     );
 }
 
-fn assert_failed_without_secret(view: &ProbeApp, key: probe_core::RequestKey) {
+fn assert_failed_without_secret(view: &RestazyApp, key: restazy_core::RequestKey) {
     match view.execution.response(key) {
         Some(crate::execution::ResponseState::Failed(message)) => {
             assert!(!message.contains(SECRET_SENTINEL));

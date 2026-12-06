@@ -112,13 +112,13 @@ pub(crate) enum RequestIcon {
 }
 
 impl RequestIcon {
-    pub(crate) fn from_request(kind: &probe_core::RequestKind, method: Option<&str>) -> Self {
+    pub(crate) fn from_request(kind: &restazy_core::RequestKind, method: Option<&str>) -> Self {
         match kind.protocol() {
-            probe_core::RequestProtocol::Http => Self::Http {
+            restazy_core::RequestProtocol::Http => Self::Http {
                 method: method.map(str::to_uppercase),
             },
-            probe_core::RequestProtocol::Graphql => Self::Graphql,
-            probe_core::RequestProtocol::WebSocket => Self::WebSocket,
+            restazy_core::RequestProtocol::Graphql => Self::Graphql,
+            restazy_core::RequestProtocol::WebSocket => Self::WebSocket,
         }
     }
 
@@ -142,63 +142,63 @@ impl RequestIcon {
     fn asset(&self) -> (&'static str, &'static [u8], bool) {
         match self {
             RequestIcon::Graphql => (
-                "probe-request-graphql",
+                "restazy-request-graphql",
                 include_bytes!("../../assets/icons/requests/graphql.svg"),
                 false,
             ),
             RequestIcon::WebSocket => (
-                "probe-request-websocket",
+                "restazy-request-websocket",
                 include_bytes!("../../assets/icons/requests/websocket.svg"),
                 false,
             ),
             RequestIcon::Http { method } => match method.as_deref().unwrap_or("HTTP") {
                 "GET" => (
-                    "probe-request-get",
+                    "restazy-request-get",
                     include_bytes!("../../assets/icons/requests/get.svg"),
                     true,
                 ),
                 "POST" => (
-                    "probe-request-post",
+                    "restazy-request-post",
                     include_bytes!("../../assets/icons/requests/post.svg"),
                     true,
                 ),
                 "PUT" => (
-                    "probe-request-put",
+                    "restazy-request-put",
                     include_bytes!("../../assets/icons/requests/put.svg"),
                     true,
                 ),
                 "PATCH" => (
-                    "probe-request-patch",
+                    "restazy-request-patch",
                     include_bytes!("../../assets/icons/requests/patch.svg"),
                     true,
                 ),
                 "DELETE" => (
-                    "probe-request-delete",
+                    "restazy-request-delete",
                     include_bytes!("../../assets/icons/requests/delete.svg"),
                     true,
                 ),
                 "HEAD" => (
-                    "probe-request-head",
+                    "restazy-request-head",
                     include_bytes!("../../assets/icons/requests/head.svg"),
                     true,
                 ),
                 "OPTIONS" => (
-                    "probe-request-options",
+                    "restazy-request-options",
                     include_bytes!("../../assets/icons/requests/options.svg"),
                     true,
                 ),
                 "CONNECT" => (
-                    "probe-request-connect",
+                    "restazy-request-connect",
                     include_bytes!("../../assets/icons/requests/connect.svg"),
                     true,
                 ),
                 "TRACE" => (
-                    "probe-request-trace",
+                    "restazy-request-trace",
                     include_bytes!("../../assets/icons/requests/trace.svg"),
                     true,
                 ),
                 _ => (
-                    "probe-request-http",
+                    "restazy-request-http",
                     include_bytes!("../../assets/icons/requests/http.svg"),
                     false,
                 ),
@@ -316,7 +316,7 @@ pub(crate) fn collection_icon(theme: Theme) -> gpui_kit::Div {
 
 pub(crate) fn menu_curl_import_icon(theme: Theme) -> gpui_kit::Div {
     svg_icon(
-        "probe-import-curl",
+        "restazy-import-curl",
         include_bytes!("../../assets/icons/actions/import-curl.svg"),
         theme.metrics.icon_standard,
         theme.metrics.icon_standard,
@@ -401,9 +401,9 @@ pub(crate) fn close_icon(theme: Theme) -> gpui_kit::Div {
 /// Uses the same Lucide status marks as the connection status surfaces.
 pub(crate) fn assertion_status_icon(
     theme: Theme,
-    outcome: &probe_application::AssertionOutcome,
+    outcome: &restazy_application::AssertionOutcome,
 ) -> gpui_kit::Div {
-    use probe_application::AssertionOutcome;
+    use restazy_application::AssertionOutcome;
     let (name, svg) = match outcome {
         AssertionOutcome::Passed => ("assertion-passed", &CHECK_SVG),
         AssertionOutcome::Failed => ("assertion-failed", &CLOSE_SVG),

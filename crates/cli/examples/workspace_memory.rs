@@ -1,6 +1,6 @@
 //! Dev-only requested-allocation measurement; never use this allocator for timings/RSS.
-use probe_core::Workspace;
-use probe_opencollection::{load_workspace_from_str, parse};
+use restazy_core::Workspace;
+use restazy_opencollection::{load_workspace_from_str, parse};
 
 #[path = "../benches/support/fixtures.rs"]
 mod fixtures;

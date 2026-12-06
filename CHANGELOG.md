@@ -38,7 +38,7 @@ Release dates use Australia/Brisbane time (UTC+10).
 - Avoid a crash while typing an incomplete `{{variable` prefix in the URL bar.
 - Avoid a crash when an input method composes a multi-byte character near the
   start of the address bar.
-- Show `restazy` instead of the internal `probe-desktop` name in Task Manager,
+- Show `restazy` instead of the internal `restazy-desktop` name in Task Manager,
   file properties, the taskbar, and Alt-Tab.
 - Write a crash log for unexpected desktop failures instead of closing silently.
 - Remove the black backdrop from the app icon so it renders cleanly on taskbars.
@@ -121,7 +121,7 @@ Release dates use Australia/Brisbane time (UTC+10).
 ### Added
 
 - Import a cURL command from stdin or a file into an existing bundled or unbundled
-  workspace with `probe request import curl`, including folder and insertion position
+  workspace with `restazy-cli request import curl`, including folder and insertion position
   selection, without executing the request. Imported literal secrets are stored in
   plaintext OpenCollection YAML.
 
@@ -399,7 +399,7 @@ Release dates use Australia/Brisbane time (UTC+10).
   History is bounded in memory, incoming binary frames display as base64, and
   configured binary messages can be edited but not executed.
 
-- Execute native WebSocket requests with `probe request run`: interactive streaming,
+- Execute native WebSocket requests with `restazy-cli request run`: interactive streaming,
   repeatable literal `--send`, inbound `--max-messages`, live-run `--timeout`, and
   NDJSON `--json`. Incoming binary frames display as base64; configured binary
   messages remain unsupported. WebSocket inspection and variable locations use
@@ -416,10 +416,10 @@ Release dates use Australia/Brisbane time (UTC+10).
 
 - The desktop app reads an optional TOML user configuration file before it
   creates the main window. macOS and Linux use
-  `$XDG_CONFIG_HOME/probe/config.toml` when that variable is an absolute path.
+  `$XDG_CONFIG_HOME/restazy/config.toml` when that variable is an absolute path.
   An empty or relative value is ignored, and the file is
-  `~/.config/probe/config.toml` when `HOME` is an absolute path. Windows uses
-  `%APPDATA%\probe\config.toml` when `APPDATA` is an absolute path. A relative
+  `~/.config/restazy/config.toml` when `HOME` is an absolute path. Windows uses
+  `%APPDATA%\restazy\config.toml` when `APPDATA` is an absolute path. A relative
   `HOME` or `APPDATA` is reported instead of a path under the working directory.
   A missing file keeps the built-in defaults and is not created. A symlink to a
   regular file is followed. A dangling symlink, a directory or other non-file,
@@ -431,7 +431,7 @@ Release dates use Australia/Brisbane time (UTC+10).
   keeps the light theme and `dark` keeps the dark theme when the OS appearance
   changes, and on macOS the native window chrome follows that choice.
 
-- `probe agent skill install` installs the bundled restazy agent skill and matching CLI
+- `restazy-cli agent skill install` installs the bundled restazy agent skill and matching CLI
   reference locally; `--force` updates an existing installation.
 
 ### Changed
@@ -463,7 +463,7 @@ Release dates use Australia/Brisbane time (UTC+10).
 
 ### Changed
 
-- Redesigned the app icon with a golden-orange test probe, contact rings, and a graphite grid background.
+- Redesigned the app icon with a golden-orange test indicator, contact rings, and a graphite grid background.
 - CLI `--description <text>` edits the content of an existing structured OpenCollection description without losing its `type`. Use `--description-json` to replace the representation explicitly.
 
 ## [0.10.4] - 2026-10-06
@@ -491,20 +491,20 @@ Release dates use Australia/Brisbane time (UTC+10).
 
 ### Changed
 
-- `probe request run` shows the effective URL sent by the HTTP engine in human output, including path/query parameters and URL normalization. Secret-derived URLs retain safe variable references; secrets used only in headers, bodies, or header authentication do not hide the effective initial URL. JSON output is unchanged.
-- `probe request run` shows `Final URL:` in human output only when redirects change the effective URL initially sent. Path/query parameters and URL normalization alone do not show it. JSON output continues to include the response URL.
-- `probe request run` hides response headers in human output by default. Add `--show-headers` to include them; JSON output continues to include headers.
+- `restazy-cli request run` shows the effective URL sent by the HTTP engine in human output, including path/query parameters and URL normalization. Secret-derived URLs retain safe variable references; secrets used only in headers, bodies, or header authentication do not hide the effective initial URL. JSON output is unchanged.
+- `restazy-cli request run` shows `Final URL:` in human output only when redirects change the effective URL initially sent. Path/query parameters and URL normalization alone do not show it. JSON output continues to include the response URL.
+- `restazy-cli request run` hides response headers in human output by default. Add `--show-headers` to include them; JSON output continues to include headers.
 
 ## [0.10.0] - 2026-10-05
 
 ### Added
 
 - Show and edit an environment description in the desktop Environment manager. The field matches the request description field: a plain string and a `{content, type}` object show their text, explicit null shows an empty field, and saving writes that same documentation value. Clearing the field writes an empty string, or an empty `content` while keeping the object's type.
-- Set and unset an OpenCollection environment description from the CLI. `probe environment set --environment <name> --description <text>` writes a string, and `--description-json` writes a JSON string, null, or `{content, type}` object. `probe environment unset --environment <name> --description` removes the key and does not write null.
+- Set and unset an OpenCollection environment description from the CLI. `restazy-cli environment set --environment <name> --description <text>` writes a string, and `--description-json` writes a JSON string, null, or `{content, type}` object. `restazy-cli environment unset --environment <name> --description` removes the key and does not write null.
 - `environment list --json` includes each environment's description. An environment with no description omits that field. The text table remains name and parent.
 - View and edit request documentation in a Documentation tab and collection or folder documentation in reusable overview tabs, with the editor save icon and unsaved-change protection. The sidebar collection header opens its overview; folder names open overviews and disclosure chevrons expand or collapse folders.
 - Show, set, and unset OpenCollection collection summary and docs, folder description and docs, and request description and docs from the CLI. Unset removes the key; `set --docs-json null` writes YAML null.
-- Set, replace, and clear a request's headers, query parameters, path parameters, HTTP body, and basic, bearer, API-key, or inherit authentication with `probe request set` and `probe request create`. HTTP body writes cover the OpenCollection body types, and a body write keeps an existing variant list's titles and selection.
+- Set, replace, and clear a request's headers, query parameters, path parameters, HTTP body, and basic, bearer, API-key, or inherit authentication with `restazy-cli request set` and `restazy-cli request create`. HTTP body writes cover the OpenCollection body types, and a body write keeps an existing variant list's titles and selection.
 - Execute OpenCollection API Key authentication from a header or query parameter. Copy as cURL uses the same placement.
 
 ### Changed
@@ -838,62 +838,62 @@ No notable user-facing changes.
 - Manage requests, folders, environments, and variables, and save response bodies to files.
 - Import Postman collections and Yaak workspaces.
 
-[2.4.3]: https://github.com/crizant/probe/releases/tag/v2.4.3
-[2.4.2]: https://github.com/crizant/probe/releases/tag/v2.4.2
-[2.4.1]: https://github.com/crizant/probe/releases/tag/v2.4.1
-[2.4.0]: https://github.com/crizant/probe/releases/tag/v2.4.0
-[2.3.0]: https://github.com/crizant/probe/releases/tag/v2.3.0
-[2.2.1]: https://github.com/crizant/probe/releases/tag/v2.2.1
-[2.2.0]: https://github.com/crizant/probe/releases/tag/v2.2.0
-[2.1.1]: https://github.com/crizant/probe/releases/tag/v2.1.1
-[2.1.0]: https://github.com/crizant/probe/releases/tag/v2.1.0
-[2.0.0]: https://github.com/crizant/probe/releases/tag/v2.0.0
-[1.1.1]: https://github.com/crizant/probe/releases/tag/v1.1.1
-[1.1.0]: https://github.com/crizant/probe/releases/tag/v1.1.0
-[1.0.1]: https://github.com/crizant/probe/releases/tag/v1.0.1
-[1.0.0]: https://github.com/crizant/probe/releases/tag/v1.0.0
-[0.11.0]: https://github.com/crizant/probe/releases/tag/v0.11.0
-[0.10.8]: https://github.com/crizant/probe/releases/tag/v0.10.8
-[0.10.7]: https://github.com/crizant/probe/releases/tag/v0.10.7
-[0.10.6]: https://github.com/crizant/probe/releases/tag/v0.10.6
-[0.10.5]: https://github.com/crizant/probe/releases/tag/v0.10.5
-[0.10.4]: https://github.com/crizant/probe/releases/tag/v0.10.4
-[0.10.3]: https://github.com/crizant/probe/releases/tag/v0.10.3
-[0.10.2]: https://github.com/crizant/probe/releases/tag/v0.10.2
-[0.10.1]: https://github.com/crizant/probe/releases/tag/v0.10.1
-[0.10.0]: https://github.com/crizant/probe/releases/tag/v0.10.0
-[0.9.5]: https://github.com/crizant/probe/releases/tag/v0.9.5
-[0.9.4]: https://github.com/crizant/probe/releases/tag/v0.9.4
-[0.9.3]: https://github.com/crizant/probe/releases/tag/v0.9.3
-[0.9.2]: https://github.com/crizant/probe/releases/tag/v0.9.2
-[0.9.1]: https://github.com/crizant/probe/releases/tag/v0.9.1
-[0.9.0]: https://github.com/crizant/probe/releases/tag/v0.9.0
-[0.8.6]: https://github.com/crizant/probe/releases/tag/v0.8.6
-[0.8.5]: https://github.com/crizant/probe/releases/tag/v0.8.5
-[0.8.4]: https://github.com/crizant/probe/releases/tag/v0.8.4
-[0.8.3]: https://github.com/crizant/probe/releases/tag/v0.8.3
-[0.8.2]: https://github.com/crizant/probe/releases/tag/v0.8.2
-[0.8.1]: https://github.com/crizant/probe/releases/tag/v0.8.1
-[0.8.0]: https://github.com/crizant/probe/releases/tag/v0.8.0
-[0.7.1]: https://github.com/crizant/probe/releases/tag/v0.7.1
-[0.7.0]: https://github.com/crizant/probe/releases/tag/v0.7.0
-[0.6.2]: https://github.com/crizant/probe/releases/tag/v0.6.2
-[0.6.1]: https://github.com/crizant/probe/releases/tag/v0.6.1
-[0.6.0]: https://github.com/crizant/probe/releases/tag/v0.6.0
-[0.5.7]: https://github.com/crizant/probe/releases/tag/v0.5.7
-[0.5.6]: https://github.com/crizant/probe/releases/tag/v0.5.6
-[0.5.5]: https://github.com/crizant/probe/releases/tag/v0.5.5
-[0.5.4]: https://github.com/crizant/probe/releases/tag/v0.5.4
-[0.5.3]: https://github.com/crizant/probe/releases/tag/v0.5.3
-[0.5.2]: https://github.com/crizant/probe/releases/tag/v0.5.2
-[0.5.1]: https://github.com/crizant/probe/releases/tag/v0.5.1
-[0.5.0]: https://github.com/crizant/probe/releases/tag/v0.5.0
-[0.4.2]: https://github.com/crizant/probe/releases/tag/v0.4.2
-[0.4.1]: https://github.com/crizant/probe/releases/tag/v0.4.1
-[0.4.0]: https://github.com/crizant/probe/releases/tag/v0.4.0
-[0.3.0]: https://github.com/crizant/probe/releases/tag/v0.3.0
-[0.2.2]: https://github.com/crizant/probe/releases/tag/v0.2.2
-[0.2.1]: https://github.com/crizant/probe/releases/tag/v0.2.1
-[0.2.0]: https://github.com/crizant/probe/releases/tag/v0.2.0
-[0.1.1]: https://github.com/crizant/probe/releases/tag/v0.1.1
-[0.1.0]: https://github.com/crizant/probe/releases/tag/v0.1.0
+[2.4.3]: https://github.com/crizant/restazy/releases/tag/v2.4.3
+[2.4.2]: https://github.com/crizant/restazy/releases/tag/v2.4.2
+[2.4.1]: https://github.com/crizant/restazy/releases/tag/v2.4.1
+[2.4.0]: https://github.com/crizant/restazy/releases/tag/v2.4.0
+[2.3.0]: https://github.com/crizant/restazy/releases/tag/v2.3.0
+[2.2.1]: https://github.com/crizant/restazy/releases/tag/v2.2.1
+[2.2.0]: https://github.com/crizant/restazy/releases/tag/v2.2.0
+[2.1.1]: https://github.com/crizant/restazy/releases/tag/v2.1.1
+[2.1.0]: https://github.com/crizant/restazy/releases/tag/v2.1.0
+[2.0.0]: https://github.com/crizant/restazy/releases/tag/v2.0.0
+[1.1.1]: https://github.com/crizant/restazy/releases/tag/v1.1.1
+[1.1.0]: https://github.com/crizant/restazy/releases/tag/v1.1.0
+[1.0.1]: https://github.com/crizant/restazy/releases/tag/v1.0.1
+[1.0.0]: https://github.com/crizant/restazy/releases/tag/v1.0.0
+[0.11.0]: https://github.com/crizant/restazy/releases/tag/v0.11.0
+[0.10.8]: https://github.com/crizant/restazy/releases/tag/v0.10.8
+[0.10.7]: https://github.com/crizant/restazy/releases/tag/v0.10.7
+[0.10.6]: https://github.com/crizant/restazy/releases/tag/v0.10.6
+[0.10.5]: https://github.com/crizant/restazy/releases/tag/v0.10.5
+[0.10.4]: https://github.com/crizant/restazy/releases/tag/v0.10.4
+[0.10.3]: https://github.com/crizant/restazy/releases/tag/v0.10.3
+[0.10.2]: https://github.com/crizant/restazy/releases/tag/v0.10.2
+[0.10.1]: https://github.com/crizant/restazy/releases/tag/v0.10.1
+[0.10.0]: https://github.com/crizant/restazy/releases/tag/v0.10.0
+[0.9.5]: https://github.com/crizant/restazy/releases/tag/v0.9.5
+[0.9.4]: https://github.com/crizant/restazy/releases/tag/v0.9.4
+[0.9.3]: https://github.com/crizant/restazy/releases/tag/v0.9.3
+[0.9.2]: https://github.com/crizant/restazy/releases/tag/v0.9.2
+[0.9.1]: https://github.com/crizant/restazy/releases/tag/v0.9.1
+[0.9.0]: https://github.com/crizant/restazy/releases/tag/v0.9.0
+[0.8.6]: https://github.com/crizant/restazy/releases/tag/v0.8.6
+[0.8.5]: https://github.com/crizant/restazy/releases/tag/v0.8.5
+[0.8.4]: https://github.com/crizant/restazy/releases/tag/v0.8.4
+[0.8.3]: https://github.com/crizant/restazy/releases/tag/v0.8.3
+[0.8.2]: https://github.com/crizant/restazy/releases/tag/v0.8.2
+[0.8.1]: https://github.com/crizant/restazy/releases/tag/v0.8.1
+[0.8.0]: https://github.com/crizant/restazy/releases/tag/v0.8.0
+[0.7.1]: https://github.com/crizant/restazy/releases/tag/v0.7.1
+[0.7.0]: https://github.com/crizant/restazy/releases/tag/v0.7.0
+[0.6.2]: https://github.com/crizant/restazy/releases/tag/v0.6.2
+[0.6.1]: https://github.com/crizant/restazy/releases/tag/v0.6.1
+[0.6.0]: https://github.com/crizant/restazy/releases/tag/v0.6.0
+[0.5.7]: https://github.com/crizant/restazy/releases/tag/v0.5.7
+[0.5.6]: https://github.com/crizant/restazy/releases/tag/v0.5.6
+[0.5.5]: https://github.com/crizant/restazy/releases/tag/v0.5.5
+[0.5.4]: https://github.com/crizant/restazy/releases/tag/v0.5.4
+[0.5.3]: https://github.com/crizant/restazy/releases/tag/v0.5.3
+[0.5.2]: https://github.com/crizant/restazy/releases/tag/v0.5.2
+[0.5.1]: https://github.com/crizant/restazy/releases/tag/v0.5.1
+[0.5.0]: https://github.com/crizant/restazy/releases/tag/v0.5.0
+[0.4.2]: https://github.com/crizant/restazy/releases/tag/v0.4.2
+[0.4.1]: https://github.com/crizant/restazy/releases/tag/v0.4.1
+[0.4.0]: https://github.com/crizant/restazy/releases/tag/v0.4.0
+[0.3.0]: https://github.com/crizant/restazy/releases/tag/v0.3.0
+[0.2.2]: https://github.com/crizant/restazy/releases/tag/v0.2.2
+[0.2.1]: https://github.com/crizant/restazy/releases/tag/v0.2.1
+[0.2.0]: https://github.com/crizant/restazy/releases/tag/v0.2.0
+[0.1.1]: https://github.com/crizant/restazy/releases/tag/v0.1.1
+[0.1.0]: https://github.com/crizant/restazy/releases/tag/v0.1.0

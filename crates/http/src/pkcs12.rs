@@ -398,7 +398,7 @@ fn certificate_signed_by(
 mod tests {
     use super::*;
     use std::path::{Path, PathBuf};
-    const PASS: &str = "probe-test-only-password";
+    const PASS: &str = "restazy-test-only-password";
     fn fixture(name: &str) -> PathBuf {
         Path::new(env!("CARGO_MANIFEST_DIR"))
             .join("../../tests/fixtures/mtls")
@@ -422,7 +422,7 @@ mod tests {
             ("client-shared-subject.p12", None),
             ("client-duplicate-key.p12", None),
             ("client-protected.p12", Some(PASS)),
-            ("client-unicode-password.p12", Some("probe-test-🔑")),
+            ("client-unicode-password.p12", Some("restazy-test-🔑")),
             ("client-aes128.p12", Some(PASS)),
             ("client-empty-password.pfx", None),
             ("client-empty-password.pfx", Some("")),

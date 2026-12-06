@@ -4,7 +4,7 @@ use std::{
     time::{Duration, SystemTime, UNIX_EPOCH},
 };
 
-use probe_core::{Request, RequestBody, RequestKind};
+use restazy_core::{Request, RequestBody, RequestKind};
 use tokio::{
     io::{AsyncReadExt, AsyncWriteExt},
     net::{TcpListener, TcpStream},
@@ -135,7 +135,7 @@ pub(crate) fn temporary_path(suffix: &str) -> PathBuf {
         .unwrap()
         .as_nanos();
     std::env::temp_dir().join(format!(
-        "probe-http-{}-{unique}-{suffix}",
+        "restazy-http-{}-{unique}-{suffix}",
         std::process::id()
     ))
 }

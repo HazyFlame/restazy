@@ -1,8 +1,8 @@
 use std::path::Path;
 use std::time::Duration;
 
-use probe_core::RequestSettings;
-use probe_http::{
+use restazy_core::RequestSettings;
+use restazy_http::{
     ExecutionOptions, HttpEngine, HttpError, HttpProgress, MAX_IN_MEMORY_RESPONSE_BYTES,
     ResponseCache,
 };

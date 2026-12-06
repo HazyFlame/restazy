@@ -38,7 +38,7 @@ fn cli_http_and_graphql_use_collection_pem_identity_and_dry_run_does_not_load_fi
             ""
         };
         let source = format!(
-            "opencollection: 1.0.0\ninfo:\n  name: CLI mTLS test\nbundled: true\nconfig:\n  clientCertificates:\n    - domain: localhost:{port}\n      type: pem\n      certificateFilePath: ./client.pem\n      privateKeyFilePath: ./client-key.pem\n      passphrase: probe-test-only-password\nitems:\n  - info:\n      name: Request\n      type: {protocol}\n    {protocol}:\n      method: POST\n      url: https://localhost:{port}/private\n{body}"
+            "opencollection: 1.0.0\ninfo:\n  name: CLI mTLS test\nbundled: true\nconfig:\n  clientCertificates:\n    - domain: localhost:{port}\n      type: pem\n      certificateFilePath: ./client.pem\n      privateKeyFilePath: ./client-key.pem\n      passphrase: restazy-test-only-password\nitems:\n  - info:\n      name: Request\n      type: {protocol}\n    {protocol}:\n      method: POST\n      url: https://localhost:{port}/private\n{body}"
         );
         let source = if pkcs12 {
             fs::copy(
@@ -57,7 +57,7 @@ fn cli_http_and_graphql_use_collection_pem_identity_and_dry_run_does_not_load_fi
                 .replace("./client.pfx", "./absent-container.pfx"),
         )
         .unwrap();
-        let dry = probe()
+        let dry = restazy()
             .args(["request", "run"])
             .arg(&workspace)
             .args(["items/0", "--dry-run", "--json"])
@@ -65,7 +65,7 @@ fn cli_http_and_graphql_use_collection_pem_identity_and_dry_run_does_not_load_fi
             .unwrap();
         assert!(dry.status.success());
         fs::write(&workspace, source).unwrap();
-        let output = probe()
+        let output = restazy()
             .args(["request", "run"])
             .arg(&workspace)
             .args(["items/0", "--json"])
@@ -99,7 +99,7 @@ fn cli_variables_and_secret_provider_resolve_certificate_configuration() {
     )
     .unwrap();
     for pkcs12 in [false, true] {
-        let (port, worker) = mtls_server(r#"{"mtls":true,"secret":"probe-test-only-password"}"#);
+        let (port, worker) = mtls_server(r#"{"mtls":true,"secret":"restazy-test-only-password"}"#);
         fs::write(
             &workspace,
             include_str!("../../../tests/fixtures/opencollection/mtls-variables.yml"),
@@ -117,7 +117,7 @@ fn cli_variables_and_secret_provider_resolve_certificate_configuration() {
         ];
         // No provider or files are available during dry-run; certificate-only secrets
         // must remain untouched even in strict mode.
-        let dry = probe()
+        let dry = restazy()
             .args(["request", "run"])
             .arg(&workspace)
             .args(["items/0", "--dry-run", "--strict-variables", "--json"])
@@ -145,7 +145,7 @@ fn cli_variables_and_secret_provider_resolve_certificate_configuration() {
             &format!("https://localhost:{port}/private"),
         );
         fs::write(&workspace, source).unwrap();
-        let output = probe()
+        let output = restazy()
             .args(["request", "run"])
             .arg(&workspace)
             .args([
@@ -156,7 +156,7 @@ fn cli_variables_and_secret_provider_resolve_certificate_configuration() {
                 "env",
             ])
             .args(variables)
-            .env("certPassword", "probe-test-only-password")
+            .env("certPassword", "restazy-test-only-password")
             .env("SSL_CERT_FILE", tls_fixture("ca.pem"))
             .env("SSL_CERT_DIR", &directory)
             .env("NO_PROXY", "localhost,127.0.0.1")
@@ -173,8 +173,8 @@ fn cli_variables_and_secret_provider_resolve_certificate_configuration() {
             response["response"]["body"]["content"],
             r#"{"mtls":true,"secret":"[REDACTED]"}"#
         );
-        assert!(!String::from_utf8_lossy(&output.stdout).contains("probe-test-only-password"));
-        assert!(!String::from_utf8_lossy(&output.stderr).contains("probe-test-only-password"));
+        assert!(!String::from_utf8_lossy(&output.stdout).contains("restazy-test-only-password"));
+        assert!(!String::from_utf8_lossy(&output.stderr).contains("restazy-test-only-password"));
         assert!(worker.join().unwrap());
     }
     fs::remove_dir_all(directory).unwrap();

@@ -1,9 +1,9 @@
-use probe_application::imports::ImportError;
-use probe_core::{EnvironmentResolutionError, ImportDiagnostic, RequestProtocolError};
-use probe_http::HttpError;
-use probe_opencollection::{CreateError, SaveError, StructureError};
-use probe_postman::PostmanImportError;
-use probe_yaak::YaakImportError;
+use restazy_application::imports::ImportError;
+use restazy_core::{EnvironmentResolutionError, ImportDiagnostic, RequestProtocolError};
+use restazy_http::HttpError;
+use restazy_opencollection::{CreateError, SaveError, StructureError};
+use restazy_postman::PostmanImportError;
+use restazy_yaak::YaakImportError;
 use serde_json::{Value, json};
 
 use crate::{
@@ -93,10 +93,12 @@ impl CliError {
         }
     }
 
-    pub(crate) fn http_execution(error: probe_application::HttpExecutionError) -> Self {
+    pub(crate) fn http_execution(error: restazy_application::HttpExecutionError) -> Self {
         match error {
-            probe_application::HttpExecutionError::Protocol(error) => Self::request_protocol(error),
-            probe_application::HttpExecutionError::Http(error) => Self::http(error),
+            restazy_application::HttpExecutionError::Protocol(error) => {
+                Self::request_protocol(error)
+            }
+            restazy_application::HttpExecutionError::Http(error) => Self::http(error),
         }
     }
 
@@ -132,8 +134,8 @@ impl CliError {
         }
     }
 
-    pub(crate) fn session(error: probe_application::SessionError) -> Self {
-        use probe_application::SessionError;
+    pub(crate) fn session(error: restazy_application::SessionError) -> Self {
+        use restazy_application::SessionError;
         let (category, exit_code) = match error {
             SessionError::NotWebSocket
             | SessionError::InvalidMessageSelection
@@ -338,15 +340,15 @@ pub(crate) fn import_diagnostic_json(diagnostic: &ImportDiagnostic) -> Value {
 #[cfg(test)]
 mod session_errors {
     use super::CliError;
-    use probe_application::SessionError;
+    use restazy_application::SessionError;
 
     #[test]
     fn protocol_creation_errors_keep_the_existing_validation_category() {
-        let protocol = probe_core::RequestProtocolError::UnsupportedField {
-            protocol: probe_core::RequestProtocol::WebSocket,
+        let protocol = restazy_core::RequestProtocolError::UnsupportedField {
+            protocol: restazy_core::RequestProtocol::WebSocket,
             field: "runtime assertions",
         };
-        let mapped = CliError::create(probe_opencollection::CreateError::Protocol(protocol));
+        let mapped = CliError::create(restazy_opencollection::CreateError::Protocol(protocol));
         assert_eq!(
             (mapped.category, mapped.exit_code),
             ("invalid_workspace", 3)
@@ -402,7 +404,7 @@ mod session_errors {
 #[cfg(test)]
 mod http_execution_errors {
     use super::*;
-    use probe_application::HttpExecutionError;
+    use restazy_application::HttpExecutionError;
 
     #[test]
     fn protocol_and_transport_diagnostics_keep_their_specific_mappings() {

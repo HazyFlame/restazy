@@ -11,16 +11,16 @@ fn export_curl_command(
     environment: Option<String>,
     options: ExecutionOptions,
 ) -> Result<String, String> {
-    let engine = probe_http::HttpEngine::new().map_err(|error| error.to_string())?;
-    let resolution = probe_application::RequestResolution {
+    let engine = restazy_http::HttpEngine::new().map_err(|error| error.to_string())?;
+    let resolution = restazy_application::RequestResolution {
         environments: &environments,
         environment: environment.as_deref(),
-        ..probe_application::RequestResolution::default()
+        ..restazy_application::RequestResolution::default()
     };
-    probe_application::copy_as_curl(&request, &resolution, &engine, &options)
+    restazy_application::copy_as_curl(&request, &resolution, &engine, &options)
 }
 
-impl ProbeApp {
+impl RestazyApp {
     pub(super) fn copy_as_curl(&mut self, key: RequestKey, cx: &mut Context<Self>) {
         self.transient.request_execution_menu_open = false;
         cx.notify();
@@ -34,7 +34,7 @@ impl ProbeApp {
             .workspace()
             .environments()
             .iter()
-            .map(probe_core::Environment::clone_without_client_certificates)
+            .map(restazy_core::Environment::clone_without_client_certificates)
             .collect();
         let environment = self.shell.selected_environment().map(str::to_owned);
         let options = ExecutionOptions {
@@ -167,7 +167,7 @@ impl ProbeApp {
         &mut self,
         key: RequestKey,
         generation: u64,
-        result: Result<(HttpResponse, Vec<probe_application::AssertionResult>), HttpError>,
+        result: Result<(HttpResponse, Vec<restazy_application::AssertionResult>), HttpError>,
         saved_to: Option<SavedResponseBody>,
         cx: &mut Context<Self>,
     ) {

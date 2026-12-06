@@ -27,15 +27,15 @@ use gpui_kit::{
 };
 #[cfg(target_os = "macos")]
 use gpui_kit::{Menu, MenuItem, OsAction, SystemMenuType};
-use probe_core::{
+use restazy_core::{
     AuthenticationKind, Body, Environment, EnvironmentVariable, FileReference, FormField, Header,
     ItemKind, MultipartPart, MultipartPartKind, MultipartValue, QueryParameter, RawBodyKind,
     Request, RequestBody, RequestKey, SecretVariable, Variable, VariableValue, VariableValueSet,
     WorkspaceItemRef, add_path_parameter, ensure_path_parameters_from_url,
     remove_path_parameter_at, rename_path_parameter_at, resolve_environment,
 };
-use probe_http::{ExecutionOptions, HttpError, HttpResponse};
-use probe_opencollection::{
+use restazy_http::{ExecutionOptions, HttpError, HttpResponse};
+use restazy_opencollection::{
     CompletedEnvironmentDelete, LoadedWorkspace, StructureOperation, StructureResult,
     create_bundled_workspace, load_workspace,
 };
@@ -144,7 +144,7 @@ const MAX_INSPECT_LIST_WIDTH: f32 = 360.0;
 use crate::filesystem::{WATCH_POLL, drain_watch_events};
 
 gpui_kit::actions!(
-    probe,
+    restazy,
     [
         OpenWorkspace,
         NewCollection,
@@ -155,7 +155,7 @@ gpui_kit::actions!(
         SendRequest,
         SendWebSocketMessage,
         CloseActiveTab,
-        AboutProbe,
+        AboutRestazy,
         OpenSettings,
         CloseWindow,
         MinimizeWindow,
@@ -271,7 +271,7 @@ impl EnvironmentDialogError {
     }
 }
 
-pub(crate) struct ProbeApp {
+pub(crate) struct RestazyApp {
     focus_handle: FocusHandle,
     tree_focus_handle: FocusHandle,
     structure_dialog_focus: FocusHandle,
@@ -335,7 +335,7 @@ pub(crate) struct ProbeApp {
     execution: ExecutionState,
     websocket: crate::websocket::WebSocketState,
     execution_service: Option<ExecutionService>,
-    response_cache: probe_http::ResponseCache,
+    response_cache: restazy_http::ResponseCache,
     response_viewer: ResponseViewerState,
     destination_scroll: ScrollHandle,
     revealed_destination: Option<String>,
@@ -376,7 +376,7 @@ pub(crate) struct ProbeApp {
     _quit_subscription: gpui_kit::Subscription,
 }
 
-impl ProbeApp {
+impl RestazyApp {
     /// Whether a modal currently blocks workspace actions.
     fn has_active_modal(&self) -> bool {
         self.application_dialog.is_some()
@@ -733,7 +733,7 @@ pub fn run() {
                 .try_global::<LoadedUserConfig>()
                 .cloned()
                 .unwrap_or_else(|| reopen_startup.clone());
-            open_probe_window(startup, cx);
+            open_restazy_window(startup, cx);
         } else if let Some(window) = cx.active_window().or_else(|| cx.windows().first().copied()) {
             let _ = window.update(cx, |_, window, _| window.activate_window());
         }
@@ -749,12 +749,12 @@ pub fn run() {
         bind_platform_hotkeys(cx);
         install_system_menu(cx);
 
-        open_probe_window(startup, cx);
+        open_restazy_window(startup, cx);
         cx.activate(true);
     });
 }
 
-fn open_probe_window(startup: LoadedUserConfig, cx: &mut App) {
+fn open_restazy_window(startup: LoadedUserConfig, cx: &mut App) {
     let LoadedUserConfig { config, error } = startup;
     // Set native chrome before the window exists. On macOS this controls the
     // titlebar; other platforms ignore it. Content tokens are applied below.
@@ -786,7 +786,7 @@ fn open_probe_window(startup: LoadedUserConfig, cx: &mut App) {
             ..Default::default()
         },
         move |window, cx| {
-            let view = cx.new(|cx| ProbeApp::with_user_config(config, window, cx));
+            let view = cx.new(|cx| RestazyApp::with_user_config(config, window, cx));
             view.update(cx, |view, cx| {
                 if let Some(message) = error {
                     view.show_toast(ToastIntent::Error, message, cx);
@@ -812,7 +812,7 @@ fn install_system_menu(cx: &mut App) {
 fn system_menus(pane_layout: PaneLayout) -> [Menu; 5] {
     [
         Menu::new(APPLICATION_NAME).items([
-            MenuItem::action("About restazy", AboutProbe),
+            MenuItem::action("About restazy", AboutRestazy),
             MenuItem::separator(),
             MenuItem::action("Settings…", OpenSettings),
             MenuItem::separator(),

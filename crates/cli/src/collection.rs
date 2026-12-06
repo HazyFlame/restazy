@@ -1,8 +1,10 @@
 use std::{io::Read, path::PathBuf};
 
-use probe_application::imports::{ImportConversion, ImportMetadata, ImportSource, inspect_import};
-use probe_core::{CollectionUpdate, FieldPatch};
-use probe_opencollection::{LoadedWorkspace, create_bundled_workspace};
+use restazy_application::imports::{
+    ImportConversion, ImportMetadata, ImportSource, inspect_import,
+};
+use restazy_core::{CollectionUpdate, FieldPatch};
+use restazy_opencollection::{LoadedWorkspace, create_bundled_workspace};
 use serde_json::{Value, json};
 
 use crate::{

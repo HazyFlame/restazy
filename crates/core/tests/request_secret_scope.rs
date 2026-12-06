@@ -1,6 +1,6 @@
 use std::{cell::RefCell, collections::BTreeMap};
 
-use probe_core::{
+use restazy_core::{
     Environment, EnvironmentVariable, Header, QueryParameter, Request, SecretContext, SecretError,
     SecretProvider, SecretValue, SecretVariable, Variable, VariableUsage, VariableValue,
     VariableValueSet, request_secret_usages, resolve_environment_for_request_with_provider,
@@ -271,7 +271,7 @@ fn binary_response_redaction_preserves_other_bytes() {
 
 #[test]
 fn execution_templates_share_request_reachability_and_interpolation_semantics() {
-    use probe_core::resolve_environment_for_templates_with_provider;
+    use restazy_core::resolve_environment_for_templates_with_provider;
     let environments = environment();
     let provider = Provider {
         calls: RefCell::new(Vec::new()),
@@ -327,7 +327,7 @@ fn execution_templates_share_request_reachability_and_interpolation_semantics() 
 
 #[test]
 fn redaction_combines_overlapping_values_without_rescanning_replacement_markers() {
-    use probe_core::{SecretRedactor, resolve_environment_for_templates_with_provider};
+    use restazy_core::{SecretRedactor, resolve_environment_for_templates_with_provider};
     let environments = environment();
     let provider = Provider {
         calls: RefCell::new(Vec::new()),
@@ -365,7 +365,7 @@ fn redaction_combines_overlapping_values_without_rescanning_replacement_markers(
 
 #[test]
 fn unified_redaction_includes_fetched_values_and_decoded_literals_without_debug_disclosure() {
-    use probe_core::{SecretRedactor, SecretValue};
+    use restazy_core::{SecretRedactor, SecretValue};
     let values =
         ["abc", "abcdef", r#""quoted\nsecret""#, "1e3"].map(|value| SecretValue::new(value.into()));
     let empty = SecretRedactor::from_environments([]);
@@ -386,7 +386,7 @@ fn unified_redaction_includes_fetched_values_and_decoded_literals_without_debug_
 
 #[test]
 fn json_secret_objects_preserve_unrelated_keys_scalars_and_status_codes() {
-    use probe_core::{SecretRedactor, SecretValue};
+    use restazy_core::{SecretRedactor, SecretValue};
     let values = [SecretValue::new(
         r#"{"type":"service_account","version":1,"enabled":true,"optional":null,"nested":[2,false]}"#.into(),
     )];
@@ -401,7 +401,7 @@ fn json_secret_objects_preserve_unrelated_keys_scalars_and_status_codes() {
 
 #[test]
 fn json_secret_arrays_redact_nested_strings_without_collecting_keys_or_scalars() {
-    use probe_core::{SecretRedactor, SecretValue};
+    use restazy_core::{SecretRedactor, SecretValue};
     for secret in [
         r#"["secret-token"]"#,
         r#"{"a":["secret-token"]}"#,
@@ -424,7 +424,7 @@ fn json_secret_arrays_redact_nested_strings_without_collecting_keys_or_scalars()
 
 #[test]
 fn json_secret_strings_redact_decoded_and_escaped_forms() {
-    use probe_core::{SecretRedactor, SecretValue};
+    use restazy_core::{SecretRedactor, SecretValue};
     for secret in ["quoted\"secret\nline", r#""quoted\"secret\nline""#] {
         let values = [SecretValue::new(secret.into())];
         let redactor = SecretRedactor::from_environments([])
@@ -441,7 +441,7 @@ fn json_secret_strings_redact_decoded_and_escaped_forms() {
 
 #[test]
 fn json_escaped_secret_characters_redact_without_leaving_escape_bytes() {
-    use probe_core::{SecretRedactor, SecretValue};
+    use restazy_core::{SecretRedactor, SecretValue};
     // Isolate each character so another character cannot trigger its escaping.
     for (secret, escaped) in [
         ("\"", r#"\""#),
@@ -465,7 +465,7 @@ fn json_escaped_secret_characters_redact_without_leaving_escape_bytes() {
 
 #[test]
 fn ordinary_secret_characters_keep_the_raw_form_without_decoding_unicode_escapes() {
-    use probe_core::{SecretRedactor, SecretValue};
+    use restazy_core::{SecretRedactor, SecretValue};
     // Space is the first byte outside JSON's control-character escape range.
     for (secret, unicode_escape) in [
         (" ", r"\u0020"),
@@ -484,7 +484,7 @@ fn ordinary_secret_characters_keep_the_raw_form_without_decoding_unicode_escapes
 
 #[test]
 fn json_secret_normalization_redacts_whole_values_only_when_they_match() {
-    use probe_core::{SecretRedactor, SecretValue};
+    use restazy_core::{SecretRedactor, SecretValue};
     let normalized = r#"{"token":"private-token"}"#;
     for secret in [normalized, r#"{ "token": "private-token" }"#] {
         let values = [SecretValue::new(secret.into())];
@@ -507,7 +507,7 @@ fn json_secret_normalization_redacts_whole_values_only_when_they_match() {
 
 #[test]
 fn explicit_short_numeric_secrets_still_redact_matching_substrings() {
-    use probe_core::{SecretRedactor, SecretValue};
+    use restazy_core::{SecretRedactor, SecretValue};
     let values = [SecretValue::new("1".into())];
     let redactor = SecretRedactor::from_environments([])
         .with_values(&values)

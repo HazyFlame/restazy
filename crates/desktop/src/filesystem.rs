@@ -102,7 +102,7 @@ pub(crate) fn event_affects_workspace(event: &Event, workspace_path: &Path) -> b
 /// desktop refreshes continuously. A close-after-write still reloads, because
 /// some editors report a save only that way.
 fn event_changes_workspace_content(event: &Event, workspace_path: &Path) -> bool {
-    // Persistence leaves `.NAME.probe-lock` sidecars, and atomic-write-file
+    // Persistence leaves `.NAME.restazy-lock` sidecars, and atomic-write-file
     // stages `.request.yml.XXXXXX` beside the destination.
     // Creation/metadata can arrive more than one debounce before commit. These
     // files are not YAML inputs; only the destination replacement invalidates
@@ -142,7 +142,7 @@ fn event_changes_workspace_content(event: &Event, workspace_path: &Path) -> bool
 fn is_persistence_lock(path: &Path) -> bool {
     path.file_name()
         .and_then(|name| name.as_encoded_bytes().strip_prefix(b"."))
-        .and_then(|name| name.strip_suffix(b".probe-lock"))
+        .and_then(|name| name.strip_suffix(b".restazy-lock"))
         .is_some_and(|name| !name.is_empty())
 }
 
@@ -231,7 +231,7 @@ mod tests {
         fn new() -> Self {
             static NEXT: AtomicU64 = AtomicU64::new(0);
             let path = std::env::temp_dir().join(format!(
-                "probe-watch-filter-{}-{}",
+                "restazy-watch-filter-{}-{}",
                 std::process::id(),
                 NEXT.fetch_add(1, Ordering::Relaxed)
             ));
@@ -391,11 +391,11 @@ mod tests {
             ".request.yml",
             ".request.yml.A2K5AL.yaml",
             ".request.yaml.A2K5AL.yml",
-            "request.probe-lock.yml",
-            ".probe-lock.yml",
-            "probe-lock.yaml",
-            ".probe-lock",
-            ".request.probe-lock.yml",
+            "request.restazy-lock.yml",
+            ".restazy-lock.yml",
+            "restazy-lock.yaml",
+            ".restazy-lock",
+            ".request.restazy-lock.yml",
         ] {
             let event = Event::new(EventKind::Create(CreateKind::File)).add_path(root.join(name));
             assert!(events_reload_workspace(&[event], &root));
@@ -446,8 +446,8 @@ mod tests {
         fs::write(&bundled, "collection").unwrap();
         fs::create_dir(root.join("nested")).unwrap();
         for name in [
-            ".collection.yml.probe-lock",
-            "nested/.request.yml.probe-lock",
+            ".collection.yml.restazy-lock",
+            "nested/.request.yml.restazy-lock",
         ] {
             let sidecar = root.join(name);
             fs::write(&sidecar, "").unwrap();
@@ -468,7 +468,7 @@ mod tests {
                 }
             }
         }
-        let sidecar = root.join(".collection.yml.probe-lock");
+        let sidecar = root.join(".collection.yml.restazy-lock");
         let yaml = root.join("nested/request.yml");
         let mixed = Event::new(EventKind::Modify(ModifyKind::Data(DataChange::Content)))
             .add_path(sidecar)
@@ -482,7 +482,7 @@ mod tests {
         let root = &directory.0;
         let bundled = root.join("collection.yml");
         fs::write(&bundled, "collection").unwrap();
-        let sidecar = root.join(".collection.yml.probe-lock");
+        let sidecar = root.join(".collection.yml.restazy-lock");
         fs::create_dir(&sidecar).unwrap();
         for kind in [
             EventKind::Create(CreateKind::Folder),

@@ -1,4 +1,4 @@
-use probe_core::{
+use restazy_core::{
     Body, BodyVariant, Environment, EnvironmentVariable, FieldPatch, GraphqlBody,
     GraphqlBodyVariant, GraphqlOperation, GraphqlUpdate, QueryParameter, RawBody, RawBodyKind,
     Request, RequestBody, RequestKind, RequestProtocol, RequestProtocolError, RequestUpdate,

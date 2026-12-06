@@ -1,7 +1,7 @@
 use std::{future::Future, future::pending, path::Path, time::Instant};
 
-use probe_core::{PreparedHttpRequest, RequestSettings};
 use reqwest::{Client, header::HeaderMap, redirect::Policy};
+use restazy_core::{PreparedHttpRequest, RequestSettings};
 
 use crate::{
     ExecutionOptions, HttpError, HttpResponse, ResponseHeader,

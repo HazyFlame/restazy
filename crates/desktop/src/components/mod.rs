@@ -1,4 +1,4 @@
-//! Probe-styled compositions over headless Longbridge gpui-base behavior.
+//! Restazy-styled compositions over headless Longbridge gpui-base behavior.
 
 use std::{
     cell::RefCell,
@@ -32,7 +32,7 @@ use gpui_kit::{
     Task, TextAlign, TextRun, TransformationMatrix, Window, canvas, deferred, div, point,
     prelude::FluentBuilder as _, px, relative, size, transparent_black,
 };
-use probe_core::path_variable_spans;
+use restazy_core::path_variable_spans;
 
 mod buttons;
 mod controls;
@@ -49,7 +49,7 @@ pub(crate) use controls::{
 
 mod icons;
 #[cfg(test)]
-use editor::ProbeEditor;
+use editor::RestazyEditor;
 #[cfg(test)]
 use editor::SecretTooltipState;
 pub(crate) use editor::editor_paint_style;

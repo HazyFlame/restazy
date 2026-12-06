@@ -1,4 +1,4 @@
-use probe_core::{
+use restazy_core::{
     Body, BodyVariant, GraphqlBody, GraphqlBodyVariant, GraphqlOperation, RawBody, RequestBody,
     WebSocketMessage, WebSocketMessageKind, WebSocketMessageSet, WebSocketMessageVariant,
 };

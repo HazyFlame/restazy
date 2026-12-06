@@ -5,10 +5,10 @@ use common::*;
 
 #[test]
 fn help_starts_successfully() {
-    let output = probe()
+    let output = restazy()
         .arg("--help")
         .output()
-        .expect("probe binary should start");
+        .expect("restazy binary should start");
 
     assert!(output.status.success());
     assert!(String::from_utf8_lossy(&output.stdout).contains("collection validate"));
@@ -21,7 +21,7 @@ fn help_starts_successfully() {
 
 #[test]
 fn validates_unbundled_workspace_as_json() {
-    let output = probe()
+    let output = restazy()
         .args(["collection", "validate"])
         .arg(fixture("unbundled"))
         .arg("--json")
@@ -42,7 +42,7 @@ fn validates_unbundled_workspace_as_json() {
 #[test]
 fn validation_reports_preserved_unsupported_values() {
     let path = fixture("unsupported-projection.yml");
-    let output = probe()
+    let output = restazy()
         .args(["collection", "validate"])
         .arg(&path)
         .arg("--json")
@@ -58,7 +58,7 @@ fn validation_reports_preserved_unsupported_values() {
             && warning["code"] == "unsupported_parameter_type"
     }));
 
-    let human = probe()
+    let human = restazy()
         .args(["collection", "validate"])
         .arg(path)
         .output()
@@ -86,7 +86,7 @@ fn creates_a_bundled_collection_as_json() {
     assert_eq!(value["counts"]["environments"], 0);
     let created = PathBuf::from(value["path"].as_str().expect("path should be a string"));
     assert!(created.is_file());
-    let loaded = probe()
+    let loaded = restazy()
         .args(["collection", "validate"])
         .arg(&created)
         .arg("--json")
@@ -100,7 +100,7 @@ fn creates_a_bundled_collection_as_json() {
 fn create_refuses_to_overwrite_an_existing_file() {
     let path = temporary_path("existing.yml");
     fs::write(&path, "keep me\n").unwrap();
-    let output = probe()
+    let output = restazy()
         .args(["collection", "create"])
         .arg(&path)
         .arg("--json")
@@ -118,7 +118,7 @@ fn create_refuses_to_overwrite_an_existing_file() {
 #[test]
 fn imports_a_yaak_export_as_bundled_opencollection_json() {
     let destination = temporary_path("yaak-import.yml");
-    let output = probe()
+    let output = restazy()
         .args(["collection", "import", "yaak"])
         .arg(yaak_fixture("export-v4.json"))
         .arg(&destination)
@@ -145,7 +145,7 @@ fn imports_a_yaak_export_as_bundled_opencollection_json() {
     assert!(value["projectionWarnings"].is_array());
     assert!(destination.is_file());
 
-    let validate = probe()
+    let validate = restazy()
         .args(["collection", "validate"])
         .arg(&destination)
         .arg("--json")
@@ -158,7 +158,7 @@ fn imports_a_yaak_export_as_bundled_opencollection_json() {
 #[test]
 fn imports_a_postman_v21_collection_as_bundled_opencollection_json() {
     let destination = temporary_path("postman-import.yml");
-    let output = probe()
+    let output = restazy()
         .args(["collection", "import", "postman"])
         .arg(postman_fixture("collection-v2.1.json"))
         .arg(&destination)
@@ -188,7 +188,7 @@ fn imports_a_postman_v21_collection_as_bundled_opencollection_json() {
     );
     assert!(destination.is_file());
 
-    let validate = probe()
+    let validate = restazy()
         .args(["collection", "validate"])
         .arg(&destination)
         .arg("--json")
@@ -201,7 +201,7 @@ fn imports_a_postman_v21_collection_as_bundled_opencollection_json() {
 #[test]
 fn imports_postman_graphql_requests_as_native_graphql() {
     let destination = temporary_path("postman-graphql-import.yml");
-    let output = probe()
+    let output = restazy()
         .args(["collection", "import", "postman"])
         .arg(postman_fixture("collection-graphql-v2.1.json"))
         .arg(&destination)
@@ -221,7 +221,7 @@ fn imports_postman_graphql_requests_as_native_graphql() {
     assert!(saved.contains("type: graphql"));
     assert!(saved.contains("operationName: Viewer"));
 
-    let inspect = probe()
+    let inspect = restazy()
         .args(["request", "get"])
         .arg(&destination)
         .args(["items/0", "--json"])
@@ -238,7 +238,7 @@ fn imports_postman_graphql_requests_as_native_graphql() {
 #[test]
 fn imports_yaak_graphql_requests_as_native_graphql() {
     let destination = temporary_path("yaak-graphql-import.yml");
-    let output = probe()
+    let output = restazy()
         .args(["collection", "import", "yaak"])
         .arg(yaak_fixture("export-graphql-v4.json"))
         .arg(&destination)
@@ -258,7 +258,7 @@ fn imports_yaak_graphql_requests_as_native_graphql() {
     assert!(saved.contains("type: graphql"));
     assert!(saved.contains("operationName: Viewer"));
 
-    let inspect = probe()
+    let inspect = restazy()
         .args(["request", "get"])
         .arg(&destination)
         .args(["items/0", "--json"])
@@ -276,7 +276,7 @@ fn imports_yaak_graphql_requests_as_native_graphql() {
 fn postman_import_is_strict_and_never_overwrites() {
     let destination = temporary_path("postman-lossy.yml");
     let source = postman_fixture("collection-lossy.json");
-    let strict = probe()
+    let strict = restazy()
         .args(["collection", "import", "postman"])
         .arg(&source)
         .arg(&destination)
@@ -286,7 +286,7 @@ fn postman_import_is_strict_and_never_overwrites() {
     assert_eq!(strict.status.code(), Some(8));
     assert!(!destination.exists());
 
-    let partial = probe()
+    let partial = restazy()
         .args(["collection", "import", "postman"])
         .arg(&source)
         .arg(&destination)
@@ -298,7 +298,7 @@ fn postman_import_is_strict_and_never_overwrites() {
     assert_eq!(value["partial"], true);
 
     fs::write(&destination, "keep me\n").unwrap();
-    let conflict = probe()
+    let conflict = restazy()
         .args(["collection", "import", "postman"])
         .arg(postman_fixture("collection-v2.json"))
         .arg(&destination)
@@ -321,7 +321,7 @@ fn malformed_and_unsupported_postman_sources_are_invalid_imports() {
         ("collection-v3.json", "postman-v3.yml"),
     ] {
         let destination = temporary_path(suffix);
-        let output = probe()
+        let output = restazy()
             .args(["collection", "import", "postman"])
             .arg(postman_fixture(fixture_name))
             .arg(&destination)
@@ -339,7 +339,7 @@ fn malformed_and_unsupported_postman_sources_are_invalid_imports() {
 #[test]
 fn postman_human_output_is_stable_and_stays_on_stdout() {
     let destination = temporary_path("postman-human.yml");
-    let output = probe()
+    let output = restazy()
         .args(["collection", "import", "postman"])
         .arg(postman_fixture("collection-v2.json"))
         .arg(&destination)
@@ -362,7 +362,7 @@ fn postman_human_output_is_stable_and_stays_on_stdout() {
 #[test]
 fn workspace_option_is_rejected_for_postman_import() {
     let destination = temporary_path("postman-workspace.yml");
-    let output = probe()
+    let output = restazy()
         .args(["collection", "import", "postman"])
         .arg(postman_fixture("collection-v2.json"))
         .arg(&destination)
@@ -385,7 +385,7 @@ fn yaak_import_is_strict_by_default_and_partial_mode_is_explicit() {
     )
     .unwrap();
 
-    let strict = probe()
+    let strict = restazy()
         .args(["collection", "import", "yaak"])
         .arg(&source)
         .arg(&destination)
@@ -401,7 +401,7 @@ fn yaak_import_is_strict_by_default_and_partial_mode_is_explicit() {
     );
     assert!(!destination.exists());
 
-    let partial = probe()
+    let partial = restazy()
         .args(["collection", "import", "yaak"])
         .arg(&source)
         .arg(&destination)
@@ -426,7 +426,7 @@ fn yaak_import_lists_multiple_workspaces_and_never_overwrites() {
     )
     .unwrap();
 
-    let ambiguous = probe()
+    let ambiguous = restazy()
         .args(["collection", "import", "yaak"])
         .arg(&source)
         .arg(&destination)
@@ -439,7 +439,7 @@ fn yaak_import_lists_multiple_workspaces_and_never_overwrites() {
     assert_eq!(value["error"]["details"]["workspaces"][1]["id"], "wk_b");
 
     fs::write(&destination, "keep me\n").unwrap();
-    let conflict = probe()
+    let conflict = restazy()
         .args(["collection", "import", "yaak"])
         .arg(&source)
         .arg(&destination)

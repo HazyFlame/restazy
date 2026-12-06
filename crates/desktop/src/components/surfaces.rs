@@ -377,7 +377,7 @@ pub(crate) struct VariableContext {
     /// Enabled secrets whose credential is known to be stored.
     /// Names only: secret values never enter this set or `values`.
     pub(crate) resolved_secrets: BTreeSet<String>,
-    /// Enabled secrets whose presence Probe has not learned.
+    /// Enabled secrets whose presence Restazy has not learned.
     /// Names only. Absence from `resolved_secrets` is not enough to mean missing.
     pub(crate) unknown_secrets: BTreeSet<String>,
     /// Secret names whose credential identity could not be derived, with the error text.
@@ -395,26 +395,26 @@ pub(crate) struct VariableContext {
 }
 
 impl VariableContext {
-    pub(crate) fn status(&self, name: &str) -> probe_core::VariableStatus {
+    pub(crate) fn status(&self, name: &str) -> restazy_core::VariableStatus {
         if self.resolved_secrets.contains(name) {
-            return probe_core::VariableStatus::Resolved;
+            return restazy_core::VariableStatus::Resolved;
         }
-        probe_core::variable_status(&self.values, &self.secrets, name)
+        restazy_core::variable_status(&self.values, &self.secrets, name)
     }
 
-    pub(crate) fn path_status(&self, name: &str) -> probe_core::VariableStatus {
+    pub(crate) fn path_status(&self, name: &str) -> restazy_core::VariableStatus {
         if self
             .path_values
             .as_ref()
             .is_some_and(|names| names.contains(name))
         {
-            probe_core::VariableStatus::Resolved
+            restazy_core::VariableStatus::Resolved
         } else {
-            probe_core::VariableStatus::Missing
+            restazy_core::VariableStatus::Missing
         }
     }
 
-    pub(crate) fn with_path_values(mut self, parameters: &[probe_core::QueryParameter]) -> Self {
+    pub(crate) fn with_path_values(mut self, parameters: &[restazy_core::QueryParameter]) -> Self {
         self.path_values = Some(
             parameters
                 .iter()

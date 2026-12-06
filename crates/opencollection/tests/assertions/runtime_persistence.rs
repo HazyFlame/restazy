@@ -1,7 +1,7 @@
 use std::{fs, path::PathBuf};
 
-use probe_core::{FieldPatch, Request, RequestProtocol, RequestProtocolError, RequestUpdate};
-use probe_opencollection::{SaveError, load_workspace};
+use restazy_core::{FieldPatch, Request, RequestProtocol, RequestProtocolError, RequestUpdate};
+use restazy_opencollection::{SaveError, load_workspace};
 use serde_yaml_ng::Value;
 
 use super::{
@@ -168,7 +168,7 @@ fn websocket_assertion_set_and_clear_leave_the_domain_and_saved_yaml_unchanged()
                     })
                     .unwrap_err();
                 assert!(
-                    matches!(&error, probe_opencollection::StructureError::InvalidDocument(message)
+                    matches!(&error, restazy_opencollection::StructureError::InvalidDocument(message)
                         if message == "native WebSocket requests do not support runtime assertions"),
                     "{context}: {error}"
                 );
@@ -214,8 +214,10 @@ fn reconciliation_conflict_keeps_baseline_runtime_yaml_when_saving_an_unrelated_
 
 #[test]
 fn bundled_domain_creation_rejects_websocket_assertions_before_writing_any_files() {
-    use probe_core::{Assertion, Collection, CollectionItem, Folder, RequestKind, RequestRuntime};
-    use probe_opencollection::{CreateError, create_bundled_workspace_from_collection};
+    use restazy_core::{
+        Assertion, Collection, CollectionItem, Folder, RequestKind, RequestRuntime,
+    };
+    use restazy_opencollection::{CreateError, create_bundled_workspace_from_collection};
 
     let assertions = vec![Assertion {
         expression: "response.status".into(),
@@ -351,7 +353,7 @@ fn malformed_runtime_fields_fail_normal_parsing_loading_and_validation() {
                     let source = document_text(true, document);
                     errors.push(super::parse(&source).unwrap_err().to_string());
                     errors.push(
-                        probe_opencollection::load_workspace_from_str(&source)
+                        restazy_opencollection::load_workspace_from_str(&source)
                             .unwrap_err()
                             .to_string(),
                     );

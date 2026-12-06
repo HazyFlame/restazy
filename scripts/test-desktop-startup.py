@@ -24,17 +24,17 @@ class StartupRunnerTests(unittest.TestCase):
     def test_milestones_and_isolated_session(self):
         result = self.run_peer('''
 import json, os, pathlib
-root = pathlib.Path(os.environ['PROBE_STARTUP_BENCHMARK_DIR'])
+root = pathlib.Path(os.environ['RESTAZY_STARTUP_BENCHMARK_DIR'])
 assert json.loads((root / 'desktop-session.json').read_text()) == {'schema_version': 2}
 for name, elapsed in [('first_frame', 2), ('session_ready', 7)]:
-    print('PROBE_STARTUP ' + json.dumps({'milestone': name, 'main_ms': elapsed}), flush=True)
+    print('RESTAZY_STARTUP ' + json.dumps({'milestone': name, 'main_ms': elapsed}), flush=True)
 ''')
         self.assertEqual(result['session_ready']['main_ms'], 7)
         self.assertGreater(result['session_ready']['launch_observed_ms'], 0)
 
     def test_failed_restore_is_rejected(self):
         with self.assertRaisesRegex(RuntimeError, 'invalid session'):
-            self.run_peer('print(\'PROBE_STARTUP {"error": "invalid session"}\', flush=True)')
+            self.run_peer('print(\'RESTAZY_STARTUP {"error": "invalid session"}\', flush=True)')
 
     def test_uninstrumented_binary_is_rejected(self):
         with self.assertRaisesRegex(RuntimeError, 'before both'):

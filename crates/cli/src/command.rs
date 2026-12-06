@@ -1,11 +1,11 @@
 use std::{iter::Peekable, path::PathBuf, vec::IntoIter};
 
-use probe_application::{SessionData, WebSocketInputFormat};
-use probe_core::{
+use restazy_application::{SessionData, WebSocketInputFormat};
+use restazy_core::{
     Assertion, CollectionUpdate, Documentation, FieldPatch, FolderUpdate, GraphqlUpdate, ItemKind,
     RequestProtocol, RequestUpdate,
 };
-use probe_opencollection::{ItemLocator, StructureOperation};
+use restazy_opencollection::{ItemLocator, StructureOperation};
 use serde_json::{Map, Value};
 
 use crate::{
@@ -1306,7 +1306,7 @@ impl Parser {
 
     /// Reads the next token as an option value.
     ///
-    /// A known Probe option is left unconsumed and reported as a missing value.
+    /// A known Restazy option is left unconsumed and reported as a missing value.
     /// An unknown dash-prefixed token is a literal value.
     fn value(&mut self, option: &str) -> Result<String, CliError> {
         let missing = match self.peek() {
@@ -1425,7 +1425,7 @@ fn reject_stdin(path: &str) -> Result<(), CliError> {
     }
 }
 
-/// Probe option names. Used only to keep a value reader from consuming an option token.
+/// Restazy option names. Used only to keep a value reader from consuming an option token.
 /// Unknown dash-prefixed tokens are literal values or positionals, not options.
 fn is_known_option(argument: &str) -> bool {
     matches!(
@@ -1601,7 +1601,7 @@ mod tests {
             vec!["agent", "skill", "install", "extra"],
             vec!["agent", "skill", "install", "--unknown"],
             vec!["agent", "skill", "install", "--force", "--force"],
-            vec!["agent", "skill", "install", "--name", "probe"],
+            vec!["agent", "skill", "install", "--name", "restazy"],
         ] {
             assert_eq!(
                 parse(args.into_iter().map(str::to_owned).collect())

@@ -6,14 +6,14 @@
 
 use std::{cell::RefCell, collections::BTreeMap, fmt, future::Future, path::Path};
 
-use probe_core::{
+use restazy_core::{
     AuthenticationKind, AuthenticationValue, Environment, EnvironmentResolutionError,
     PreparedHttpRequest, Request, RequestProtocolError, ResolvedEnvironment, SecretContext,
     SecretError, SecretProvider, SecretRedactor, SecretValue, VariableUsage, request_secret_usages,
     resolve_environment_for_request_with_provider, resolve_request,
     resolve_request_for_presentation, resolve_request_strict,
 };
-use probe_http::{ExecutionOptions, HttpEngine, HttpError, HttpProgress, HttpResponse};
+use restazy_http::{ExecutionOptions, HttpEngine, HttpError, HttpProgress, HttpResponse};
 
 use crate::client_certificate::CertificateScopes;
 
@@ -32,7 +32,7 @@ pub struct RequestResolution<'a> {
     /// Optional transient selection; absent preserves automatic selection.
     pub certificate_override: Option<&'a crate::CertificateOverride>,
     /// Certificates declared at collection scope, in source order.
-    pub client_certificates: &'a [probe_core::ClientCertificate],
+    pub client_certificates: &'a [restazy_core::ClientCertificate],
     pub environments: &'a [Environment],
     pub environment: Option<&'a str>,
     pub overrides: &'a [(String, String)],
@@ -205,7 +205,7 @@ impl<'a> PreparedRequest<'a> {
         output: Option<&Path>,
         cancellation: C,
         progress: P,
-        assertions: &[probe_core::Assertion],
+        assertions: &[restazy_core::Assertion],
     ) -> Result<(ExecutedResponse, Vec<crate::AssertionResult>), HttpExecutionError>
     where
         C: Future + Send,
@@ -258,7 +258,7 @@ impl<'a> PreparedRequest<'a> {
             // Seed reachability from the presentation request's retained references,
             // so rebuilding the environment for certificate fields retains request
             // disclosure.
-            templates = probe_core::discover_request_variables(
+            templates = restazy_core::discover_request_variables(
                 &self.presentation,
                 self.resolution.environments,
                 self.resolution.environment,
@@ -274,7 +274,7 @@ impl<'a> PreparedRequest<'a> {
                 return Ok(value.to_owned());
             }
             templates.push(value.to_owned());
-            let environment = probe_core::resolve_environment_for_templates_with_provider(
+            let environment = restazy_core::resolve_environment_for_templates_with_provider(
                 templates.iter().map(String::as_str),
                 self.resolution.environments,
                 self.resolution.environment,
@@ -363,7 +363,7 @@ impl fmt::Debug for PreparedRequest<'_> {
 
 /// HTTP engine input whose results are redacted before they are returned.
 pub struct HttpExecution {
-    client_identity: Result<Option<probe_http::ClientIdentity>, HttpError>,
+    client_identity: Result<Option<restazy_http::ClientIdentity>, HttpError>,
     request: PreparedHttpRequest,
     disclosure: SecretDisclosure,
     reject_secret_output: bool,
@@ -701,7 +701,7 @@ mod output_policy_tests {
 #[cfg(test)]
 mod certificate_variable_tests {
     use super::*;
-    use probe_core::ClientCertificate;
+    use restazy_core::ClientCertificate;
 
     const PASSWORD: &str = "certificate-password-marker";
 
@@ -727,14 +727,14 @@ mod certificate_variable_tests {
         }
     }
 
-    fn fixture() -> probe_opencollection::LoadedWorkspace {
-        probe_opencollection::load_workspace_from_str(include_str!(
+    fn fixture() -> restazy_opencollection::LoadedWorkspace {
+        restazy_opencollection::load_workspace_from_str(include_str!(
             "../../../tests/fixtures/opencollection/mtls-variables.yml"
         ))
         .unwrap()
     }
 
-    fn resolution(loaded: &probe_opencollection::LoadedWorkspace) -> RequestResolution<'_> {
+    fn resolution(loaded: &restazy_opencollection::LoadedWorkspace) -> RequestResolution<'_> {
         RequestResolution {
             environments: loaded.workspace().environments(),
             client_certificates: loaded.workspace().client_certificates(),
@@ -757,7 +757,7 @@ mod certificate_variable_tests {
         use crate::{
             CertificateOverride, CertificatePreview, CertificateRef, preview_client_certificate,
         };
-        use probe_core::{EnvironmentVariable, SecretVariable};
+        use restazy_core::{EnvironmentVariable, SecretVariable};
         struct HostProvider<'a>(&'a str, std::cell::Cell<usize>);
         impl SecretProvider for HostProvider<'_> {
             fn resolve_secret(
@@ -789,9 +789,9 @@ mod certificate_variable_tests {
                 method: Some("POST".into()),
                 url: Some("https://{{secretHost}}:8443".into()),
                 kind: if graphql {
-                    probe_core::RequestKind::Graphql {
-                        body: Some(probe_core::GraphqlBody::Single(
-                            probe_core::GraphqlOperation {
+                    restazy_core::RequestKind::Graphql {
+                        body: Some(restazy_core::GraphqlBody::Single(
+                            restazy_core::GraphqlOperation {
                                 query: Some("query { ok }".into()),
                                 ..Default::default()
                             },
@@ -828,7 +828,7 @@ mod certificate_variable_tests {
                 if host == "localhost" {
                     assert_eq!(
                         execution.client_identity,
-                        Ok(Some(probe_http::ClientIdentity::new(
+                        Ok(Some(restazy_http::ClientIdentity::new(
                             "localhost:8443".into(),
                             "missing.pem".into(),
                             "key.pem".into(),
@@ -919,7 +919,7 @@ mod certificate_variable_tests {
         assert_eq!(*provider.calls.borrow(), ["certPassword"]);
         assert_eq!(
             execution.client_identity,
-            Ok(Some(probe_http::ClientIdentity::new(
+            Ok(Some(restazy_http::ClientIdentity::new(
                 "*.example.com".into(),
                 "inherited/client.pem".into(),
                 "inherited/client-key.pem".into(),
@@ -966,7 +966,7 @@ mod certificate_variable_tests {
         let execution = prepared.into_http().unwrap();
         assert_eq!(
             execution.client_identity,
-            Ok(Some(probe_http::ClientIdentity::new(
+            Ok(Some(restazy_http::ClientIdentity::new(
                 "api.example.com:443".into(),
                 "override/client.pem".into(),
                 "override/client-key.pem".into(),
@@ -982,7 +982,7 @@ mod certificate_variable_tests {
         let loaded = fixture();
         let provider = Provider::default();
         let mut request = request();
-        request.headers.push(probe_core::Header {
+        request.headers.push(restazy_core::Header {
             name: "X-Secret".into(),
             value: "{{passwordAlias}}".into(),
             disabled: false,
@@ -1112,7 +1112,7 @@ mod certificate_variable_tests {
         .unwrap();
         assert_eq!(
             execution.client_identity,
-            Ok(Some(probe_http::ClientIdentity::pkcs12(
+            Ok(Some(restazy_http::ClientIdentity::pkcs12(
                 "*.example.com".into(),
                 "inherited/client.p12".into(),
                 Some(PASSWORD.into())
@@ -1160,7 +1160,7 @@ mod certificate_variable_tests {
             .into_http()
             .unwrap();
             let expected = matches.then(|| {
-                probe_http::ClientIdentity::new(
+                restazy_http::ClientIdentity::new(
                     domain.into(),
                     "missing-cert.pem".into(),
                     "missing-key.pem".into(),
@@ -1181,7 +1181,7 @@ mod certificate_variable_tests {
         let loaded = fixture();
         let provider = Provider::default();
         let mut request = request();
-        request.headers.push(probe_core::Header {
+        request.headers.push(restazy_core::Header {
             name: "X-Secret".into(),
             value: "{{passwordAlias}}".into(),
             disabled: false,
@@ -1218,7 +1218,10 @@ mod certificate_variable_tests {
             )
             .await
             .unwrap_err();
-        assert_eq!(error, HttpError::Pkcs12(probe_http::Pkcs12Error::Integrity));
+        assert_eq!(
+            error,
+            HttpError::Pkcs12(restazy_http::Pkcs12Error::Integrity)
+        );
         assert_eq!(*provider.calls.borrow(), ["certPassword"]);
     }
 
@@ -1281,10 +1284,10 @@ mod combined_disclosure_tests {
                 )))
             }
         }
-        let loaded = probe_opencollection::load_workspace_from_str(
+        let loaded = restazy_opencollection::load_workspace_from_str(
             "opencollection: 1.0.0\ninfo:\n  name: Disclosure\nbundled: true\nconfig:\n  environments:\n    - name: local\n      variables:\n        - name: requestSecret\n          secret: true\n        - name: certificateSecret\n          secret: true\n        - name: assertionSecret\n          secret: true\nitems: []\n"
         ).unwrap();
-        let certificates = [probe_core::ClientCertificate::Pem {
+        let certificates = [restazy_core::ClientCertificate::Pem {
             domain: "example.test".into(),
             certificate_file_path: "{{certificateSecret}}".into(),
             private_key_file_path: "unused-key.pem".into(),
@@ -1294,7 +1297,7 @@ mod combined_disclosure_tests {
         let request = Request {
             method: Some("GET".into()),
             url: Some("https://example.test".into()),
-            headers: vec![probe_core::Header {
+            headers: vec![restazy_core::Header {
                 name: "X-Token".into(),
                 value: "{{requestSecret}}".into(),
                 disabled: false,
@@ -1317,7 +1320,7 @@ mod combined_disclosure_tests {
             .into_http_parts()
             .unwrap();
         assert!(matches!(execution.client_identity, Ok(Some(_))));
-        let assertions = probe_core::resolve_environment_for_templates_with_provider(
+        let assertions = restazy_core::resolve_environment_for_templates_with_provider(
             ["{{assertionSecret}}"],
             resolution.environments,
             resolution.environment,
@@ -1332,7 +1335,7 @@ mod combined_disclosure_tests {
             initial_url: "https://example.test".into(),
             url: "https://example.test/abcdefgh".into(),
             url_changed: true,
-            headers: vec![probe_http::ResponseHeader {
+            headers: vec![restazy_http::ResponseHeader {
                 name: "x-echo".into(),
                 value: "abcdefgh abcdef abc".into(),
             }],

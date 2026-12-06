@@ -1,7 +1,7 @@
 use super::*;
 use crate::request_editor::{ASSERTION_OPERATORS, AssertionEdit, AssertionField};
 
-impl ProbeApp {
+impl RestazyApp {
     pub(super) fn render_assertions_editor(
         &self,
         key: RequestKey,

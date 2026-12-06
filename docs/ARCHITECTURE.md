@@ -101,25 +101,25 @@ Infrastructure implements capabilities required by the application.
 
 The crate graph is acyclic:
 
-    probe-cli ─────┐
-                   ├──► probe-application ──► probe-core
-    probe-desktop ─┘             │                 ▲
-                                 ├──► probe-postman ┤
-                                 ├──► probe-yaak ───┤
-                                 ├──► probe-opencollection
-                                 ├──► probe-http ───┤
-                                 └──► probe-websocket
+    restazy-cli ─────┐
+                   ├──► restazy-application ──► restazy-core
+    restazy-desktop ─┘             │                 ▲
+                                 ├──► restazy-postman ┤
+                                 ├──► restazy-yaak ───┤
+                                 ├──► restazy-opencollection
+                                 ├──► restazy-http ───┤
+                                 └──► restazy-websocket
 
 Interfaces also use repository operations directly; every adapter depends inward
-on `probe-core`.
+on `restazy-core`.
 
-Both interfaces depend on `probe-application`, `probe-core`, the repository,
-and `probe-http` for engine construction and response types. Import adapter types
+Both interfaces depend on `restazy-application`, `restazy-core`, the repository,
+and `restazy-http` for engine construction and response types. Import adapter types
 remain available for provider-specific presentation and diagnostics.
-`probe-application` coordinates `probe-core`, the repository and import adapters,
-`probe-http`, and `probe-websocket`.
-Both transports depend inward on `probe-core`, never on each other or on interfaces.
-Only `probe-desktop` depends on `gpui-kit` (GPUI and gpui-base) and `keyring`.
+`restazy-application` coordinates `restazy-core`, the repository and import adapters,
+`restazy-http`, and `restazy-websocket`.
+Both transports depend inward on `restazy-core`, never on each other or on interfaces.
+Only `restazy-desktop` depends on `gpui-kit` (GPUI and gpui-base) and `keyring`.
 
 Domain must not depend on:
 
@@ -201,7 +201,7 @@ behavior, visual testing, themes, and accessibility.
 The application layer coordinates use cases. These operations should be usable from
 both CLI and GPUI without knowledge of either frontend.
 
-`probe-application` currently owns request execution:
+`restazy-application` currently owns request execution:
 
     prepare_request(request, RequestResolution, &dyn SecretProvider)
         ↓
@@ -221,7 +221,7 @@ was used. `NoSecrets` is the shared provider for invocations without a secret ba
 The process-environment provider stays in the CLI. The native credential provider and
 its presence observer stay in the desktop.
 
-Portable imports use `probe_application::imports::inspect_import` to retain an
+Portable imports use `restazy_application::imports::inspect_import` to retain an
 `ImportConversion`, then `convert` with the caller's partial-import consent and
 optional Yaak workspace selection. `CollectionImport` retains the converted domain
 collection, provider metadata, diagnostics, partial flag, and suggested environment.
@@ -230,7 +230,7 @@ OpenCollection repository. Inspection and persistence are blocking; desktop call
 schedule every import stage on their background executor.
 
 Loading, listing, validation, saving, and structure edits are shared through
-`probe-core` and `probe-opencollection` directly.
+`restazy-core` and `restazy-opencollection` directly.
 
 
 ## Workspace
@@ -310,7 +310,7 @@ logic. Secret declarations live in OpenCollection; the desktop sets, replaces, a
 deletes their values in the native credential store, as described in
 [Secrets](#secrets).
 
-Desktop Send uses the same `probe-application` execution operation as the CLI, away
+Desktop Send uses the same `restazy-application` execution operation as the CLI, away
 from the UI thread. Resolution runs on a Tokio blocking worker because the native
 provider may block. Cancellation reaches the shared engine;
 generation checks prevent stale completions from replacing newer results. Response
@@ -370,11 +370,11 @@ On macOS they also set the native window appearance, so the titlebar matches
 the theme. `system` clears that override and macOS chrome follows the OS.
 Any other value fails config parsing.
 
-- macOS and Linux: `$XDG_CONFIG_HOME/probe/config.toml` when `XDG_CONFIG_HOME`
+- macOS and Linux: `$XDG_CONFIG_HOME/restazy/config.toml` when `XDG_CONFIG_HOME`
   is an absolute path. An empty or relative value is ignored, and the file is
-  `$HOME/.config/probe/config.toml` when `HOME` is an absolute path. Otherwise
+  `$HOME/.config/restazy/config.toml` when `HOME` is an absolute path. Otherwise
   startup reports that the config path could not be resolved.
-- Windows: `%APPDATA%\probe\config.toml` when `APPDATA` is an absolute path.
+- Windows: `%APPDATA%\restazy\config.toml` when `APPDATA` is an absolute path.
   Otherwise startup reports that the config path could not be resolved.
 
 A missing file loads the built-in defaults and is not created. A symlink to a
@@ -410,9 +410,9 @@ WorkspaceRepository
      ↓
 native Request + Environment
      ↓
-probe_application::prepare_request   (--dry-run stops here)
+restazy_application::prepare_request   (--dry-run stops here)
      ↓
-PreparedRequest::execute_with_assertions → probe-http engine → network (reqwest)
+PreparedRequest::execute_with_assertions → restazy-http engine → network (reqwest)
      ↓
 shared assertion evaluator (original response; successful exchanges only)
      ↓
@@ -424,7 +424,7 @@ human text / JSON
 
 ## Environment Resolution
 
-Environment selection and interpolation live in `probe-core`, so CLI, desktop, and
+Environment selection and interpolation live in `restazy-core`, so CLI, desktop, and
 future interfaces share exactly the same behavior. Resolution operates on the loaded
 in-memory workspace: parent environments are applied before children, child variables
 override by name, and variable values may reference other variables. Cyclic
@@ -443,15 +443,15 @@ the domain remains independent of filesystem APIs.
 
 ## HTTP Execution
 
-Execution preparation lives in `probe-core`. `Request::into_http()` consumes a resolved
+Execution preparation lives in `restazy-core`. `Request::into_http()` consumes a resolved
 native request and returns a `PreparedHttpRequest`, which can only be constructed there.
 Runtime secret values are separate from public resolved environment variables. The
 core `SecretProvider` receives a logical variable name, selected environment, and
 optional workspace identity; `SecretValue` redacts formatting, and raw access stays
-inside `probe-core`. The resolved environment exposes safe redaction operations to
+inside `restazy-core`. The resolved environment exposes safe redaction operations to
 adapters. Providers are consulted only for effective enabled
 secret declarations after inheritance and invocation overrides.
-`probe_application::prepare_request` produces an execution request and a presentation
+`restazy_application::prepare_request` produces an execution request and a presentation
 request that keeps secret references. Missing secret values and provider failures are
 retained until a request references the affected secret, including through a dependent
 plain variable; then resolution fails closed. The core does not manage credential
@@ -485,7 +485,7 @@ HTTP requests pass through unchanged. GraphQL requests become GraphQL-over-HTTP:
 carries the selected operation in query parameters, and other methods carry a JSON
 envelope body. The engine therefore never sees GraphQL.
 
-`probe-http` owns the single asynchronous HTTP implementation. It accepts only
+`restazy-http` owns the single asynchronous HTTP implementation. It accepts only
 `PreparedHttpRequest` values and converts them into network requests, substitutes enabled `:variableName` path parameters,
 applies enabled headers and query parameters,
 selects body/file variants, implements Basic, Bearer, and API Key authentication, and enforces
@@ -524,7 +524,7 @@ returns the 16 MiB preview with a retention warning; existing retained responses
 
 ## Streaming Sessions and WebSocket Transport
 
-`probe-websocket` owns the Tokio/tokio-websockets transport. It accepts resolved
+`restazy-websocket` owns the Tokio/tokio-websockets transport. It accepts resolved
 native WebSocket fields, performs ws:// or wss:// upgrades using Rustls with web PKI
 roots, applies enabled headers and Basic/Bearer/API-key authentication with the same
 semantics as HTTP, and enforces the connection/handshake timeout. Errors are typed
@@ -644,7 +644,7 @@ there is no plaintext fallback. Workspace changes stop remaining credential writ
 
 Credential identity v1 is a SHA-256 digest of length-prefixed canonical workspace
 path, effective environment name, and variable name. The keyring service is
-`dev.probe.desktop.credentials.v1`; the account is `v1-` plus the digest. Neither
+`dev.restazy.desktop.credentials.v1`; the account is `v1-` plus the digest. Neither
 the raw path nor variable names appear in the native entry key. The canonical path
 survives relative paths and symlinks, but a workspace move or rename changes its
 identity and leaves the old credential behind. Environment and variable names are the
@@ -749,7 +749,7 @@ syncs a temporary file, and atomically replaces the destination. Successful writ
 refresh the retained baseline. Symlinked workspaces update their canonical target
 without replacing the symlink.
 
-Persistence uses stable `.NAME.probe-lock` sidecars beside each document, under
+Persistence uses stable `.NAME.restazy-lock` sidecars beside each document, under
 its canonical parent directory, and standard-library exclusive file locks.
 Sidecar, atomic-write, and new-file staging names must fit the filesystem's path
 and component-length limits. An oversized name fails with a filesystem I/O error;
@@ -759,7 +759,7 @@ identical path. Sidecars remain after unlock: unlinking one could split a held
 lock from a waiting writer. They must not be removed while writers are running.
 No shared temporary directory or new private directory is used.
 
-Add `.*.probe-lock` to the workspace repository's `.gitignore`. This pattern has no
+Add `.*.restazy-lock` to the workspace repository's `.gitignore`. This pattern has no
 slash, so it covers sidecars in nested directories too. Lock
 files are local coordination artifacts, not collection data. Git checkouts normally
 create group/other-readable files; in a shared checkout, sidecars can also belong
@@ -786,7 +786,7 @@ writers together while no saves are running. Atomic replacement and loaded-byte
 conflict detection remain in place, including when lock acquisition fails.
 
 Desktop dirty state compares the live request with its last loaded or successfully
-saved snapshot. `probe-core` builds the request patch between those snapshots;
+saved snapshot. `restazy-core` builds the request patch between those snapshots;
 the desktop owns save queue and revision tracking. Save completion acknowledges the
 captured revision, so edits made while I/O is running remain dirty. Failures and
 external-change conflicts retain the
@@ -871,7 +871,7 @@ and [Bruno transport](https://github.com/usebruno/bruno/blob/fd0e623bb6a1cf62a08
 Bruno interpolates certificate strings with broader variable scopes than restazy;
 restazy uses only its existing environment and invocation variable system.
 
-`probe-http` receives only a selected `ClientIdentity` (PEM or PKCS#12). Absolute paths remain
+`restazy-http` receives only a selected `ClientIdentity` (PEM or PKCS#12). Absolute paths remain
 absolute; relative paths use `ExecutionOptions.base_directory`, shared with body
 files, and require a nonempty base directory. No cwd changes or canonicalization
 occur. Certificate chains are leaf-first. RSA PKCS#1, EC SEC1 and PKCS#8 unencrypted
@@ -956,7 +956,7 @@ background worker without resolving secrets or decrypting bags. It refreshes whi
 visible, retaining metadata across saves and unchanged reloads. Changes to public
 certificate sources or variable resolution inputs invalidate previews. The existing
 editor's Inspect action resolves current unsaved fields through core's template
-resolver and the native secret provider, then calls shared `probe-http` inspection.
+resolver and the native secret provider, then calls shared `restazy-http` inspection.
 Inspection reuses transport PEM/PKCS#12 decryption and key matching, including
 multi-identity rejection; it sends no request and performs no persistence. Public
 metadata and fixed validation diagnostics are returned separately from identity

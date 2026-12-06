@@ -1,8 +1,8 @@
 use super::*;
 use crate::app::documentation::documentation_text;
 use crate::request_editor::{AssertionEdit, AssertionField};
-use probe_application::{AssertionError, AssertionOutcome, AssertionResult};
-use probe_core::RequestKey;
+use restazy_application::{AssertionError, AssertionOutcome, AssertionResult};
+use restazy_core::RequestKey;
 
 fn click(visual: &mut VisualTestContext, selector: &'static str) {
     let bounds = visual
@@ -14,12 +14,12 @@ fn click(visual: &mut VisualTestContext, selector: &'static str) {
 
 fn setup_assertion_editor(
     cx: &mut TestAppContext,
-) -> (gpui_kit::WindowHandle<ProbeApp>, RequestKey, RequestKey) {
+) -> (gpui_kit::WindowHandle<RestazyApp>, RequestKey, RequestKey) {
     cx.update(Theme::init);
-    let window = cx.open_window(size(px(1500.0), px(1000.0)), ProbeApp::new);
+    let window = cx.open_window(size(px(1500.0), px(1000.0)), RestazyApp::new);
     let fixture = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("../../tests/fixtures/opencollection/assertions-bundled.yml");
-    let loaded = probe_opencollection::load_workspace(&fixture).unwrap();
+    let loaded = restazy_opencollection::load_workspace(&fixture).unwrap();
     let http = loaded.requests()[0].key();
     let graphql = loaded.requests()[1].key();
     window
@@ -35,7 +35,7 @@ fn setup_assertion_editor(
     (window, http, graphql)
 }
 
-fn command_key(cx: &mut TestAppContext, window: gpui_kit::WindowHandle<ProbeApp>, key: &str) {
+fn command_key(cx: &mut TestAppContext, window: gpui_kit::WindowHandle<RestazyApp>, key: &str) {
     let modifier = if cfg!(target_os = "macos") {
         "cmd"
     } else {
@@ -46,7 +46,7 @@ fn command_key(cx: &mut TestAppContext, window: gpui_kit::WindowHandle<ProbeApp>
 
 fn replace_focused_expression(
     cx: &mut TestAppContext,
-    window: gpui_kit::WindowHandle<ProbeApp>,
+    window: gpui_kit::WindowHandle<RestazyApp>,
     text: &str,
 ) {
     command_key(cx, window, "a");
@@ -54,7 +54,7 @@ fn replace_focused_expression(
 }
 
 fn complete_assertion_snapshot(
-    window: gpui_kit::WindowHandle<ProbeApp>,
+    window: gpui_kit::WindowHandle<RestazyApp>,
     http: RequestKey,
     cx: &mut TestAppContext,
 ) {
@@ -64,7 +64,7 @@ fn complete_assertion_snapshot(
             view.edit_request(
                 http,
                 |request| {
-                    request.runtime.assertions = Some(vec![probe_core::Assertion {
+                    request.runtime.assertions = Some(vec![restazy_core::Assertion {
                         expression: "response.body.{{editable}}".into(),
                         operator: "notEquals".into(),
                         value: Some("200".into()),
@@ -427,7 +427,7 @@ fn desktop_assertion_edits_round_trip_bundled_and_unbundled_declarations() {
         } else {
             path.as_path()
         };
-        let mut loaded = probe_opencollection::load_workspace(entry).unwrap();
+        let mut loaded = restazy_opencollection::load_workspace(entry).unwrap();
         for reference in loaded.requests().to_vec() {
             let key = reference.key();
             let selector = reference.selector().to_owned();
@@ -437,7 +437,7 @@ fn desktop_assertion_edits_round_trip_bundled_and_unbundled_declarations() {
                 .apply(&mut edited);
             AssertionEdit::Enabled(0, false).apply(&mut edited);
             AssertionEdit::Add.apply(&mut edited);
-            if original.kind.protocol() == probe_core::RequestProtocol::Http {
+            if original.kind.protocol() == restazy_core::RequestProtocol::Http {
                 let rows = edited.runtime.assertions.as_ref().unwrap();
                 assert_eq!(
                     rows[2].description,
@@ -445,19 +445,19 @@ fn desktop_assertion_edits_round_trip_bundled_and_unbundled_declarations() {
                 );
                 assert_eq!(rows[3].operator, "isDefined");
                 assert_eq!(rows[3].value, None);
-                assert_eq!(rows[3].description, Some(probe_core::Documentation::Null));
+                assert_eq!(rows[3].description, Some(restazy_core::Documentation::Null));
             }
-            let update = probe_core::RequestUpdate::between(Some(&original), &edited).unwrap();
+            let update = restazy_core::RequestUpdate::between(Some(&original), &edited).unwrap();
             assert!(!update.is_empty());
             loaded.update_request(&selector, &update).unwrap();
-            let reloaded = probe_opencollection::load_workspace(entry).unwrap();
+            let reloaded = restazy_opencollection::load_workspace(entry).unwrap();
             let saved = reloaded
                 .workspace()
                 .request(reloaded.request_key(&selector).unwrap())
                 .unwrap();
             assert_eq!(saved, &edited);
             assert!(
-                probe_core::RequestUpdate::between(Some(saved), &edited)
+                restazy_core::RequestUpdate::between(Some(saved), &edited)
                     .unwrap()
                     .is_empty()
             );
@@ -475,18 +475,18 @@ fn assertion_add_delete_restores_original_list_presence_and_keyboard_save(cx: &m
         } else {
             "assertions-original-absent"
         });
-        let mut loaded = probe_opencollection::load_workspace(&path).unwrap();
+        let mut loaded = restazy_opencollection::load_workspace(&path).unwrap();
         let key = loaded.requests()[0].key();
         let selector = loaded.requests()[0].selector().to_owned();
         let original = explicit_empty.then(Vec::new);
         let saved = loaded.workspace().request(key).unwrap().clone();
         let mut request = saved.clone();
         request.runtime.assertions = original.clone();
-        let update = probe_core::RequestUpdate::between(Some(&saved), &request).unwrap();
+        let update = restazy_core::RequestUpdate::between(Some(&saved), &request).unwrap();
         if !update.is_empty() {
             loaded.update_request(&selector, &update).unwrap();
         }
-        let window = cx.open_window(size(px(1200.0), px(850.0)), ProbeApp::new);
+        let window = cx.open_window(size(px(1200.0), px(850.0)), RestazyApp::new);
         window
             .update(cx, |view, _, cx| {
                 view.session_store = None;
@@ -532,7 +532,7 @@ fn assertion_add_delete_restores_original_list_presence_and_keyboard_save(cx: &m
                 );
             })
             .unwrap();
-        let reloaded = probe_opencollection::load_workspace(&path).unwrap();
+        let reloaded = restazy_opencollection::load_workspace(&path).unwrap();
         assert_eq!(
             reloaded
                 .workspace()
@@ -549,10 +549,10 @@ fn assertion_add_delete_restores_original_list_presence_and_keyboard_save(cx: &m
 #[gpui_kit::test]
 fn assertion_empty_disabled_and_failed_request_states_keep_editor_access(cx: &mut TestAppContext) {
     cx.update(Theme::init);
-    let window = cx.open_window(size(px(1500.0), px(1000.0)), ProbeApp::new);
+    let window = cx.open_window(size(px(1500.0), px(1000.0)), RestazyApp::new);
     let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("../../tests/fixtures/opencollection/assertions-bundled.yml");
-    let loaded = probe_opencollection::load_workspace(&path).unwrap();
+    let loaded = restazy_opencollection::load_workspace(&path).unwrap();
     let key = loaded.requests()[0].key();
     window
         .update(cx, |view, _, cx| {
@@ -690,7 +690,7 @@ fn assertion_empty_disabled_and_failed_request_states_keep_editor_access(cx: &mu
             view.complete_execution(
                 key,
                 generation,
-                Err(probe_http::HttpError::Timeout),
+                Err(restazy_http::HttpError::Timeout),
                 None,
                 cx,
             );
@@ -709,10 +709,10 @@ fn assertion_empty_disabled_and_failed_request_states_keep_editor_access(cx: &mu
 #[gpui_kit::test]
 fn clearing_an_existing_description_keeps_the_field_and_keyboard_focus(cx: &mut TestAppContext) {
     cx.update(Theme::init);
-    let window = cx.open_window(size(px(1500.0), px(1000.0)), ProbeApp::new);
+    let window = cx.open_window(size(px(1500.0), px(1000.0)), RestazyApp::new);
     let fixture = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("../../tests/fixtures/opencollection/assertions-bundled.yml");
-    let loaded = probe_opencollection::load_workspace(&fixture).unwrap();
+    let loaded = restazy_opencollection::load_workspace(&fixture).unwrap();
     let key = loaded.requests()[0].key();
     window
         .update(cx, |view, _, cx| {
@@ -775,10 +775,10 @@ fn clearing_an_existing_description_keeps_the_field_and_keyboard_focus(cx: &mut 
 #[gpui_kit::test]
 fn result_jump_follows_the_original_declaration_and_ignores_removed_rows(cx: &mut TestAppContext) {
     cx.update(Theme::init);
-    let window = cx.open_window(size(px(1500.0), px(1000.0)), ProbeApp::new);
+    let window = cx.open_window(size(px(1500.0), px(1000.0)), RestazyApp::new);
     let fixture = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("../../tests/fixtures/opencollection/assertions-bundled.yml");
-    let loaded = probe_opencollection::load_workspace(&fixture).unwrap();
+    let loaded = restazy_opencollection::load_workspace(&fixture).unwrap();
     let key = loaded.requests()[0].key();
     window
         .update(cx, |view, _, cx| {

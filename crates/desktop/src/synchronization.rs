@@ -1,7 +1,7 @@
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 
-use probe_core::{Request, RequestKey};
-use probe_opencollection::LoadedWorkspace;
+use restazy_core::{Request, RequestKey};
+use restazy_opencollection::LoadedWorkspace;
 
 #[derive(Clone, Copy, Debug)]
 pub(crate) struct LocalRequestState<'a> {
@@ -302,7 +302,7 @@ mod tests {
             .unwrap_or_default()
             .as_nanos();
         let path = std::env::temp_dir().join(format!(
-            "probe-sync-{}-{timestamp}-{}.yml",
+            "restazy-sync-{}-{timestamp}-{}.yml",
             std::process::id(),
             NEXT_FIXTURE.fetch_add(1, Ordering::Relaxed),
         ));
@@ -312,8 +312,8 @@ mod tests {
 
     struct OwnedState {
         selector: String,
-        baseline: probe_core::Request,
-        local: probe_core::Request,
+        baseline: restazy_core::Request,
+        local: restazy_core::Request,
     }
 
     impl OwnedState {
@@ -327,7 +327,7 @@ mod tests {
     }
 
     fn request_state(
-        workspace: &probe_opencollection::LoadedWorkspace,
+        workspace: &restazy_opencollection::LoadedWorkspace,
         index: usize,
     ) -> OwnedState {
         let located = &workspace.requests()[index];
@@ -346,10 +346,10 @@ mod tests {
     #[test]
     fn merges_non_overlapping_local_and_disk_changes() {
         let path = named_fixture_copy("documentation.yml");
-        let original = probe_opencollection::load_workspace(&path).unwrap();
+        let original = restazy_opencollection::load_workspace(&path).unwrap();
         let mut state = request_state(&original, 0);
         state.local.url = Some("https://local.example".to_owned());
-        state.local.metadata.description = Some(probe_core::Documentation::Text(
+        state.local.metadata.description = Some(restazy_core::Documentation::Text(
             "Local description".to_owned(),
         ));
         state.local.docs = Some("Local docs".to_owned());
@@ -357,7 +357,7 @@ mod tests {
         let mut source = fs::read_to_string(&path).unwrap();
         source = source.replacen("method: POST", "method: PATCH", 1);
         fs::write(&path, source).unwrap();
-        let fresh = probe_opencollection::load_workspace(&path).unwrap();
+        let fresh = restazy_opencollection::load_workspace(&path).unwrap();
         let ReconcileResult::Applied(result) = reconcile(&[state.state()], fresh, &BTreeMap::new())
         else {
             panic!("non-overlapping changes should merge")
@@ -381,14 +381,14 @@ mod tests {
     fn reports_overlapping_field_changes() {
         for field in ["method", "description", "docs"] {
             let path = named_fixture_copy("documentation.yml");
-            let original = probe_opencollection::load_workspace(&path).unwrap();
+            let original = restazy_opencollection::load_workspace(&path).unwrap();
             let mut state = request_state(&original, 0);
             let source = fs::read_to_string(&path).unwrap();
             let source = if field == "method" {
                 state.local.method = Some("GET".to_owned());
                 source.replacen("method: POST", "method: PATCH", 1)
             } else if field == "description" {
-                state.local.metadata.description = Some(probe_core::Documentation::Text(
+                state.local.metadata.description = Some(restazy_core::Documentation::Text(
                     "Local description".to_owned(),
                 ));
                 source.replacen("content: Creates a pet", "content: Disk description", 1)
@@ -397,7 +397,7 @@ mod tests {
                 source.replacen("docs: request docs stay a string", "docs: Disk docs", 1)
             };
             fs::write(&path, source).unwrap();
-            let fresh = probe_opencollection::load_workspace(&path).unwrap();
+            let fresh = restazy_opencollection::load_workspace(&path).unwrap();
             let ReconcileResult::Conflicted(conflicts) =
                 reconcile(&[state.state()], fresh, &BTreeMap::new())
             else {
@@ -415,20 +415,20 @@ mod tests {
     #[test]
     fn merges_local_graphql_body_with_disk_changes() {
         let path = named_fixture_copy("graphql-http.yml");
-        let original = probe_opencollection::load_workspace(&path).unwrap();
+        let original = restazy_opencollection::load_workspace(&path).unwrap();
         let mut state = request_state(&original, 0);
         state
             .local
-            .apply_graphql_update(&probe_core::GraphqlUpdate {
-                query: probe_core::FieldPatch::Set("query Local { viewer { id } }".to_owned()),
-                ..probe_core::GraphqlUpdate::default()
+            .apply_graphql_update(&restazy_core::GraphqlUpdate {
+                query: restazy_core::FieldPatch::Set("query Local { viewer { id } }".to_owned()),
+                ..restazy_core::GraphqlUpdate::default()
             })
             .unwrap();
 
         let mut source = fs::read_to_string(&path).unwrap();
         source = source.replacen("method: POST", "method: GET", 1);
         fs::write(&path, source).unwrap();
-        let fresh = probe_opencollection::load_workspace(&path).unwrap();
+        let fresh = restazy_opencollection::load_workspace(&path).unwrap();
         let ReconcileResult::Applied(result) = reconcile(&[state.state()], fresh, &BTreeMap::new())
         else {
             panic!("a local GraphQL body change should merge with a disk method change")
@@ -454,9 +454,9 @@ mod tests {
     #[test]
     fn merges_non_overlapping_path_parameter_changes() {
         let path = fixture_copy();
-        let original = probe_opencollection::load_workspace(&path).unwrap();
+        let original = restazy_opencollection::load_workspace(&path).unwrap();
         let mut state = request_state(&original, 0);
-        state.local.path_parameters = vec![probe_core::QueryParameter {
+        state.local.path_parameters = vec![restazy_core::QueryParameter {
             name: "ownerId".to_owned(),
             value: "99".to_owned(),
             disabled: false,
@@ -465,7 +465,7 @@ mod tests {
         let mut source = fs::read_to_string(&path).unwrap();
         source = source.replacen("value: \"25\"", "value: \"50\"", 1);
         fs::write(&path, source).unwrap();
-        let fresh = probe_opencollection::load_workspace(&path).unwrap();
+        let fresh = restazy_opencollection::load_workspace(&path).unwrap();
         let ReconcileResult::Applied(result) = reconcile(&[state.state()], fresh, &BTreeMap::new())
         else {
             panic!("non-overlapping path parameter changes should merge")
@@ -483,7 +483,7 @@ mod tests {
     #[test]
     fn remaps_a_dirty_request_through_a_confident_rename_hint() {
         let path = fixture_copy();
-        let original = probe_opencollection::load_workspace(&path).unwrap();
+        let original = restazy_opencollection::load_workspace(&path).unwrap();
         let mut state = request_state(&original, 1);
         state.local.url = Some("https://local.example".to_owned());
         let old = "renamed-request.yml".to_owned();
@@ -494,7 +494,7 @@ mod tests {
         let target = original.requests()[1].selector().to_owned();
         let mut hints = BTreeMap::new();
         hints.insert(old.clone(), target.clone());
-        let fresh = probe_opencollection::load_workspace(&path).unwrap();
+        let fresh = restazy_opencollection::load_workspace(&path).unwrap();
         let ReconcileResult::Applied(result) = reconcile(&[state.state()], fresh, &hints) else {
             panic!("a watcher rename pair should be authoritative")
         };
@@ -505,12 +505,12 @@ mod tests {
     #[test]
     fn preserves_a_dirty_request_when_it_was_deleted() {
         let path = fixture_copy();
-        let original = probe_opencollection::load_workspace(&path).unwrap();
+        let original = restazy_opencollection::load_workspace(&path).unwrap();
         let mut state = request_state(&original, 0);
         state.baseline.url = Some("https://deleted.example".to_owned());
         state.local = state.baseline.clone();
         state.local.method = Some("POST".to_owned());
-        let fresh = probe_opencollection::load_workspace(&path).unwrap();
+        let fresh = restazy_opencollection::load_workspace(&path).unwrap();
         state.selector = "missing.yml".to_owned();
 
         let ReconcileResult::Conflicted(conflicts) =
@@ -537,12 +537,12 @@ mod tests {
 
     #[test]
     fn bundled_deletion_remaps_the_surviving_structural_selector() {
-        let original = probe_opencollection::load_workspace_from_str(
+        let original = restazy_opencollection::load_workspace_from_str(
             "opencollection: 1.0.0\ninfo: { name: Test }\nbundled: true\nitems:\n  - info: { name: First, type: http }\n    http: { method: GET, url: https://first.example }\n  - info: { name: Second, type: http }\n    http: { method: GET, url: https://second.example }\n",
         )
         .unwrap();
         let local = [request_state(&original, 0), request_state(&original, 1)];
-        let fresh = probe_opencollection::load_workspace_from_str(
+        let fresh = restazy_opencollection::load_workspace_from_str(
             "opencollection: 1.0.0\ninfo: { name: Test }\nbundled: true\nitems:\n  - info: { name: Second, type: http }\n    http: { method: GET, url: https://second.example }\n",
         )
         .unwrap();
@@ -562,13 +562,13 @@ mod tests {
         assert_eq!(result.workspace.workspace().request_count(), 1);
     }
 
-    fn bundled(items: &[&str]) -> probe_opencollection::LoadedWorkspace {
+    fn bundled(items: &[&str]) -> restazy_opencollection::LoadedWorkspace {
         let mut source =
             "opencollection: 1.0.0\ninfo: { name: Test }\nbundled: true\nitems:\n".to_owned();
         for item in items {
             source.push_str(item);
         }
-        probe_opencollection::load_workspace_from_str(&source).unwrap()
+        restazy_opencollection::load_workspace_from_str(&source).unwrap()
     }
 
     const SAME: &str = "  - info: { name: Same, type: http }\n    http: { method: GET, url: https://same.example }\n";
@@ -576,9 +576,9 @@ mod tests {
     const OTHER: &str = "  - info: { name: Other, type: http }\n    http: { method: GET, url: https://other.example }\n";
 
     fn request_at<'a>(
-        workspace: &'a probe_opencollection::LoadedWorkspace,
+        workspace: &'a restazy_opencollection::LoadedWorkspace,
         selector: &str,
-    ) -> &'a probe_core::Request {
+    ) -> &'a restazy_core::Request {
         workspace
             .workspace()
             .request(workspace.request_key(selector).unwrap())
@@ -684,7 +684,7 @@ mod performance {
     #[ignore = "release-mode performance measurement; run serially with --nocapture"]
     fn workspace_reconcile_10k() {
         let source = fixtures::bundled_workspace(fixtures::WORKSPACE_SIZES[2]);
-        let old = probe_opencollection::load_workspace_from_str(&source).unwrap();
+        let old = restazy_opencollection::load_workspace_from_str(&source).unwrap();
         let local: Vec<_> = old
             .requests()
             .iter()
@@ -708,7 +708,7 @@ mod performance {
         ] {
             timing::measure(
                 name,
-                || probe_opencollection::load_workspace_from_str(source).unwrap(),
+                || restazy_opencollection::load_workspace_from_str(source).unwrap(),
                 |fresh| {
                     let result = reconcile(&local, fresh, &BTreeMap::new());
                     assert!(matches!(result, ReconcileResult::Applied(_)));

@@ -23,7 +23,7 @@ fn piped_request_details_match_byte_exact_goldens() {
     );
     for (selector, expected) in [("items/0/items/0", populated), ("items/1", empty)] {
         for columns in ["1", "999", "invalid"] {
-            let output = probe()
+            let output = restazy()
                 .args(["request", "get"])
                 .arg(&collection)
                 .arg(selector)
@@ -41,7 +41,7 @@ fn piped_request_details_match_byte_exact_goldens() {
 fn request_set_confirms_selector_without_dumping_details() {
     let collection = temporary_path("set-human.yml");
     fs::copy(fixture("phase1-bundled.yml"), &collection).unwrap();
-    let output = probe()
+    let output = restazy()
         .args(["request", "set"])
         .arg(&collection)
         .args(["items/0/items/0", "--name", "Updated pets"])
@@ -74,7 +74,7 @@ fn request_detail_tables_bound_long_names_and_values_without_changing_json() {
         &entries,
     ]);
     for columns in ["10", "999"] {
-        let output = probe()
+        let output = restazy()
             .args(["request", "get"])
             .arg(&collection)
             .arg("items/0/items/0")
@@ -116,10 +116,10 @@ fn request_details_use_narrow_stdout_terminal_and_piped_fallback() {
     let collection = fixture("phase1-bundled.yml");
     for width in [20, 42] {
         let terminal = Command::new("script").args(["-q", "-e", "-c",
-            "stty rows 24 cols \"$PROBE_TABLE_WIDTH\"; \"$PROBE_TABLE_BINARY\" request get \"$PROBE_TABLE_COLLECTION\" items/0/items/0", "/dev/null"])
-            .env("PROBE_TABLE_WIDTH", width.to_string())
-            .env("PROBE_TABLE_BINARY", env!("CARGO_BIN_EXE_restazy-cli"))
-            .env("PROBE_TABLE_COLLECTION", &collection).output().unwrap();
+            "stty rows 24 cols \"$RESTAZY_TABLE_WIDTH\"; \"$RESTAZY_TABLE_BINARY\" request get \"$RESTAZY_TABLE_COLLECTION\" items/0/items/0", "/dev/null"])
+            .env("RESTAZY_TABLE_WIDTH", width.to_string())
+            .env("RESTAZY_TABLE_BINARY", env!("CARGO_BIN_EXE_restazy-cli"))
+            .env("RESTAZY_TABLE_COLLECTION", &collection).output().unwrap();
         assert!(terminal.status.success(), "{terminal:?}");
         let human = String::from_utf8(terminal.stdout)
             .unwrap()
@@ -145,11 +145,11 @@ fn request_details_use_narrow_stdout_terminal_and_piped_fallback() {
     }
     let destination = temporary_path("redirected-request-get.txt");
     let redirected = Command::new("script").args(["-q", "-e", "-c",
-        "stty rows 24 cols 20; \"$PROBE_TABLE_BINARY\" request get \"$PROBE_TABLE_COLLECTION\" items/0/items/0 > \"$PROBE_TABLE_OUTPUT\"", "/dev/null"])
-        .env("PROBE_TABLE_BINARY", env!("CARGO_BIN_EXE_restazy-cli"))
-        .env("PROBE_TABLE_COLLECTION", &collection).env("PROBE_TABLE_OUTPUT", &destination).output().unwrap();
+        "stty rows 24 cols 20; \"$RESTAZY_TABLE_BINARY\" request get \"$RESTAZY_TABLE_COLLECTION\" items/0/items/0 > \"$RESTAZY_TABLE_OUTPUT\"", "/dev/null"])
+        .env("RESTAZY_TABLE_BINARY", env!("CARGO_BIN_EXE_restazy-cli"))
+        .env("RESTAZY_TABLE_COLLECTION", &collection).env("RESTAZY_TABLE_OUTPUT", &destination).output().unwrap();
     assert!(redirected.status.success(), "{redirected:?}");
-    let piped = probe()
+    let piped = restazy()
         .args(["request", "get"])
         .arg(&collection)
         .arg("items/0/items/0")
@@ -171,9 +171,9 @@ fn response_summary_bounds_long_reason_in_a_narrow_terminal() {
     );
     let collection = runtime_fixture(&url);
     let terminal = Command::new("script").args(["-q", "-e", "-c",
-        "stty rows 24 cols 32; \"$PROBE_TABLE_BINARY\" request run \"$PROBE_TABLE_COLLECTION\" items/0 --environment local", "/dev/null"])
-        .env("PROBE_TABLE_BINARY", env!("CARGO_BIN_EXE_restazy-cli"))
-        .env("PROBE_TABLE_COLLECTION", &collection).output().unwrap();
+        "stty rows 24 cols 32; \"$RESTAZY_TABLE_BINARY\" request run \"$RESTAZY_TABLE_COLLECTION\" items/0 --environment local", "/dev/null"])
+        .env("RESTAZY_TABLE_BINARY", env!("CARGO_BIN_EXE_restazy-cli"))
+        .env("RESTAZY_TABLE_COLLECTION", &collection).output().unwrap();
     assert!(terminal.status.success(), "{terminal:?}");
     let human = String::from_utf8(terminal.stdout)
         .unwrap()
@@ -196,7 +196,7 @@ fn response_summary_bounds_long_reason_in_a_narrow_terminal() {
 fn piped_request_list_matches_the_byte_exact_golden() {
     let expected = b"SELECTOR         TYPE  METHOD  NAME    URL\nitems/0          http  GET     Alpha   https://example.com/alpha\nitems/1/items/0  http  POST    Nested  https://example.com/nested\n";
     for columns in ["1", "999", "invalid"] {
-        let output = probe()
+        let output = restazy()
             .args(["request", "list"])
             .arg(fixture("phase16-bundled.yml"))
             .env("COLUMNS", columns)
@@ -219,7 +219,7 @@ fn folder_parent_selectors_are_capped_without_changing_json() {
     }
     let source = serde_json::json!({"opencollection": "1.0.0", "info": {"name": "Parents"}, "bundled": true, "items": items});
     fs::write(&workspace, serde_json::to_vec(&source).unwrap()).unwrap();
-    let output = probe()
+    let output = restazy()
         .args(["folder", "list"])
         .arg(&workspace)
         .output()
@@ -255,11 +255,11 @@ fn terminal_size_is_used_only_when_stdout_is_a_terminal() {
             "-q",
             "-e",
             "-c",
-            "stty rows 24 cols 42; \"$PROBE_TABLE_BINARY\" request list \"$PROBE_TABLE_COLLECTION\"",
+            "stty rows 24 cols 42; \"$RESTAZY_TABLE_BINARY\" request list \"$RESTAZY_TABLE_COLLECTION\"",
             "/dev/null",
         ])
-        .env("PROBE_TABLE_BINARY", env!("CARGO_BIN_EXE_restazy-cli"))
-        .env("PROBE_TABLE_COLLECTION", &collection)
+        .env("RESTAZY_TABLE_BINARY", env!("CARGO_BIN_EXE_restazy-cli"))
+        .env("RESTAZY_TABLE_COLLECTION", &collection)
         .output()
         .unwrap();
     assert!(terminal.status.success(), "{terminal:?}");
@@ -276,16 +276,16 @@ fn terminal_size_is_used_only_when_stdout_is_a_terminal() {
             "-q",
             "-e",
             "-c",
-            "stty rows 24 cols 42; \"$PROBE_TABLE_BINARY\" request list \"$PROBE_TABLE_COLLECTION\" > \"$PROBE_TABLE_OUTPUT\"",
+            "stty rows 24 cols 42; \"$RESTAZY_TABLE_BINARY\" request list \"$RESTAZY_TABLE_COLLECTION\" > \"$RESTAZY_TABLE_OUTPUT\"",
             "/dev/null",
         ])
-        .env("PROBE_TABLE_BINARY", env!("CARGO_BIN_EXE_restazy-cli"))
-        .env("PROBE_TABLE_COLLECTION", &collection)
-        .env("PROBE_TABLE_OUTPUT", &destination)
+        .env("RESTAZY_TABLE_BINARY", env!("CARGO_BIN_EXE_restazy-cli"))
+        .env("RESTAZY_TABLE_COLLECTION", &collection)
+        .env("RESTAZY_TABLE_OUTPUT", &destination)
         .output()
         .unwrap();
     assert!(redirected.status.success(), "{redirected:?}");
-    let piped = probe()
+    let piped = restazy()
         .args(["request", "list"])
         .arg(&collection)
         .output()
@@ -314,7 +314,7 @@ fn all_human_tables_bound_long_values_and_json_keeps_them() {
         vec!["environment", "list", path],
         vec!["request", "variables", path, "items/0/items/0"],
     ] {
-        let output = probe().args(&arguments).output().unwrap();
+        let output = restazy().args(&arguments).output().unwrap();
         assert!(output.status.success(), "{output:?}");
         assert!(output.stderr.is_empty());
         let human = String::from_utf8(output.stdout).unwrap();
@@ -325,7 +325,7 @@ fn all_human_tables_bound_long_values_and_json_keeps_them() {
             human.lines().count(),
             if arguments[0] == "environment" { 3 } else { 2 }
         );
-        let repeated = probe()
+        let repeated = restazy()
             .args(&arguments)
             .env("COLUMNS", "20")
             .output()

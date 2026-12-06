@@ -1,13 +1,13 @@
 use super::*;
 use gpui_kit::{Entity, WindowHandle, base::input::EditorState};
-use probe_core::{
+use restazy_core::{
     Body, GraphqlBody, GraphqlBodyVariant, GraphqlOperation, RawBody, RawBodyKind, RequestBody,
     RequestKind,
 };
 
 fn select_editor(
-    window: WindowHandle<ProbeApp>,
-    key: probe_core::RequestKey,
+    window: WindowHandle<RestazyApp>,
+    key: restazy_core::RequestKey,
     section: EditorSection,
     slot: &'static str,
     cx: &mut TestAppContext,
@@ -31,12 +31,12 @@ fn select_editor(
 
 fn editor_workspace(
     cx: &mut TestAppContext,
-) -> (WindowHandle<ProbeApp>, [probe_core::RequestKey; 3]) {
+) -> (WindowHandle<RestazyApp>, [restazy_core::RequestKey; 3]) {
     cx.update(Theme::init);
     cx.update(bind_platform_hotkeys);
-    let window = cx.open_window(size(px(1180.0), px(780.0)), ProbeApp::new);
+    let window = cx.open_window(size(px(1180.0), px(780.0)), RestazyApp::new);
     let fixture = bundled_fixture();
-    let mut workspace = probe_opencollection::load_workspace(&fixture).unwrap();
+    let mut workspace = restazy_opencollection::load_workspace(&fixture).unwrap();
     let http = workspace.requests()[0].key();
     let text = "needle row\n".repeat(100);
     let request = workspace.request_mut(http).unwrap();
@@ -71,9 +71,9 @@ fn editor_workspace(
     };
     let websocket = workspace.add_detached_request(Request {
         kind: RequestKind::WebSocket {
-            message: Some(probe_core::WebSocketMessageSet::Single(
-                probe_core::WebSocketMessage {
-                    kind: probe_core::WebSocketMessageKind::Text,
+            message: Some(restazy_core::WebSocketMessageSet::Single(
+                restazy_core::WebSocketMessage {
+                    kind: restazy_core::WebSocketMessageKind::Text,
                     data: text.clone(),
                 },
             )),
@@ -296,7 +296,7 @@ fn graphql_reload_keeps_unchanged_sessions_but_resets_changed_operations(cx: &mu
     for changed in [false, true] {
         let key = window
             .update(cx, |view, _, cx| {
-                let mut fresh = probe_opencollection::load_workspace(&fixture).unwrap();
+                let mut fresh = restazy_opencollection::load_workspace(&fixture).unwrap();
                 let current = view.loaded_workspace.as_ref().unwrap();
                 let mut request = current
                     .workspace()
@@ -365,7 +365,7 @@ fn graphql_reload_keeps_unchanged_sessions_but_resets_changed_operations(cx: &mu
 
 #[gpui_kit::test]
 fn websocket_variant_reload_resets_message_undo_but_keeps_composer(cx: &mut TestAppContext) {
-    use probe_core::{
+    use restazy_core::{
         WebSocketMessage, WebSocketMessageKind, WebSocketMessageSet, WebSocketMessageVariant,
     };
     let (window, [key, ..]) = editor_workspace(cx);
@@ -402,7 +402,7 @@ fn websocket_variant_reload_resets_message_undo_but_keeps_composer(cx: &mut Test
     let expected = message.read_with(cx, |editor, _| editor.value());
     let key = window
         .update(cx, |view, _, cx| {
-            let mut fresh = probe_opencollection::load_workspace(bundled_fixture()).unwrap();
+            let mut fresh = restazy_opencollection::load_workspace(bundled_fixture()).unwrap();
             let loaded = view.loaded_workspace.as_ref().unwrap();
             let mut request = loaded.workspace().request(key).unwrap().clone();
             let RequestKind::WebSocket {
@@ -452,7 +452,7 @@ fn websocket_variant_reload_resets_message_undo_but_keeps_composer(cx: &mut Test
 #[gpui_kit::test]
 fn authentication_fields_map_edits_and_preserve_imported_properties(cx: &mut TestAppContext) {
     use crate::request_editor::set_authentication;
-    use probe_core::{AuthenticationKind, AuthenticationValue as Value};
+    use restazy_core::{AuthenticationKind, AuthenticationValue as Value};
 
     let (window, [http, _, _]) = editor_workspace(cx);
     window

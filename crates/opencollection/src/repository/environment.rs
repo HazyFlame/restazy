@@ -198,7 +198,7 @@ pub(super) fn remove_unbundled_environment_file(document_path: &Path) -> Result<
     let tombstone = loop {
         let id = NEXT_DELETE_ID.fetch_add(1, Ordering::Relaxed);
         let candidate = document_path.with_file_name(format!(
-            ".{filename}.probe-delete-{}-{id}",
+            ".{filename}.restazy-delete-{}-{id}",
             std::process::id()
         ));
         if !candidate.exists() {
@@ -605,14 +605,14 @@ pub(super) fn yaml_bool_field(mapping: &serde_yaml_ng::Mapping, name: &str) -> O
 }
 
 /// Canonical schema fields only; paths and passphrases stay literal strings.
-pub(super) fn client_certificates_value(certificates: &[probe_core::ClientCertificate]) -> Value {
+pub(super) fn client_certificates_value(certificates: &[restazy_core::ClientCertificate]) -> Value {
     Value::Sequence(
         certificates
             .iter()
             .map(|certificate| {
                 let mut value = serde_yaml_ng::Mapping::new();
                 let (domain, passphrase, disabled) = match certificate {
-                    probe_core::ClientCertificate::Pem {
+                    restazy_core::ClientCertificate::Pem {
                         domain,
                         certificate_file_path,
                         private_key_file_path,
@@ -630,7 +630,7 @@ pub(super) fn client_certificates_value(certificates: &[probe_core::ClientCertif
                         );
                         (domain, passphrase, disabled)
                     }
-                    probe_core::ClientCertificate::Pkcs12 {
+                    restazy_core::ClientCertificate::Pkcs12 {
                         domain,
                         pkcs12_file_path,
                         passphrase,

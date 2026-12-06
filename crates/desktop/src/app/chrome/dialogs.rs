@@ -11,7 +11,7 @@ fn about_app_icon() -> Arc<gpui_kit::Image> {
     .clone()
 }
 
-impl ProbeApp {
+impl RestazyApp {
     pub(super) fn render_application_dialog_actions(
         &self,
         theme: Theme,

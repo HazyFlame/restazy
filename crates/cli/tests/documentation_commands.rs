@@ -48,7 +48,7 @@ fn reads_and_writes_documentation_without_listing_docs_or_flattening_objects() {
     let requests = run_json(&["request", "list", path_arg]);
     assert!(requests["requests"][0].get("docs").is_none());
     assert!(requests["requests"][0].get("description").is_none());
-    let request_list = probe()
+    let request_list = restazy()
         .args(["request", "list", path_arg])
         .output()
         .unwrap();
@@ -59,11 +59,14 @@ fn reads_and_writes_documentation_without_listing_docs_or_flattening_objects() {
     let folders = run_json(&["folder", "list", path_arg]);
     assert!(folders["folders"][0].get("docs").is_none());
     assert!(folders["folders"][0].get("description").is_none());
-    let folder_list = probe().args(["folder", "list", path_arg]).output().unwrap();
+    let folder_list = restazy()
+        .args(["folder", "list", path_arg])
+        .output()
+        .unwrap();
     let folder_list = String::from_utf8_lossy(&folder_list.stdout);
     assert!(!folder_list.contains("FOLDER-DOCS-SHOULD-NOT-APPEAR-IN-LIST"));
 
-    let human = probe()
+    let human = restazy()
         .args(["request", "get", path_arg, "items/0/items/0"])
         .output()
         .unwrap();
@@ -142,7 +145,7 @@ fn reads_and_writes_documentation_without_listing_docs_or_flattening_objects() {
     ]);
     let folder = run_json(&["folder", "get", path_arg, "items/0"]);
     assert_eq!(folder["docs"], "folder string");
-    let multiline = probe()
+    let multiline = restazy()
         .args([
             "request",
             "set",
@@ -155,7 +158,7 @@ fn reads_and_writes_documentation_without_listing_docs_or_flattening_objects() {
         .unwrap();
     assert!(multiline.status.success(), "{multiline:?}");
     assert_eq!(multiline.stdout, b"Updated request: items/0/items/0\n");
-    let multiline = probe()
+    let multiline = restazy()
         .args(["request", "get", path_arg, "items/0/items/0"])
         .output()
         .unwrap();
@@ -230,7 +233,7 @@ fn reads_and_writes_documentation_without_listing_docs_or_flattening_objects() {
         "42",
         "[]",
     ] {
-        let rejected = probe()
+        let rejected = restazy()
             .args([
                 "request",
                 "set",
@@ -249,7 +252,7 @@ fn reads_and_writes_documentation_without_listing_docs_or_flattening_objects() {
         assert_eq!(fs::read_to_string(&path).unwrap(), saved);
     }
 
-    let rejected = probe()
+    let rejected = restazy()
         .args([
             "folder",
             "set",
@@ -266,7 +269,7 @@ fn reads_and_writes_documentation_without_listing_docs_or_flattening_objects() {
             .contains("--description-json must be a JSON string")
     );
 
-    let rejected = probe()
+    let rejected = restazy()
         .args(["collection", "set", path_arg, "--description", "nope"])
         .output()
         .unwrap();
@@ -389,7 +392,7 @@ fn unset_omits_documentation_keys_and_json_null_keeps_them() {
     assert_eq!(request["http"]["method"].as_str(), Some("GET"));
 
     run_json(&["collection", "set", path_arg, "--docs-json", "null"]);
-    let rejected = probe()
+    let rejected = restazy()
         .args(["collection", "unset", path_arg, "--docs-json", "null"])
         .output()
         .unwrap();
@@ -403,7 +406,7 @@ fn unset_omits_documentation_keys_and_json_null_keeps_them() {
         ["request", "unset", path_arg, "items/0/items/0", ""].as_slice(),
     ] {
         let args: Vec<&str> = args.iter().copied().filter(|arg| !arg.is_empty()).collect();
-        let rejected = probe().args(&args).output().unwrap();
+        let rejected = restazy().args(&args).output().unwrap();
         assert!(!rejected.status.success(), "{args:?}");
         assert!(
             String::from_utf8_lossy(&rejected.stderr).contains("invalid command"),
@@ -418,11 +421,11 @@ fn unset_omits_documentation_keys_and_json_null_keeps_them() {
 
 #[test]
 fn collection_unset_rejects_description_json_like_description() {
-    let description = probe()
+    let description = restazy()
         .args(["collection", "unset", "unused.yml", "--description"])
         .output()
         .unwrap();
-    let description_json = probe()
+    let description_json = restazy()
         .args([
             "collection",
             "unset",

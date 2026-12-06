@@ -1,10 +1,10 @@
-//! Command-line presentation adapter for Probe.
+//! Command-line presentation adapter for Restazy.
 
 #![forbid(unsafe_code)]
 
 use std::io::{self, Read, Write};
 
-use probe_application::imports::ImportSource;
+use restazy_application::imports::ImportSource;
 use serde_json::json;
 
 mod agent;
@@ -208,7 +208,7 @@ const AGENT_HELP: &str = concat!(
     "Usage: restazy-cli agent <COMMAND>\n",
     "\n",
     "Commands:\n",
-    "  skill install [--force] [--json]  Install the bundled skill in ~/.agents/skills/probe\n",
+    "  skill install [--force] [--json]  Install the bundled skill in ~/.agents/skills/restazy\n",
     "\n",
     "Identical files are left unchanged. Use --force to update differing files.\n",
 );

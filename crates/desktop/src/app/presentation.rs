@@ -125,6 +125,6 @@ pub(crate) struct ShellSelectors {
     pub(crate) active_tab: Option<crate::shell::OpenTab>,
     pub(crate) pending_keep: Option<crate::shell::OpenTab>,
     pub(crate) folder_selectors: Vec<String>,
-    pub(crate) selected: Option<(probe_core::ItemKind, String)>,
-    pub(crate) tree_context_target: Option<(probe_core::ItemKind, String)>,
+    pub(crate) selected: Option<(restazy_core::ItemKind, String)>,
+    pub(crate) tree_context_target: Option<(restazy_core::ItemKind, String)>,
 }

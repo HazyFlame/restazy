@@ -263,8 +263,8 @@ pub(crate) fn dropdown<T: Clone + Eq + 'static>(
     options: Vec<(T, String)>,
     width: f32,
     on_value_change: impl Fn(Option<&T>, &mut Window, &mut App) + 'static,
-) -> ProbeDropdown<T> {
-    ProbeDropdown {
+) -> RestazyDropdown<T> {
+    RestazyDropdown {
         theme,
         id,
         aria_label,
@@ -290,8 +290,8 @@ pub(crate) fn dropdown_with_option_colors<T: Clone + Eq + 'static>(
     options: Vec<(T, String, Option<gpui_kit::Rgba>)>,
     width: f32,
     on_value_change: impl Fn(Option<&T>, &mut Window, &mut App) + 'static,
-) -> ProbeDropdown<T> {
-    ProbeDropdown {
+) -> RestazyDropdown<T> {
+    RestazyDropdown {
         theme,
         id,
         aria_label,
@@ -307,7 +307,7 @@ pub(crate) fn dropdown_with_option_colors<T: Clone + Eq + 'static>(
 }
 
 #[derive(IntoElement)]
-pub(crate) struct ProbeDropdown<T: Clone + Eq + 'static> {
+pub(crate) struct RestazyDropdown<T: Clone + Eq + 'static> {
     theme: Theme,
     id: &'static str,
     aria_label: &'static str,
@@ -321,7 +321,7 @@ pub(crate) struct ProbeDropdown<T: Clone + Eq + 'static> {
     on_value_change: DropdownChangeHandler<T>,
 }
 
-impl<T: Clone + Eq + 'static> ProbeDropdown<T> {
+impl<T: Clone + Eq + 'static> RestazyDropdown<T> {
     pub(crate) fn option_hints(mut self) -> Self {
         self.option_hints = true;
         self
@@ -350,7 +350,7 @@ impl<T: Clone + Eq + 'static> ProbeDropdown<T> {
     }
 }
 
-impl<T: Clone + Eq + 'static> RenderOnce for ProbeDropdown<T> {
+impl<T: Clone + Eq + 'static> RenderOnce for RestazyDropdown<T> {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
         let theme = self.theme;
         let DropdownSelection {

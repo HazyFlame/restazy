@@ -1,6 +1,6 @@
 use std::collections::BTreeMap;
 
-use probe_core::{Authentication, AuthenticationKind, AuthenticationValue, ImportDiagnostic};
+use restazy_core::{Authentication, AuthenticationKind, AuthenticationValue, ImportDiagnostic};
 use serde_json::Value;
 
 use super::convert_string;
@@ -53,7 +53,7 @@ pub(super) fn convert_authentication(
             Some(resource_id),
             Some("auth.type"),
             &format!(
-                "authentication type '{}' is preserved but the current Probe HTTP engine cannot execute it",
+                "authentication type '{}' is preserved but the current Restazy HTTP engine cannot execute it",
                 kind.as_str()
             ),
         ));
@@ -85,7 +85,7 @@ fn normalize_api_key_placement(
             "request",
             Some(resource_id),
             Some("auth.apikey.in"),
-            "Postman API Key 'in' conflicts with 'placement'; both properties are preserved and Probe uses 'placement'",
+            "Postman API Key 'in' conflicts with 'placement'; both properties are preserved and Restazy uses 'placement'",
         ));
         return;
     }
@@ -317,7 +317,7 @@ mod tests {
             assert_eq!(diagnostics[0].code, code);
             assert_eq!(
                 diagnostics[0].severity,
-                probe_core::ImportDiagnosticSeverity::Warning
+                restazy_core::ImportDiagnosticSeverity::Warning
             );
             assert_eq!(diagnostics[0].resource_id.as_deref(), Some("request"));
         }

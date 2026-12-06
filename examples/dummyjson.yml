@@ -1,17 +1,17 @@
 opencollection: 1.0.0
 info:
   name: DummyJSON
-  summary: Runnable DummyJSON collection demonstrating Probe and OpenCollection workflows
+  summary: Runnable DummyJSON collection demonstrating Restazy and OpenCollection workflows
   version: 1.0.0
 bundled: true
 docs:
   content: |
     # DummyJSON demo collection
 
-    A bundled OpenCollection designed to showcase Probe with real, runnable DummyJSON endpoints.
+    A bundled OpenCollection designed to showcase Restazy with real, runnable DummyJSON endpoints.
     It covers common REST workflows, authentication, environment inheritance, secret variables, simulated CRUD, HTTP status testing, image responses, TOTP, custom responses, and temporary webhooks.
 
-    ## Try it in Probe
+    ## Try it in Restazy
 
     Choose an environment, open any folder, and run a request. The child environments inherit shared defaults from `Base` while overriding a few values so you can see inheritance in the Environment Manager.
 
@@ -163,7 +163,7 @@ items:
         demos.
     docs:
       content: |
-        Use these endpoints for quick smoke tests before working with the larger resource folders. The delayed response is especially useful for demonstrating Probe request progress and cancellation.
+        Use these endpoints for quick smoke tests before working with the larger resource folders. The delayed response is especially useful for demonstrating Restazy request progress and cancellation.
       type: text/markdown
     items:
       - info:
@@ -202,7 +202,7 @@ items:
               value: '1000'
               type: query
         docs: |
-          Load a small product response with an artificial delay. Endpoint: GET /products. Query parameters: limit, delay. Adds a 1000 ms artificial server delay. Useful for testing Probe loading states and cancellation.
+          Load a small product response with an artificial delay. Endpoint: GET /products. Query parameters: limit, delay. Adds a 1000 ms artificial server delay. Useful for testing Restazy loading states and cancellation.
   - info:
       name: Auth
       type: folder
@@ -423,7 +423,7 @@ items:
               value: application/json
           body:
             type: json
-            data: '{"title":"Probe Test Product","price":19.99,"category":"test"}'
+            data: '{"title":"Restazy Test Product","price":19.99,"category":"test"}'
         docs: |
           Create a simulated product using a JSON request body. Endpoint: POST /products/add. Body type: json. DummyJSON simulates this write; the underlying dataset is not permanently changed.
       - info:
@@ -443,7 +443,7 @@ items:
               type: path
           body:
             type: json
-            data: '{"title":"Probe Updated Product"}'
+            data: '{"title":"Restazy Updated Product"}'
         docs: |
           Update a simulated product selected by its environment-driven ID. Endpoint: PATCH /products/:productId. Path parameters: productId. Body type: json. Environment values: productId. DummyJSON simulates this write; the underlying dataset is not permanently changed.
       - info:
@@ -591,7 +591,7 @@ items:
               value: application/json
           body:
             type: json
-            data: '{"firstName":"Probe","lastName":"Tester","age":30}'
+            data: '{"firstName":"Restazy","lastName":"Tester","age":30}'
         docs: |
           Create a simulated user using a JSON request body. Endpoint: POST /users/add. Body type: json. DummyJSON simulates this write; the underlying dataset is not permanently changed.
       - info:
@@ -611,7 +611,7 @@ items:
               type: path
           body:
             type: json
-            data: '{"lastName":"Updated by Probe"}'
+            data: '{"lastName":"Updated by Restazy"}'
         docs: |
           Update a simulated user selected by its environment-driven ID. Endpoint: PATCH /users/:userId. Path parameters: userId. Body type: json. Environment values: userId. DummyJSON simulates this write; the underlying dataset is not permanently changed.
       - info:
@@ -854,7 +854,7 @@ items:
               value: application/json
           body:
             type: json
-            data: '{"title":"Testing Probe with DummyJSON","body":"OpenCollection request","userId":5}'
+            data: '{"title":"Testing Restazy with DummyJSON","body":"OpenCollection request","userId":5}'
         docs: |
           Create a simulated post using a JSON request body. Endpoint: POST /posts/add. Body type: json. DummyJSON simulates this write; the underlying dataset is not permanently changed.
       - info:
@@ -874,7 +874,7 @@ items:
               type: path
           body:
             type: json
-            data: '{"title":"Updated with Probe"}'
+            data: '{"title":"Updated with Restazy"}'
         docs: |
           Update a simulated post selected by its environment-driven ID. Endpoint: PATCH /posts/:postId. Path parameters: postId. Body type: json. Environment values: postId. DummyJSON simulates this write; the underlying dataset is not permanently changed.
       - info:
@@ -980,7 +980,7 @@ items:
               value: application/json
           body:
             type: json
-            data: '{"body":"Created from Probe","postId":6,"userId":5}'
+            data: '{"body":"Created from Restazy","postId":6,"userId":5}'
         docs: |
           Create a simulated comment using a JSON request body. Endpoint: POST /comments/add. Body type: json. DummyJSON simulates this write; the underlying dataset is not permanently changed.
       - info:
@@ -1000,7 +1000,7 @@ items:
               type: path
           body:
             type: json
-            data: '{"body":"Updated from Probe"}'
+            data: '{"body":"Updated from Restazy"}'
         docs: |
           Update a simulated comment selected by its environment-driven ID. Endpoint: PATCH /comments/:commentId. Path parameters: commentId. Body type: json. Environment values: commentId. DummyJSON simulates this write; the underlying dataset is not permanently changed.
       - info:
@@ -1109,7 +1109,7 @@ items:
               value: application/json
           body:
             type: json
-            data: '{"todo":"Test DummyJSON with Probe","completed":false,"userId":5}'
+            data: '{"todo":"Test DummyJSON with Restazy","completed":false,"userId":5}'
         docs: |
           Create a simulated todo using a JSON request body. Endpoint: POST /todos/add. Body type: json. DummyJSON simulates this write; the underlying dataset is not permanently changed.
       - info:
@@ -1320,7 +1320,7 @@ items:
               value: application/json
           body:
             type: json
-            data: '{"name":"Probe Test Recipe","ingredients":["API","YAML"],"instructions":["Send request","Inspect
+            data: '{"name":"Restazy Test Recipe","ingredients":["API","YAML"],"instructions":["Send request","Inspect
               response"],"prepTimeMinutes":5,"cookTimeMinutes":0,"servings":1}'
         docs: |
           Create a simulated recipe using a JSON request body. Endpoint: POST /recipes/add. Body type: json. DummyJSON simulates this write; the underlying dataset is not permanently changed.
@@ -1341,7 +1341,7 @@ items:
               type: path
           body:
             type: json
-            data: '{"name":"Updated with Probe"}'
+            data: '{"name":"Updated with Restazy"}'
         docs: |
           Update a simulated recipe selected by its environment-driven ID. Endpoint: PATCH /recipes/:recipeId. Path parameters: recipeId. Body type: json. Environment values: recipeId. DummyJSON simulates this write; the underlying dataset is not permanently changed.
       - info:
@@ -1366,7 +1366,7 @@ items:
         presentation.
     docs:
       content: |
-        Use these endpoints to see how Probe displays successful and error responses without changing the request structure. The custom 404 route also includes a message in the response.
+        Use these endpoints to see how Restazy displays successful and error responses without changing the request structure. The custom 404 route also includes a message in the response.
       type: text/markdown
     items:
       - info:
@@ -1396,9 +1396,9 @@ items:
           description: Return a 404 response containing a custom message.
         http:
           method: GET
-          url: '{{baseUrl}}/http/404/Hello_Probe'
+          url: '{{baseUrl}}/http/404/Hello_Restazy'
         docs: |
-          Return a 404 response containing a custom message. Endpoint: GET /http/404/Hello_Probe. Returns status 404 with a custom response message.
+          Return a 404 response containing a custom message. Endpoint: GET /http/404/Hello_Restazy. Returns status 404 with a custom response message.
       - info:
           name: HTTP 500
           type: http
@@ -1416,7 +1416,7 @@ items:
       description: Generate image responses in different sizes, formats, colors, and styles.
     docs:
       content: |
-        These endpoints are designed to exercise Probe image response preview. Try square and custom dimensions, rendered text, WebP output, and an identicon generated from a stable seed.
+        These endpoints are designed to exercise Restazy image response preview. Try square and custom dimensions, rendered text, WebP output, and an identicon generated from a stable seed.
       type: text/markdown
     items:
       - info:
@@ -1449,7 +1449,7 @@ items:
           url: '{{baseUrl}}/image/400x200/008080/ffffff'
           params:
             - name: text
-              value: Hello Probe
+              value: Hello Restazy
               type: query
             - name: fontSize
               value: '16'
@@ -1469,7 +1469,7 @@ items:
               value: webp
               type: query
             - name: text
-              value: Probe WebP
+              value: Restazy WebP
               type: query
         docs: |
           Generate a WebP image response for image-preview testing. Endpoint: GET /image/400x200. Query parameters: type, text. Useful for testing a non-JSON image/webp response.
@@ -1477,12 +1477,12 @@ items:
           name: Identicon
           type: http
           seq: 5
-          description: Generate a deterministic identicon from the seed “probe”.
+          description: Generate a deterministic identicon from the seed “restazy”.
         http:
           method: GET
-          url: '{{baseUrl}}/icon/probe/150'
+          url: '{{baseUrl}}/icon/restazy/150'
         docs: |
-          Generate a deterministic identicon from the seed “probe”. Endpoint: GET /icon/probe/150. Returns a deterministic placeholder identicon.
+          Generate a deterministic identicon from the seed “restazy”. Endpoint: GET /icon/restazy/150. Returns a deterministic placeholder identicon.
   - info:
       name: Developer Tools
       type: folder
@@ -1536,7 +1536,7 @@ items:
               value: application/json
           body:
             type: json
-            data: '{"json":{"message":"Hello from Probe"},"method":"GET"}'
+            data: '{"json":{"message":"Hello from Restazy"},"method":"GET"}'
         docs: |
           Create a custom response definition using DummyJSON developer tools. Endpoint: POST /c/generate. Body type: json. Returns a temporary custom API URL. DummyJSON says generated responses expire after 90 days.
       - info:
@@ -1566,7 +1566,7 @@ items:
               type: path
           body:
             type: json
-            data: '{"event":"order.created","source":"Probe"}'
+            data: '{"event":"order.created","source":"Restazy"}'
         docs: |
           Send a sample request to the currently selected temporary webhook. Endpoint: POST /webhook/:webhookId. Path parameters: webhookId. Body type: json. Environment values: webhookId. Set webhookId from Create Webhook before running.
       - info:

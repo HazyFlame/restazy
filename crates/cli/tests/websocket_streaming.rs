@@ -103,7 +103,7 @@ fn websocket_request_get_and_run_keep_their_text_output() {
         close(&mut socket).await;
     });
     let path = workspace(&url, Some("hi"));
-    let get = probe()
+    let get = restazy()
         .args(["request", "get"])
         .arg(&path)
         .arg("items/0")
@@ -124,7 +124,7 @@ fn websocket_request_get_and_run_keep_their_text_output() {
         )
         .as_bytes()
     );
-    let run = probe()
+    let run = restazy()
         .args(["request", "run"])
         .arg(&path)
         .arg("items/0")
@@ -171,7 +171,7 @@ fn configured_send_and_stdin_order_are_literal_and_ndjson_preserves_data() {
         close(&mut socket).await;
     });
     let path = workspace(&url, Some("initial"));
-    let output = probe_cli::run_with_stdin(
+    let output = restazy_cli::run_with_stdin(
         [
             "request",
             "run",
@@ -251,7 +251,7 @@ fn real_binary_flushes_inbound_while_stdin_waits_and_eof_keeps_session_open() {
         close(&mut socket).await;
     });
     let path = workspace(&url, None);
-    let mut child = probe()
+    let mut child = restazy()
         .args(["request", "run"])
         .arg(&path)
         .arg("items/0")
@@ -322,7 +322,7 @@ fn max_messages_counts_only_inbound_and_quiet_suppresses_success() {
         if let Some(mode) = mode {
             args.push(mode);
         }
-        let output = probe_cli::run(args);
+        let output = restazy_cli::run(args);
         assert_eq!(output.exit_code, 0, "{output:?}");
         match mode {
             Some("--json") => {
@@ -353,7 +353,7 @@ fn protocol_error_is_one_ndjson_error_then_close_and_fails() {
         stream.write_all(&[0x83, 0]).await.unwrap();
     });
     let path = workspace(&url, None);
-    let output = probe_cli::run([
+    let output = restazy_cli::run([
         "request",
         "run",
         path.to_str().unwrap(),
@@ -418,7 +418,7 @@ fn options_are_rejected_without_network_io_and_dry_run_is_a_document() {
             "--json",
         ];
         args.extend(extra);
-        let output = probe_cli::run(args);
+        let output = restazy_cli::run(args);
         assert_eq!(output.exit_code, 2, "{output:?}");
         assert_eq!(
             serde_json::from_str::<Value>(&output.stdout).unwrap()["error"]["category"],
@@ -439,7 +439,7 @@ fn options_are_rejected_without_network_io_and_dry_run_is_a_document() {
             let mut args = vec!["request", "run", http.to_str().unwrap(), "items/0"];
             args.extend(extra);
             args.push("--json");
-            let output = probe_cli::run(args);
+            let output = restazy_cli::run(args);
             assert_eq!(output.exit_code, 2);
             let value: Value = serde_json::from_str(&output.stdout).unwrap();
             assert_eq!(value["error"]["category"], "invalid_arguments");
@@ -450,7 +450,7 @@ fn options_are_rejected_without_network_io_and_dry_run_is_a_document() {
                     .contains("WebSocket-only")
             );
         }
-        let get = probe_cli::run(["request", "get", http.to_str().unwrap(), "items/0"]);
+        let get = restazy_cli::run(["request", "get", http.to_str().unwrap(), "items/0"]);
         assert!(get.stdout.contains("Method: GET\n"));
         fs::remove_file(http).unwrap();
     }
@@ -473,7 +473,7 @@ fn options_are_rejected_without_network_io_and_dry_run_is_a_document() {
         ];
         args.extend(extra);
         args.push("--json");
-        let output = probe_cli::run(args);
+        let output = restazy_cli::run(args);
         assert_eq!(output.exit_code, 2);
         let value: Value = serde_json::from_str(&output.stdout).unwrap();
         assert_eq!(value["error"]["category"], "invalid_arguments");
@@ -491,7 +491,7 @@ fn options_are_rejected_without_network_io_and_dry_run_is_a_document() {
     for option in ["--max-messages", "--timeout"] {
         for value in ["0", "-1", "abc", ""] {
             assert_eq!(
-                probe_cli::run([
+                restazy_cli::run([
                     "request",
                     "run",
                     path.to_str().unwrap(),
@@ -504,7 +504,7 @@ fn options_are_rejected_without_network_io_and_dry_run_is_a_document() {
             );
         }
         assert_eq!(
-            probe_cli::run([
+            restazy_cli::run([
                 "request",
                 "run",
                 path.to_str().unwrap(),
@@ -519,7 +519,7 @@ fn options_are_rejected_without_network_io_and_dry_run_is_a_document() {
         );
     }
     assert_eq!(
-        probe_cli::run([
+        restazy_cli::run([
             "request",
             "run",
             path.to_str().unwrap(),
@@ -529,7 +529,7 @@ fn options_are_rejected_without_network_io_and_dry_run_is_a_document() {
         .stdout,
         format!("WebSocket ws://{}\n", address)
     );
-    let output = probe_cli::run([
+    let output = restazy_cli::run([
         "request",
         "run",
         path.to_str().unwrap(),
@@ -542,11 +542,11 @@ fn options_are_rejected_without_network_io_and_dry_run_is_a_document() {
             .as_bool()
             .unwrap()
     );
-    let get = probe_cli::run(["request", "get", path.to_str().unwrap(), "items/0"]);
+    let get = restazy_cli::run(["request", "get", path.to_str().unwrap(), "items/0"]);
     assert!(get.stdout.contains("WebSocket message (text): hi"));
     assert!(!get.stdout.contains("Body:"));
     assert!(!get.stdout.contains("Method:"));
-    let get = probe_cli::run([
+    let get = restazy_cli::run([
         "request",
         "get",
         path.to_str().unwrap(),
@@ -572,7 +572,7 @@ fn timeout_requests_close_and_returns_timeout_after_closed() {
         socket.flush().await.unwrap();
     });
     let path = workspace(&url, None);
-    let output = probe_cli::run([
+    let output = restazy_cli::run([
         "request",
         "run",
         path.to_str().unwrap(),
@@ -602,7 +602,7 @@ fn ctrl_c_cleanly_closes_with_terminal_input_still_open() {
         socket.flush().await.unwrap();
     });
     let path = workspace(&url, None);
-    let mut child = probe()
+    let mut child = restazy()
         .args(["request", "run"])
         .arg(&path)
         .arg("items/0")
@@ -656,7 +656,7 @@ fn second_ctrl_c_drops_a_session_whose_peer_withholds_close_acknowledgement() {
         );
     });
     let path = workspace(&url, None);
-    let mut child = probe()
+    let mut child = restazy()
         .args(["request", "run"])
         .arg(&path)
         .arg("items/0")
@@ -724,7 +724,7 @@ fn ctrl_c_during_handshake_uses_protocol_neutral_cancellation() {
         handshake_tx.send(()).unwrap();
         assert_eq!(stream.read(&mut byte).unwrap(), 0);
     });
-    let child = probe()
+    let child = restazy()
         .args(["request", "run"])
         .arg(&path)
         .args(["items/0", "--json"])
@@ -783,7 +783,7 @@ fn secret_url_header_initial_echo_and_close_are_safe_in_human_and_json() {
         let mut source = fs::read_to_string(&path).unwrap();
         source.push_str("    headers:\n    - name: X-Secret\n      value: '{{token}}'\nconfig:\n  environments:\n  - name: local\n    variables:\n    - name: token\n      secret: true\n");
         fs::write(&path, source).unwrap();
-        let mut command = probe();
+        let mut command = restazy();
         command
             .args(["request", "run"])
             .arg(&path)
@@ -813,7 +813,7 @@ fn secret_url_header_initial_echo_and_close_are_safe_in_human_and_json() {
         } else {
             assert!(stdout.contains("> {{token}}"));
         }
-        let variables = probe_cli::run([
+        let variables = restazy_cli::run([
             "request",
             "variables",
             path.to_str().unwrap(),
@@ -831,7 +831,7 @@ fn secret_url_header_initial_echo_and_close_are_safe_in_human_and_json() {
                 .any(|usage| usage["location"] == "websocket_message")
         );
         assert!(
-            probe_cli::run([
+            restazy_cli::run([
                 "request",
                 "variables",
                 path.to_str().unwrap(),
@@ -859,7 +859,7 @@ fn unsupported_configured_binary_fails_before_connect_and_errors_are_safe_json()
         .unwrap()
         .replace("type: text", "type: binary");
     fs::write(&path, source).unwrap();
-    let output = probe_cli::run([
+    let output = restazy_cli::run([
         "request",
         "run",
         path.to_str().unwrap(),
@@ -892,7 +892,7 @@ fn workspace_from_stdin_can_run_send_and_max_messages_after_yaml_eof() {
     });
     let path = workspace(&url, None);
     let yaml = fs::read_to_string(&path).unwrap();
-    let output = probe_cli::run_with_stdin(
+    let output = restazy_cli::run_with_stdin(
         [
             "request",
             "run",
@@ -917,7 +917,7 @@ fn rejected_handshake_uses_safe_status_detail_and_never_peer_diagnostics() {
     let (url, server) =
         serve_once_with_status(PRIVATE.as_bytes().to_vec(), "text/plain", 403, "Forbidden");
     let path = workspace(&url.replacen("http://", "ws://", 1), None);
-    let output = probe_cli::run([
+    let output = restazy_cli::run([
         "request",
         "run",
         path.to_str().unwrap(),
@@ -945,7 +945,7 @@ fn human_and_quiet_runtime_errors_use_stderr_and_nonzero_exit() {
         if quiet {
             args.push("--quiet");
         }
-        let output = probe_cli::run(args);
+        let output = restazy_cli::run(args);
         assert_eq!(output.exit_code, 6, "{output:?}");
         assert!(output.stderr.starts_with("error[network_execution]:"));
         assert_eq!(output.stderr.lines().count(), 1);
@@ -971,7 +971,7 @@ fn input_channel_errors_close_and_report_without_repeating_transport_events() {
     let path = workspace(&url, None);
     let mut stdout = Vec::new();
     let mut stderr = Vec::new();
-    let code = probe_cli::run_with_io_and_terminal(
+    let code = restazy_cli::run_with_io_and_terminal(
         [
             "request",
             "run",
@@ -1024,7 +1024,7 @@ fn timeout_before_session_is_a_normal_json_failure_and_input_is_not_started() {
     let path = workspace(&url, None);
     let mut stdout = Vec::new();
     let mut stderr = Vec::new();
-    let code = probe_cli::run_with_io(
+    let code = restazy_cli::run_with_io(
         [
             "request",
             "run",
@@ -1061,7 +1061,7 @@ fn input_factory_failure_is_safe_and_cleans_up_connected_session() {
     let path = workspace(&url, None);
     let mut stdout = Vec::new();
     let mut stderr = Vec::new();
-    let code = probe_cli::run_with_io(
+    let code = restazy_cli::run_with_io(
         [
             "request",
             "run",
@@ -1115,7 +1115,7 @@ fn http_ctrl_c_keeps_existing_cancellation_category() {
         .replace("type: websocket", "type: http")
         .replace("  websocket:", "  http:\n    method: GET");
     fs::write(&path, source).unwrap();
-    let mut child = probe()
+    let mut child = restazy()
         .args(["request", "run"])
         .arg(&path)
         .args(["items/0", "--json"])
@@ -1156,7 +1156,7 @@ fn ambiguous_message_selection_is_configuration_failure_before_network_io() {
     let mut source = fs::read_to_string(&path).unwrap();
     source.push_str("    message:\n    - title: First\n      message:\n        type: text\n        data: one\n    - title: Second\n      message:\n        type: text\n        data: two\n");
     fs::write(&path, source).unwrap();
-    let output = probe_cli::run([
+    let output = restazy_cli::run([
         "request",
         "run",
         path.to_str().unwrap(),
@@ -1192,7 +1192,7 @@ fn failed_event_writer_closes_the_session_and_reports_output_error() {
     });
     let path = workspace(&url, None);
     let mut stderr = Vec::new();
-    let code = probe_cli::run_with_io(
+    let code = restazy_cli::run_with_io(
         ["request", "run", path.to_str().unwrap(), "items/0"],
         &mut std::io::empty(),
         &mut BrokenOutput,
@@ -1217,7 +1217,7 @@ fn unsupported_wall_clock_duration_is_rejected_before_network_io() {
     let listener = TcpListener::bind("127.0.0.1:0").unwrap();
     listener.set_nonblocking(true).unwrap();
     let path = workspace(&format!("ws://{}", listener.local_addr().unwrap()), None);
-    let output = probe_cli::run([
+    let output = restazy_cli::run([
         "request",
         "run",
         path.to_str().unwrap(),
@@ -1252,7 +1252,7 @@ fn mixed_send_arguments_and_binary_stdin_preserve_order_and_exact_bytes() {
         close(&mut socket).await;
     });
     let path = workspace(&url, None);
-    let mut child = probe()
+    let mut child = restazy()
         .args(["request", "run"])
         .arg(&path)
         .args([
@@ -1331,7 +1331,7 @@ fn stdin_defaults_to_text_and_explicit_text_keeps_lines_literal() {
             "AAEC",
         ];
         args.extend(extra);
-        let output = probe_cli::run_with_stdin(args, &mut &b"AAEC\r\n/binary\n\n{{token}}"[..]);
+        let output = restazy_cli::run_with_stdin(args, &mut &b"AAEC\r\n/binary\n\n{{token}}"[..]);
         assert_eq!(output.exit_code, 0, "{output:?}");
         assert!(
             output
@@ -1349,7 +1349,7 @@ fn invalid_binary_arguments_are_input_errors_before_any_connection() {
     listener.set_nonblocking(true).unwrap();
     let path = workspace(&format!("ws://{}", listener.local_addr().unwrap()), None);
     for value in ["!", "_w==", "/w", "/x==", "--help", "--json", "--quiet"] {
-        let output = probe_cli::run([
+        let output = restazy_cli::run([
             "request",
             "run",
             path.to_str().unwrap(),
@@ -1386,7 +1386,7 @@ fn invalid_binary_arguments_are_input_errors_before_any_connection() {
             args.extend(["--send-binary", "AAEC", "--send", "literal"]);
         }
         args.extend(["--send-binary", "private-invalid!"]);
-        let output = probe_cli::run(args);
+        let output = restazy_cli::run(args);
         assert_eq!(output.exit_code, 2);
         let error: Value = serde_json::from_str(&output.stdout).unwrap();
         assert!(
@@ -1410,7 +1410,7 @@ fn invalid_binary_arguments_are_input_errors_before_any_connection() {
     ] {
         let mut args = vec!["request", "run", path.to_str().unwrap(), "items/0"];
         args.extend(extra);
-        assert_eq!(probe_cli::run(args).exit_code, 2);
+        assert_eq!(restazy_cli::run(args).exit_code, 2);
     }
     fs::remove_file(path).unwrap();
 }
@@ -1441,7 +1441,7 @@ fn invalid_binary_stdin_stops_sending_and_closes_with_stdin_error() {
         if json {
             args.push("--json");
         }
-        let output = probe_cli::run_with_stdin(args, &mut &b"AAEC\nprivate-invalid!\nAQID\n"[..]);
+        let output = restazy_cli::run_with_stdin(args, &mut &b"AAEC\nprivate-invalid!\nAQID\n"[..]);
         assert_eq!(output.exit_code, 6, "{output:?}");
         assert!(!output.stdout.contains("private-invalid"));
         assert!(!output.stderr.contains("private-invalid"));
@@ -1484,7 +1484,7 @@ fn invalid_binary_stdin_stops_sending_and_closes_with_stdin_error() {
 fn stdin_format_is_rejected_before_consuming_a_workspace_from_stdin() {
     for format in ["text", "binary"] {
         let mut stdin = std::io::Cursor::new(b"must not consume this workspace input");
-        let output = probe_cli::run_with_stdin(
+        let output = restazy_cli::run_with_stdin(
             [
                 "request",
                 "run",
@@ -1522,7 +1522,7 @@ fn no_assertions_alone_keeps_live_websocket_output() {
         close(&mut socket).await;
     });
     let path = workspace(&url, None);
-    let output = probe()
+    let output = restazy()
         .args(["request", "run"])
         .arg(&path)
         .arg("items/0")

@@ -15,11 +15,11 @@ import tempfile
 import threading
 import time
 
-PREFIX = "PROBE_STARTUP "
+PREFIX = "RESTAZY_STARTUP "
 
 
 def sample(binary, workspace, timeout):
-    with tempfile.TemporaryDirectory(prefix="probe-startup-") as temporary:
+    with tempfile.TemporaryDirectory(prefix="restazy-startup-") as temporary:
         directory = Path(temporary)
         state = {"schema_version": 2}
         if workspace:
@@ -35,7 +35,7 @@ def sample(binary, workspace, timeout):
             process = subprocess.Popen(
                 [str(binary)], stdout=subprocess.PIPE, stderr=stderr, text=True,
                 encoding="utf-8", errors="replace",
-                env={**os.environ, "PROBE_STARTUP_BENCHMARK_DIR": temporary},
+                env={**os.environ, "RESTAZY_STARTUP_BENCHMARK_DIR": temporary},
             )
 
             def read():
@@ -100,7 +100,7 @@ def summarize(samples):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--binary", type=Path, default=Path("target/release") /
-                        ("probe-desktop.exe" if os.name == "nt" else "probe-desktop"))
+                        ("restazy.exe" if os.name == "nt" else "restazy"))
     parser.add_argument("--workspace", type=Path, action="append", default=[],
                         help="generated bundled fixture; repeat for multiple sizes")
     parser.add_argument("--runs", type=int, default=30)

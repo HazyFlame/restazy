@@ -1,5 +1,5 @@
 use super::*;
-use probe_core::{Documentation, FieldPatch};
+use restazy_core::{Documentation, FieldPatch};
 
 #[derive(Clone, Debug, Eq, Ord, PartialEq, PartialOrd)]
 pub(crate) enum OverviewTarget {
@@ -56,7 +56,7 @@ pub(super) fn patch<T: Clone + PartialEq>(old: &Option<T>, new: &Option<T>) -> F
     }
 }
 
-impl ProbeApp {
+impl RestazyApp {
     pub(super) fn overview_target(&self, tab: crate::shell::OverviewTab) -> Option<OverviewTarget> {
         match tab {
             crate::shell::OverviewTab::Collection => Some(OverviewTarget::Collection),
@@ -237,14 +237,14 @@ impl ProbeApp {
                 unreachable!("detached drafts have no overview content")
             }
             OverviewTarget::Collection => {
-                loaded.prepare_collection_save(probe_core::CollectionUpdate {
+                loaded.prepare_collection_save(restazy_core::CollectionUpdate {
                     summary: patch(&draft.original.summary(), &draft.current.summary()),
                     docs: patch(&draft.original.docs, &draft.current.docs),
                 })
             }
             OverviewTarget::Folder(selector) => loaded.prepare_folder_save(
                 selector,
-                probe_core::FolderUpdate {
+                restazy_core::FolderUpdate {
                     description: patch(&draft.original.first, &draft.current.first),
                     docs: patch(&draft.original.docs, &draft.current.docs),
                 },
@@ -267,7 +267,7 @@ impl ProbeApp {
                 let result = result.and_then(|saved| {
                     view.loaded_workspace
                         .as_mut()
-                        .ok_or(probe_opencollection::SaveError::CommittedButNotIntegrated)?
+                        .ok_or(restazy_opencollection::SaveError::CommittedButNotIntegrated)?
                         .complete_documentation_save(saved)
                 });
                 match result {
@@ -276,7 +276,7 @@ impl ProbeApp {
                         view.show_toast(ToastIntent::Success, "Documentation saved.", cx);
                         view.pump_workspace_writes(window, cx);
                     }
-                    Err(probe_opencollection::SaveError::CommittedButNotIntegrated) => {
+                    Err(restazy_opencollection::SaveError::CommittedButNotIntegrated) => {
                         view.pending_documentation_saves.clear();
                         view.pending_close = None;
                         view.recover_committed_save(

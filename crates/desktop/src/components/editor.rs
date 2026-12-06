@@ -8,9 +8,9 @@ mod tests;
 mod variables;
 
 #[cfg(not(test))]
-use core::ProbeEditor;
+use core::RestazyEditor;
 #[cfg(test)]
-pub(super) use core::ProbeEditor;
+pub(super) use core::RestazyEditor;
 pub(crate) use core::{RetainedEditorState, editor_paint_style};
 pub(crate) use response::{
     BodySyntax, body_text_input, curl_command_input, documentation_text_input, response_body_input,

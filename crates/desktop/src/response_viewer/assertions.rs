@@ -1,6 +1,6 @@
 //! Presentation rules for an immutable execution's assertion results.
-use probe_application::{AssertionOutcome, AssertionResult};
-use probe_core::Assertion;
+use restazy_application::{AssertionOutcome, AssertionResult};
+use restazy_core::Assertion;
 
 pub(crate) fn counts(results: &[AssertionResult]) -> [usize; 4] {
     let mut counts = [0; 4];
@@ -79,7 +79,7 @@ pub(crate) fn copy_row(declaration: &Assertion, result: &AssertionResult) -> Str
 #[cfg(test)]
 mod tests {
     use super::*;
-    use probe_application::AssertionError;
+    use restazy_application::AssertionError;
     #[test]
     fn results_remain_stably_ordered_by_outcome() {
         use AssertionOutcome::{Disabled, Error, Failed, Passed};

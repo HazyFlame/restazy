@@ -83,10 +83,10 @@ fn loads_unbundled_directory_with_relative_path_selectors() {
 }
 
 #[test]
-fn unbundled_loader_preserves_valid_dot_probe_items() {
-    let root = temporary_path("dot-probe-items");
+fn unbundled_loader_preserves_valid_dot_restazy_items() {
+    let root = temporary_path("dot-restazy-items");
     copy_directory(&fixture("phase16-unbundled"), &root);
-    let folder = root.join(".probe-visible");
+    let folder = root.join(".restazy-visible");
     fs::create_dir(&folder).unwrap();
     fs::write(
         folder.join("folder.yml"),
@@ -94,7 +94,7 @@ fn unbundled_loader_preserves_valid_dot_probe_items() {
     )
     .unwrap();
     fs::write(
-        root.join(".probe-visible.yml"),
+        root.join(".restazy-visible.yml"),
         "info: { name: Visible request, type: http }\nhttp: { method: GET }\n",
     )
     .unwrap();
@@ -103,8 +103,8 @@ fn unbundled_loader_preserves_valid_dot_probe_items() {
 
     assert_eq!(loaded.workspace().folder_count(), 2);
     assert_eq!(loaded.workspace().request_count(), 4);
-    assert!(loaded.folder_key(".probe-visible").is_some());
-    assert!(loaded.request_key(".probe-visible.yml").is_some());
+    assert!(loaded.folder_key(".restazy-visible").is_some());
+    assert!(loaded.request_key(".restazy-visible.yml").is_some());
     fs::remove_dir_all(root).unwrap();
 }
 
@@ -315,11 +315,11 @@ fn bundled_graphql_update_save_reload_remains_native() {
         .update_request(
             "items/0",
             &RequestUpdate {
-                graphql: Some(probe_core::GraphqlUpdate {
+                graphql: Some(restazy_core::GraphqlUpdate {
                     query: FieldPatch::Set("query Viewer { viewer { login } }".to_owned()),
                     variables: FieldPatch::Set(variables.clone()),
                     operation_name: FieldPatch::Set("Viewer".to_owned()),
-                    ..probe_core::GraphqlUpdate::default()
+                    ..restazy_core::GraphqlUpdate::default()
                 }),
                 ..RequestUpdate::default()
             },
@@ -352,7 +352,7 @@ fn bundled_graphql_optional_fields_clear_on_save_and_reload() {
             &RequestUpdate {
                 method: FieldPatch::Clear,
                 url: FieldPatch::Clear,
-                graphql: Some(probe_core::GraphqlUpdate {
+                graphql: Some(restazy_core::GraphqlUpdate {
                     query: FieldPatch::Clear,
                     ..Default::default()
                 }),
@@ -399,10 +399,10 @@ fn unbundled_graphql_update_save_reload_preserves_extensions() {
         .update_request(
             "viewer.yml",
             &RequestUpdate {
-                graphql: Some(probe_core::GraphqlUpdate {
+                graphql: Some(restazy_core::GraphqlUpdate {
                     operation_name: FieldPatch::Set("Viewer".to_owned()),
                     extensions: FieldPatch::Set(extensions.clone()),
-                    ..probe_core::GraphqlUpdate::default()
+                    ..restazy_core::GraphqlUpdate::default()
                 }),
                 ..RequestUpdate::default()
             },
@@ -431,13 +431,13 @@ fn desktop_editable_fields_survive_a_prepared_save_and_reload() {
     let mut properties = std::collections::BTreeMap::new();
     properties.insert(
         "username".to_owned(),
-        AuthenticationValue::String("probe".to_owned()),
+        AuthenticationValue::String("restazy".to_owned()),
     );
     let update = RequestUpdate {
         method: FieldPatch::Set("PATCH".to_owned()),
         url: FieldPatch::Set("https://api.example.com/pets/42".to_owned()),
         headers: Some(vec![Header {
-            name: "X-Probe".to_owned(),
+            name: "X-Restazy".to_owned(),
             value: "desktop".to_owned(),
             disabled: true,
         }]),
@@ -475,7 +475,7 @@ fn desktop_editable_fields_survive_a_prepared_save_and_reload() {
         .request(reloaded.request_key("items/0").unwrap())
         .unwrap();
     assert_eq!(request.method.as_deref(), Some("PATCH"));
-    assert_eq!(request.headers[0].name, "X-Probe");
+    assert_eq!(request.headers[0].name, "X-Restazy");
     assert!(request.headers[0].disabled);
     assert_eq!(request.query_parameters[0].name, "preview");
     assert_eq!(request.path_parameters[0].name, "petId");
@@ -762,7 +762,7 @@ fn rejects_a_bundled_flag_that_disagrees_with_the_source_kind() {
 
     assert!(matches!(
         error,
-        probe_opencollection::LoadError::InvalidMode { .. }
+        restazy_opencollection::LoadError::InvalidMode { .. }
     ));
 }
 
@@ -923,8 +923,8 @@ fn http_body_content_keeps_variant_titles_and_unprojected_siblings() {
         .update_request(
             "items/0",
             &RequestUpdate {
-                body_content: FieldPatch::Set(Body::Raw(probe_core::RawBody {
-                    kind: probe_core::RawBodyKind::Text,
+                body_content: FieldPatch::Set(Body::Raw(restazy_core::RawBody {
+                    kind: restazy_core::RawBodyKind::Text,
                     data: "replaced".to_owned(),
                 })),
                 ..RequestUpdate::default()
@@ -953,8 +953,8 @@ fn http_body_content_keeps_variant_titles_and_unprojected_siblings() {
     assert!(variants[0].selected);
     assert_eq!(
         variants[0].body,
-        Body::Raw(probe_core::RawBody {
-            kind: probe_core::RawBodyKind::Text,
+        Body::Raw(restazy_core::RawBody {
+            kind: restazy_core::RawBodyKind::Text,
             data: "replaced".to_owned(),
         })
     );
@@ -992,8 +992,8 @@ fn http_body_content_refuses_ambiguous_yaml_selection_without_writing() {
         .update_request(
             "items/0",
             &RequestUpdate {
-                body_content: FieldPatch::Set(Body::Raw(probe_core::RawBody {
-                    kind: probe_core::RawBodyKind::Text,
+                body_content: FieldPatch::Set(Body::Raw(restazy_core::RawBody {
+                    kind: restazy_core::RawBodyKind::Text,
                     data: "nope".to_owned(),
                 })),
                 ..RequestUpdate::default()

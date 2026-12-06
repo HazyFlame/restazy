@@ -61,7 +61,7 @@ fn create_unique_temporary_file(path: &Path) -> Result<(PathBuf, fs::File), NewF
     for _ in 0..128 {
         let id = NEXT_TEMPORARY_ID.fetch_add(1, Ordering::Relaxed);
         let candidate = directory.join(format!(
-            ".{filename}.probe-import-{}-{id}.tmp",
+            ".{filename}.restazy-import-{}-{id}.tmp",
             std::process::id()
         ));
         match OpenOptions::new()

@@ -1,9 +1,9 @@
 use crate::{ImportDiagnosticSeverity, YaakImportError, YaakSourceFormat, inspect_yaak_source};
-use probe_core::{
+use restazy_core::{
     AuthenticationKind, Body, CollectionItem, GraphqlBody, MultipartPartKind, MultipartValue,
     RequestBody, RequestSettings, WorkspaceItemRef,
 };
-use probe_opencollection::create_bundled_workspace_from_collection;
+use restazy_opencollection::create_bundled_workspace_from_collection;
 use std::{
     fs,
     path::PathBuf,
@@ -20,7 +20,7 @@ fn temporary_path(name: &str) -> PathBuf {
         .unwrap()
         .as_nanos();
     std::env::temp_dir().join(format!(
-        "probe-yaak-{}-{nanos}-{id}-{name}",
+        "restazy-yaak-{}-{nanos}-{id}-{name}",
         std::process::id()
     ))
 }
@@ -562,7 +562,7 @@ fn inspect_websocket_export(document: serde_json::Value) -> crate::YaakImportPre
 
 #[test]
 fn imports_mixed_websocket_hierarchy_and_round_trips() {
-    use probe_core::{AuthenticationValue, WebSocketMessageKind};
+    use restazy_core::{AuthenticationValue, WebSocketMessageKind};
     let imported = inspect_websocket_export(websocket_export())
         .convert(None, false)
         .unwrap();
@@ -637,7 +637,8 @@ fn imports_mixed_websocket_hierarchy_and_round_trips() {
         create_bundled_workspace_from_collection(&destination, &imported.collection).unwrap();
     assert_eq!(loaded.workspace().request_count(), 3);
     // Reimport the canonical document and compare protocol data, headers, auth, and settings.
-    let reloaded = probe_opencollection::parse(&fs::read_to_string(&destination).unwrap()).unwrap();
+    let reloaded =
+        restazy_opencollection::parse(&fs::read_to_string(&destination).unwrap()).unwrap();
     assert_eq!(reloaded.collection(), &imported.collection);
     fs::remove_file(destination).unwrap();
 }
@@ -753,7 +754,7 @@ fn websocket_loss_is_reported_with_field_and_resource_identity() {
 
 #[test]
 fn mixed_authentication_overrides_and_order_ties() {
-    use probe_core::AuthenticationValue;
+    use restazy_core::AuthenticationValue;
     for (scheme, expected, warning, location) in [
         ("none", None, false, Some("query")),
         (

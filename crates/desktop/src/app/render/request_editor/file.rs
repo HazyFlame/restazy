@@ -1,6 +1,6 @@
 use super::*;
 
-impl ProbeApp {
+impl RestazyApp {
     pub(super) fn render_file_body_editor(
         &self,
         key: RequestKey,

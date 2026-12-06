@@ -1,6 +1,6 @@
 # Project Instructions
 
-Probe is a native, local-first API client built with Rust, GPUI, Longbridge
+Restazy is a native, local-first API client built with Rust, GPUI, Longbridge
 GPUI Kit's unstyled base layer, and OpenCollection YAML. The CLI and desktop are
 equal adapters over the same application and domain implementation.
 
@@ -51,7 +51,7 @@ maintainability, memory efficiency, visual polish.
 - The CLI is non-interactive by default. Structured stdout is deterministic,
   versioned JSON; diagnostics go to stderr. Keep stable error categories and exit
   codes and bound large output.
-- Desktop components consume Probe semantic tokens and import through `gpui_kit`
+- Desktop components consume Restazy semantic tokens and import through `gpui_kit`
   / `gpui_kit::base`. Follow the coordinated dependency policy in
   [Development](docs/DEVELOPMENT.md#dependencies).
 
@@ -70,7 +70,7 @@ results and checks left to CI.
 
 ## Scope
 
-`CHANGELOG.md` is user-facing; include only changes meaningful to Probe users.
+`CHANGELOG.md` is user-facing; include only changes meaningful to Restazy users.
 
 Implement only the requested feature. Do not add cloud sync, accounts, telemetry,
 analytics, plugins, GraphQL, streaming protocols, Git provider APIs, or MCP without

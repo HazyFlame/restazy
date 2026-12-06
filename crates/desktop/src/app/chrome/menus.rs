@@ -1,6 +1,6 @@
 use super::*;
 
-impl ProbeApp {
+impl RestazyApp {
     pub(super) fn handle_titlebar_mouse_down(event: &MouseDownEvent, window: &mut Window) {
         if event.click_count > 1 {
             #[cfg(target_os = "macos")]
@@ -276,7 +276,7 @@ impl ProbeApp {
                 id: "desktop-help-menu-popup",
                 label: "Help",
                 width: 190.0,
-                items: vec![DesktopMenuItem::action("About restazy", AboutProbe)],
+                items: vec![DesktopMenuItem::action("About restazy", AboutRestazy)],
             },
         }
     }

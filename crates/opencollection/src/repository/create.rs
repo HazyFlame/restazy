@@ -1,5 +1,5 @@
 use super::*;
-use probe_core::{RequestKind, RequestProtocol, RequestProtocolError};
+use restazy_core::{RequestKind, RequestProtocol, RequestProtocolError};
 use serde::Serialize;
 
 /// Creates an empty bundled OpenCollection YAML file at `path` and loads it.
@@ -32,7 +32,7 @@ pub fn create_bundled_workspace(
 /// workspace that the repository itself cannot read.
 pub fn create_bundled_workspace_from_collection(
     path: impl AsRef<Path>,
-    collection: &probe_core::Collection,
+    collection: &restazy_core::Collection,
 ) -> Result<LoadedWorkspace, CreateError> {
     let path = with_yaml_extension(path.as_ref());
     if path.is_dir() {
@@ -134,7 +134,7 @@ struct NewCollectionInfo<'a> {
 }
 
 fn bundled_collection_value(
-    collection: &probe_core::Collection,
+    collection: &restazy_core::Collection,
 ) -> Result<Value, RequestProtocolError> {
     let mut root = serde_yaml_ng::Mapping::new();
     root.insert(
@@ -184,7 +184,7 @@ fn bundled_collection_value(
     Ok(Value::Mapping(root))
 }
 
-fn collection_info_value(metadata: &probe_core::CollectionMetadata) -> Value {
+fn collection_info_value(metadata: &restazy_core::CollectionMetadata) -> Value {
     let mut info = serde_yaml_ng::Mapping::new();
     if let Some(name) = &metadata.name {
         info.insert(string_key("name"), Value::String(name.clone()));
@@ -309,10 +309,10 @@ fn collection_item_value(item: &CollectionItem) -> Result<Value, RequestProtocol
     })
 }
 
-fn graphql_body_value(body: &probe_core::GraphqlBody) -> Value {
+fn graphql_body_value(body: &restazy_core::GraphqlBody) -> Value {
     match body {
-        probe_core::GraphqlBody::Single(operation) => graphql_operation_value(operation),
-        probe_core::GraphqlBody::Variants(variants) => Value::Sequence(
+        restazy_core::GraphqlBody::Single(operation) => graphql_operation_value(operation),
+        restazy_core::GraphqlBody::Variants(variants) => Value::Sequence(
             variants
                 .iter()
                 .map(|variant| {
@@ -329,7 +329,7 @@ fn graphql_body_value(body: &probe_core::GraphqlBody) -> Value {
     }
 }
 
-fn graphql_operation_value(operation: &probe_core::GraphqlOperation) -> Value {
+fn graphql_operation_value(operation: &restazy_core::GraphqlOperation) -> Value {
     let mut value = serde_yaml_ng::Mapping::new();
     if let Some(query) = &operation.query {
         value.insert(string_key("query"), Value::String(query.clone()));
@@ -355,7 +355,10 @@ fn graphql_operation_value(operation: &probe_core::GraphqlOperation) -> Value {
     Value::Mapping(value)
 }
 
-fn item_info_value(metadata: &probe_core::ItemMetadata, item_type: &str) -> serde_yaml_ng::Mapping {
+fn item_info_value(
+    metadata: &restazy_core::ItemMetadata,
+    item_type: &str,
+) -> serde_yaml_ng::Mapping {
     let mut info = serde_yaml_ng::Mapping::new();
     info.insert(string_key("type"), Value::String(item_type.to_owned()));
     if let Some(name) = &metadata.name {
@@ -376,7 +379,7 @@ fn item_info_value(metadata: &probe_core::ItemMetadata, item_type: &str) -> serd
 
 /// Serializes only the settings the protocol's OpenCollection settings schema allows.
 pub(crate) fn request_settings_value(
-    settings: &probe_core::RequestSettings,
+    settings: &restazy_core::RequestSettings,
     protocol: RequestProtocol,
 ) -> Option<Value> {
     let mut value = serde_yaml_ng::Mapping::new();

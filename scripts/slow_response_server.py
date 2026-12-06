@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Serve deliberately slow HTTP responses for testing Probe's progress UI."""
+"""Serve deliberately slow HTTP responses for testing Restazy's progress UI."""
 
 from __future__ import annotations
 
@@ -53,7 +53,7 @@ class SlowResponseHandler(BaseHTTPRequestHandler):
         self.send_header("Connection", "close")
         self.end_headers()
 
-        payload = (b"Probe slow response payload.\n" * (chunk_bytes // 29 + 1))[
+        payload = (b"Restazy slow response payload.\n" * (chunk_bytes // 29 + 1))[
             :chunk_bytes
         ]
         sent = 0

@@ -1,10 +1,10 @@
 use super::*;
-use probe_core::{
-    Request, RequestKind, WebSocketMessage, WebSocketMessageKind, WebSocketMessageSet,
-};
 use request::{
     effective_authentication, effective_headers, effective_settings, folder_ancestors,
     override_setting,
+};
+use restazy_core::{
+    Request, RequestKind, WebSocketMessage, WebSocketMessageKind, WebSocketMessageSet,
 };
 
 pub(super) fn convert_request(

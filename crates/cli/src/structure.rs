@@ -1,7 +1,7 @@
 use std::{collections::BTreeMap, io::Read};
 
-use probe_core::{FieldPatch, FolderKey, FolderUpdate, WorkspaceItemRef};
-use probe_opencollection::{LoadedWorkspace, StructureOperation, StructureResult};
+use restazy_core::{FieldPatch, FolderKey, FolderUpdate, WorkspaceItemRef};
+use restazy_opencollection::{LoadedWorkspace, StructureOperation, StructureResult};
 use serde_json::json;
 
 use crate::{
@@ -127,7 +127,7 @@ pub(crate) fn unset_folder(
 }
 
 fn folder_not_found(selector: &str) -> CliError {
-    CliError::persistence(probe_opencollection::SaveError::FolderNotFound(
+    CliError::persistence(restazy_opencollection::SaveError::FolderNotFound(
         selector.to_owned(),
     ))
 }

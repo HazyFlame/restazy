@@ -4,8 +4,8 @@
 
 use std::{borrow::Cow, cmp::Ordering, fmt, sync::Arc};
 
-use probe_core::{Assertion, SecretProvider, resolve_environment_for_templates_with_provider};
-use probe_http::HttpResponse;
+use restazy_core::{Assertion, SecretProvider, resolve_environment_for_templates_with_provider};
+use restazy_http::HttpResponse;
 use serde_json::{Number, Value};
 
 use crate::RequestResolution;
@@ -62,11 +62,11 @@ enum ObservedActual {
 impl PendingAssertionResult {
     pub(crate) fn redact(
         self,
-        redactor: &probe_core::SecretRedactor<'_>,
+        redactor: &restazy_core::SecretRedactor<'_>,
         assertions: &[Assertion],
     ) -> AssertionResult {
         let assertion = &assertions[self.index];
-        fn safe_value(value: &Value, redactor: &probe_core::SecretRedactor<'_>) -> String {
+        fn safe_value(value: &Value, redactor: &restazy_core::SecretRedactor<'_>) -> String {
             match value {
                 Value::String(text) => redactor.redact(text),
                 Value::Array(_) | Value::Object(_) => {
@@ -79,7 +79,10 @@ impl PendingAssertionResult {
                     if redactor.redact(&original) != original {
                         return "[REDACTED]".into();
                     }
-                    fn decoded(value: &Value, redactor: &probe_core::SecretRedactor<'_>) -> Value {
+                    fn decoded(
+                        value: &Value,
+                        redactor: &restazy_core::SecretRedactor<'_>,
+                    ) -> Value {
                         match value {
                             Value::String(text) => Value::String(redactor.redact(text)),
                             Value::Array(values) => {
@@ -245,7 +248,7 @@ pub fn evaluate_assertions(
         environments.push(env)
     });
     let fetched = secrets.redaction_values();
-    let redactor = probe_core::SecretRedactor::from_environments(&environments)
+    let redactor = restazy_core::SecretRedactor::from_environments(&environments)
         .with_values(&fetched)
         .with_json_literals();
     pending
@@ -296,7 +299,7 @@ pub(crate) fn evaluate_with_disclosure(
     response: &HttpResponse,
     resolution: &RequestResolution<'_>,
     secrets: &crate::execution::CachedSecrets<'_>,
-    mut disclose: impl FnMut(probe_core::ResolvedEnvironment),
+    mut disclose: impl FnMut(restazy_core::ResolvedEnvironment),
 ) -> Vec<PendingAssertionResult> {
     // Parse only on demand, once, and never use an incomplete preview as JSON.
     let mut body = None;
@@ -373,7 +376,7 @@ fn evaluate_one(
     resolution: &RequestResolution<'_>,
     secrets: &crate::execution::CachedSecrets<'_>,
     body: &mut Option<Result<Arc<Value>, AssertionError>>,
-    disclose: &mut impl FnMut(probe_core::ResolvedEnvironment),
+    disclose: &mut impl FnMut(restazy_core::ResolvedEnvironment),
 ) -> Result<(bool, ObservedActual), AssertionError> {
     let operator = Operator::parse(&assertion.operator)?;
     let path = parse_expression(&assertion.expression)?;
@@ -444,7 +447,7 @@ fn resolve_expected<'a>(
     template: &'a str,
     resolution: &RequestResolution<'_>,
     secrets: &crate::execution::CachedSecrets<'_>,
-    disclose: &mut impl FnMut(probe_core::ResolvedEnvironment),
+    disclose: &mut impl FnMut(restazy_core::ResolvedEnvironment),
 ) -> Result<Cow<'a, str>, AssertionError> {
     if !template.contains("{{") {
         return Ok(Cow::Borrowed(template));

@@ -1,5 +1,5 @@
 [package]
-name = "probe-core"
+name = "restazy-core"
 version.workspace = true
 edition.workspace = true
 license.workspace = true

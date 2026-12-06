@@ -38,7 +38,7 @@ fn pkcs12_dry_run_never_requires_reading_parsing_or_decrypting_the_container() {
             fs::write(&workspace, format!(
                 "opencollection: 1.0.0\ninfo:\n  name: PKCS12 dry-run\nbundled: true\nconfig:\n  clientCertificates:\n    - domain: localhost\n      type: pkcs12\n      pkcs12FilePath: ./{path}\n      passphrase: wrong-password-marker\nitems:\n  - info:\n      name: Request\n      type: {protocol}\n    {protocol}:\n      method: POST\n      url: {url}\n{body}"
             )).unwrap();
-            let dry = probe()
+            let dry = restazy()
                 .args(["request", "run"])
                 .arg(&workspace)
                 .args(["items/0", "--dry-run", "--json"])
@@ -57,7 +57,7 @@ fn pkcs12_dry_run_never_requires_reading_parsing_or_decrypting_the_container() {
             assert!(!String::from_utf8_lossy(&dry.stdout).contains("wrong-password-marker"));
             // The same configuration fails in execution: the dry-run success did
             // not rely on a usable certificate, readable file or correct password.
-            let execution = probe()
+            let execution = restazy()
                 .args(["request", "run"])
                 .arg(&workspace)
                 .args(["items/0", "--json"])

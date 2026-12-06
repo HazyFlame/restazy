@@ -2,7 +2,7 @@
 
 use std::{collections::BTreeMap, time::Duration};
 
-use probe_core::{
+use restazy_core::{
     Authentication, AuthenticationKind, AuthenticationValue, Body, Header, RawBody, RawBodyKind,
     Request, RequestBody, RequestKind, RequestSettings,
 };
@@ -42,7 +42,7 @@ impl std::error::Error for CurlParseError {}
 /// Unknown options and shell expansions are rejected. Bodies keep their original bytes;
 /// JSON and XML payloads are classified from an explicit content type or conservative
 /// content sniffing, without normalization.
-/// Only GET, POST, PUT, PATCH, and DELETE are accepted, matching Probe's engine.
+/// Only GET, POST, PUT, PATCH, and DELETE are accepted, matching Restazy's engine.
 /// `--location`/`-L`, `--max-redirs` (nonnegative), and `--max-time` (seconds) map to
 /// native settings. Redirects default to off; the redirect limit defaults to 50.
 /// `--globoff`/`-g` disables cURL URL globbing. Long `--option=value` and attached
@@ -130,7 +130,7 @@ pub fn parse_curl(command: &str) -> Result<Request, CurlParseError> {
         match option {
             "--url" => set_url(&mut request, value)?,
             "-X" | "--request" => {
-                // Probe's HTTP engine currently supports these five methods only.
+                // Restazy's HTTP engine currently supports these five methods only.
                 if !matches!(value, "GET" | "POST" | "PUT" | "PATCH" | "DELETE") {
                     return Err(CurlParseError::UnsupportedBehavior);
                 }
@@ -377,7 +377,7 @@ fn parse_header(value: &str) -> Result<Header, CurlParseError> {
     {
         return Err(CurlParseError::InvalidValue);
     }
-    // cURL's empty-value colon syntax suppresses a header; Probe cannot express that.
+    // cURL's empty-value colon syntax suppresses a header; Restazy cannot express that.
     // Its X; syntax sends an empty header and is also unsupported (rejected above).
     let value = value.trim_start_matches([' ', '\t']);
     if value.is_empty() {
@@ -474,7 +474,7 @@ fn tokenize(command: &str) -> Result<Vec<String>, CurlParseError> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use probe_http::{ExecutionOptions, HttpEngine};
+    use restazy_http::{ExecutionOptions, HttpEngine};
 
     fn data(request: &Request) -> &str {
         let Some(RequestBody::Single(Body::Raw(body))) = request.http_body() else {
@@ -1036,12 +1036,12 @@ mod tests {
                 data: r#"{ /* comment */ "text": "O'Brien", "literal": "$HOME" }"#.into(),
             }),
             Body::FormUrlEncoded(vec![
-                probe_core::FormField {
+                restazy_core::FormField {
                     name: "key".into(),
                     value: "a+b 世界".into(),
                     disabled: false,
                 },
-                probe_core::FormField {
+                restazy_core::FormField {
                     name: "key".into(),
                     value: "second".into(),
                     disabled: false,
@@ -1052,7 +1052,7 @@ mod tests {
             request.kind = RequestKind::Http {
                 body: Some(RequestBody::Single(body)),
             };
-            request.query_parameters.push(probe_core::QueryParameter {
+            request.query_parameters.push(restazy_core::QueryParameter {
                 name: "q".into(),
                 value: "a+b".into(),
                 disabled: false,

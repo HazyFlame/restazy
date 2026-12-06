@@ -122,7 +122,7 @@ items:
         flow: client_credentials
         accessTokenUrl: https://example.com/oauth/token
         credentials:
-          clientId: probe
+          clientId: restazy
           clientSecret: secret
           placement: basic_auth_header
 

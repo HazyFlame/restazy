@@ -6,7 +6,7 @@ use nucleo_matcher::{
     Config, Matcher, Utf32Str,
     pattern::{Atom, AtomKind, CaseMatching, Normalization},
 };
-use probe_core::{FolderKey, Workspace, WorkspaceItemRef};
+use restazy_core::{FolderKey, Workspace, WorkspaceItemRef};
 
 #[derive(Debug, Default, Eq, PartialEq)]
 pub(crate) struct TreeSearchMatches {
@@ -113,14 +113,14 @@ fn item_name(workspace: &Workspace, item: WorkspaceItemRef) -> &str {
         .item_metadata(item)
         .and_then(|metadata| metadata.name.as_deref())
         .unwrap_or(match item.kind() {
-            probe_core::ItemKind::Request => "Untitled request",
-            probe_core::ItemKind::Folder => "Untitled folder",
+            restazy_core::ItemKind::Request => "Untitled request",
+            restazy_core::ItemKind::Folder => "Untitled folder",
         })
 }
 
 #[cfg(test)]
 mod tests {
-    use probe_core::{
+    use restazy_core::{
         Collection, CollectionItem, Folder, ItemMetadata, Request, Workspace, WorkspaceItemRef,
     };
 

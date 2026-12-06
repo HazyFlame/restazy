@@ -114,7 +114,7 @@ fn resolved_lock_path(destination: &Path) -> Result<PathBuf, SaveError> {
         ),
     })?;
     name.push(filename);
-    name.push(".probe-lock");
+    name.push(".restazy-lock");
     Ok(parent.join(name))
 }
 
@@ -181,8 +181,8 @@ mod tests {
                         "--ignored",
                         "--nocapture",
                     ])
-                    .env("PROBE_LOCK_TEST_DIRECTORY", directory)
-                    .env("PROBE_LOCK_TEST_ACTION", action)
+                    .env("RESTAZY_LOCK_TEST_DIRECTORY", directory)
+                    .env("RESTAZY_LOCK_TEST_ACTION", action)
                     // Different temp settings must not create independent lock domains.
                     .env("TMPDIR", directory.join(action))
                     .env("TMP", directory.join(action))
@@ -231,8 +231,8 @@ mod tests {
     #[test]
     #[ignore = "subprocess entry point"]
     fn process_worker() {
-        let directory = PathBuf::from(std::env::var_os("PROBE_LOCK_TEST_DIRECTORY").unwrap());
-        let action = std::env::var("PROBE_LOCK_TEST_ACTION").unwrap();
+        let directory = PathBuf::from(std::env::var_os("RESTAZY_LOCK_TEST_DIRECTORY").unwrap());
+        let action = std::env::var("RESTAZY_LOCK_TEST_ACTION").unwrap();
         let a = directory.join("a.yml");
         let b = directory.join("b.yml");
         fs::write(directory.join(format!("{action}.ready")), []).unwrap();
@@ -256,7 +256,7 @@ mod tests {
                 } else {
                     (&a, &b)
                 };
-                let replacement = probe_core::Environment {
+                let replacement = restazy_core::Environment {
                     name: "renamed".to_owned(),
                     color: None,
                     description: None,
@@ -270,7 +270,7 @@ mod tests {
                     new,
                     b"name: original\n",
                     &replacement,
-                    &probe_core::FieldPatch::Unchanged,
+                    &restazy_core::FieldPatch::Unchanged,
                 );
                 assert!(
                     matches!(result, Err(SaveError::ConcurrentModification(path)) if path == *new)
@@ -307,7 +307,7 @@ mod tests {
         let b = directory.join("b.yml");
         assert_eq!(
             lock_path(&a).unwrap().file_name().unwrap(),
-            ".a.yml.probe-lock"
+            ".a.yml.restazy-lock"
         );
         fs::write(&a, b"name: original\n").unwrap();
         fs::write(&b, b"name: original\n").unwrap();

@@ -163,7 +163,7 @@ impl ResponseCache {
         let base = self.inner.directory.clone();
         let pending_cleanup = Arc::clone(&self.inner.pending_cleanup);
         std::thread::Builder::new()
-            .name("probe-response-cache-cleanup".to_owned())
+            .name("restazy-response-cache-cleanup".to_owned())
             .spawn(move || cleanup_released_bodies(&base, &pending_cleanup, pending))?;
         *session = Some(ResponseCacheSession {
             directory: directory.clone(),
@@ -414,7 +414,7 @@ mod tests {
     #[test]
     fn released_body_does_not_block_the_next_reservation() {
         let base = std::env::temp_dir().join(format!(
-            "probe-cache-quota-{}-{}",
+            "restazy-cache-quota-{}-{}",
             std::process::id(),
             SESSION_SEQUENCE.fetch_add(1, Ordering::Relaxed)
         ));
@@ -435,7 +435,7 @@ mod tests {
 
     #[test]
     fn child_holds_body() {
-        let Ok(base) = std::env::var("PROBE_CACHE_CHILD_DIRECTORY") else {
+        let Ok(base) = std::env::var("RESTAZY_CACHE_CHILD_DIRECTORY") else {
             return;
         };
         let base = PathBuf::from(base);
@@ -455,13 +455,13 @@ mod tests {
     #[test]
     fn another_process_does_not_recover_a_live_session() {
         let base = std::env::temp_dir().join(format!(
-            "probe-cache-process-{}-{}",
+            "restazy-cache-process-{}-{}",
             std::process::id(),
             SESSION_SEQUENCE.fetch_add(1, Ordering::Relaxed)
         ));
         let mut child = Command::new(std::env::current_exe().unwrap())
             .args(["--exact", "cache::tests::child_holds_body"])
-            .env("PROBE_CACHE_CHILD_DIRECTORY", &base)
+            .env("RESTAZY_CACHE_CHILD_DIRECTORY", &base)
             .spawn()
             .unwrap();
         wait_until(|| base.join("child-ready").exists());

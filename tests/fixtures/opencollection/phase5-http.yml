@@ -19,7 +19,7 @@ items:
       method: POST
       url: "{{serverUrl}}/echo"
       headers:
-        - name: X-Probe
+        - name: X-Restazy
           value: phase-five
       params:
         - name: mode

@@ -1,9 +1,9 @@
 use futures_util::{SinkExt, StreamExt};
-use probe_application::{
+use restazy_application::{
     CloseOrigin, NoSecrets, RequestResolution, SessionData, SessionError, SessionEvent,
     prepare_request,
 };
-use probe_core::{
+use restazy_core::{
     Authentication, AuthenticationKind, AuthenticationValue, Environment, EnvironmentVariable,
     Header, Request, RequestKind, SecretVariable, Variable, VariableValue, VariableValueSet,
     WebSocketMessage, WebSocketMessageKind, WebSocketMessageSet, WebSocketMessageVariant,
@@ -42,7 +42,7 @@ async fn listener() -> (TcpListener, String) {
     let url = format!("ws://{}/socket", listener.local_addr().unwrap());
     (listener, url)
 }
-fn prepared(req: &Request) -> probe_application::PreparedRequest<'_> {
+fn prepared(req: &Request) -> restazy_application::PreparedRequest<'_> {
     prepare_request(req, &RequestResolution::default(), &NoSecrets).unwrap()
 }
 

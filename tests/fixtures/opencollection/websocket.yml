@@ -24,7 +24,7 @@ items:
     url: wss://{{host}}/events
     headers:
     - name: X-Client
-      value: probe-{{channel}}
+      value: restazy-{{channel}}
     - name: X-Disabled
       value: ignored
       disabled: true

@@ -1,7 +1,7 @@
 use super::*;
-use probe_opencollection::ItemLocator;
+use restazy_opencollection::ItemLocator;
 
-impl ProbeApp {
+impl RestazyApp {
     pub(super) fn recover_committed_save(
         &mut self,
         saved_path: Option<PathBuf>,
@@ -446,7 +446,7 @@ impl ProbeApp {
         }));
     }
 
-    fn watched_workspace_baseline(&self) -> Option<probe_opencollection::WorkspaceBaseline> {
+    fn watched_workspace_baseline(&self) -> Option<restazy_opencollection::WorkspaceBaseline> {
         // The write pump starts the next save before yielding. An idle queue can
         // instead mean preparation failed; let the watcher surface that conflict.
         if self.loading || self.has_active_workspace_write() {
@@ -460,8 +460,8 @@ impl ProbeApp {
     /// Returns false when the watcher must read a new snapshot before applying it.
     pub(super) fn apply_watched_workspace(
         &mut self,
-        baseline: probe_opencollection::WorkspaceBaseline,
-        result: Result<LoadedWorkspace, probe_opencollection::LoadError>,
+        baseline: restazy_opencollection::WorkspaceBaseline,
+        result: Result<LoadedWorkspace, restazy_opencollection::LoadError>,
         hints: BTreeMap<String, String>,
         window: &mut Window,
         cx: &mut Context<Self>,

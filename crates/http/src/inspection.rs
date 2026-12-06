@@ -187,7 +187,7 @@ mod tests {
                     if file == "client-empty-password.pfx" {
                         ""
                     } else {
-                        "probe-test-only-password"
+                        "restazy-test-only-password"
                     }
                     .into(),
                 ),
@@ -288,7 +288,7 @@ mod tests {
         for (key, password, success, message) in [
             (
                 "client-encrypted-key.pem",
-                Some("probe-test-only-password"),
+                Some("restazy-test-only-password"),
                 true,
                 "",
             ),
@@ -301,7 +301,7 @@ mod tests {
             ("wrong-client-key.pem", None, false, "do not match"),
             (
                 "client-legacy-encrypted-key.pem",
-                Some("probe-test-only-password"),
+                Some("restazy-test-only-password"),
                 false,
                 "unsupported",
             ),
@@ -334,7 +334,7 @@ mod tests {
             let result = ClientIdentity::pkcs12(
                 String::new(),
                 file.into(),
-                Some("probe-test-only-password".into()),
+                Some("restazy-test-only-password".into()),
             )
             .inspect(&options());
             assert_eq!(result.validation, Err(HttpError::Pkcs12(expected)));

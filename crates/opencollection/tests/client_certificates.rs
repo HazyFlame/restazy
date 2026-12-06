@@ -1,7 +1,7 @@
 use std::fs;
 
-use probe_core::{ClientCertificate, CollectionUpdate, FieldPatch, Workspace};
-use probe_opencollection::{create_bundled_workspace_from_collection, load_workspace, parse};
+use restazy_core::{ClientCertificate, CollectionUpdate, FieldPatch, Workspace};
+use restazy_opencollection::{create_bundled_workspace_from_collection, load_workspace, parse};
 
 mod support;
 use support::{copy_directory, fixture, temporary_path};
@@ -394,9 +394,9 @@ fn repository_debug_output_never_dumps_passphrase_bearing_source() {
     let prepared = loaded
         .prepare_request_save(
             "items/0",
-            probe_core::RequestUpdate {
+            restazy_core::RequestUpdate {
                 url: FieldPatch::Set("https://changed.example.com".into()),
-                ..probe_core::RequestUpdate::default()
+                ..restazy_core::RequestUpdate::default()
             },
         )
         .unwrap();
@@ -456,7 +456,7 @@ fn repository_debug_output_never_dumps_passphrase_bearing_source() {
     loaded.complete_environment_delete(completed).unwrap();
 
     let prepared = loaded
-        .prepare_structure(probe_opencollection::StructureOperation::CreateFolder {
+        .prepare_structure(restazy_opencollection::StructureOperation::CreateFolder {
             parent: None,
             index: None,
             name: "New folder".into(),

@@ -5,7 +5,7 @@ use common::*;
 use std::{collections::BTreeMap, path::Path, process::Output};
 
 fn import(path: &str, options: &[&str], source: &str) -> Output {
-    let mut child = probe()
+    let mut child = restazy()
         .args(["request", "import", "curl", path])
         .args(options)
         .stdin(Stdio::piped())
@@ -119,12 +119,12 @@ fn stdin_and_file_import_preserve_the_complete_request_in_both_layouts() {
             ] {
                 assert!(!diagnostics.contains(secret));
             }
-            let loaded = probe_opencollection::load_workspace(&path).unwrap();
+            let loaded = restazy_opencollection::load_workspace(&path).unwrap();
             let actual = loaded
                 .workspace()
                 .request(loaded.request_key(selector).unwrap())
                 .unwrap();
-            let expected = probe_application::parse_curl(&source).unwrap();
+            let expected = restazy_application::parse_curl(&source).unwrap();
             assert_eq!(actual.metadata.name.as_deref(), Some("Imported"));
             assert_eq!(actual.method, expected.method);
             assert_eq!(actual.url, expected.url);
@@ -178,7 +178,7 @@ fn root_import_appends_and_keeps_existing_requests() {
             .iter()
             .find(|request| request["name"] == "Root imported")
             .unwrap();
-        let loaded = probe_opencollection::load_workspace(&path).unwrap();
+        let loaded = restazy_opencollection::load_workspace(&path).unwrap();
         let key = loaded
             .request_key(imported["selector"].as_str().unwrap())
             .unwrap();
@@ -318,12 +318,12 @@ fn input_read_failures_and_invalid_utf8_do_not_expose_input() {
         "Imported",
         "--json",
     ];
-    let output = probe_cli::run_with_stdin(args, &mut FailingReader);
+    let output = restazy_cli::run_with_stdin(args, &mut FailingReader);
     assert_eq!(output.exit_code, 3);
     let error: Value = serde_json::from_str(&output.stdout).unwrap();
     assert_eq!(error["error"]["category"], "stdin_error");
     assert!(!output.stdout.contains("credential-secret"));
-    let output = probe_cli::run_with_stdin(args, &mut &b"curl credential-secret\xff"[..]);
+    let output = restazy_cli::run_with_stdin(args, &mut &b"curl credential-secret\xff"[..]);
     assert_eq!(output.exit_code, 3);
     assert!(!output.stdout.contains("credential-secret"));
     let file = temporary_path("invalid-curl.txt");
@@ -354,7 +354,7 @@ fn input_read_failures_and_invalid_utf8_do_not_expose_input() {
 
 #[test]
 fn curl_import_help_and_argument_validation_follow_cli_conventions() {
-    let help = probe()
+    let help = restazy()
         .args(["request", "import", "curl", "--help"])
         .output()
         .unwrap();
@@ -393,10 +393,10 @@ fn with_terminal_status(
     args: &[&str],
     stdin: &mut impl Read,
     terminal: bool,
-) -> probe_cli::RunOutput {
+) -> restazy_cli::RunOutput {
     let mut stdout = Vec::new();
     let mut stderr = Vec::new();
-    let exit_code = probe_cli::run_with_io_and_terminal(
+    let exit_code = restazy_cli::run_with_io_and_terminal(
         args,
         stdin,
         terminal,
@@ -405,7 +405,7 @@ fn with_terminal_status(
         |_| panic!("cURL import must not start WebSocket input"),
     )
     .unwrap();
-    probe_cli::RunOutput {
+    restazy_cli::RunOutput {
         stdout: String::from_utf8(stdout).unwrap(),
         stderr: String::from_utf8(stderr).unwrap(),
         exit_code,

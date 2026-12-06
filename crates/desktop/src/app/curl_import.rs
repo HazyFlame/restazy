@@ -1,5 +1,5 @@
 use super::*;
-use probe_application::parse_curl;
+use restazy_application::parse_curl;
 
 use crate::structure_editor::CurlImport;
 
@@ -50,12 +50,12 @@ fn apply_imported_curl(target: &mut Request, parsed: Request) {
     // Incremental saves cannot persist settings or protocol changes. The address
     // bar edits the open request, so keep its saved settings and protocol and
     // replace only the HTTP body when it has one.
-    if matches!(target.kind, probe_core::RequestKind::Http { .. }) {
-        target.kind = probe_core::RequestKind::Http { body };
+    if matches!(target.kind, restazy_core::RequestKind::Http { .. }) {
+        target.kind = restazy_core::RequestKind::Http { body };
     }
 }
 
-impl ProbeApp {
+impl RestazyApp {
     /// Handles URL-bar edits, importing a pasted cURL command when present.
     pub(super) fn apply_url_bar_input(
         &mut self,
@@ -75,7 +75,7 @@ impl ProbeApp {
             return;
         }
         match parse_curl(input) {
-            Ok(parsed) if matches!(parsed.kind, probe_core::RequestKind::Http { .. }) => {
+            Ok(parsed) if matches!(parsed.kind, restazy_core::RequestKind::Http { .. }) => {
                 self.edit_request(key, |request| apply_imported_curl(request, parsed), cx);
                 // A pasted command is imported for its payload, so reveal the body
                 // that was just imported instead of leaving the address bar active.
@@ -84,7 +84,7 @@ impl ProbeApp {
                     .as_ref()
                     .and_then(|loaded| loaded.workspace().request(key))
                     .is_some_and(|request| {
-                        request.kind.protocol() == probe_core::RequestProtocol::Http
+                        request.kind.protocol() == restazy_core::RequestProtocol::Http
                     })
                 {
                     self.request_editor.set_section(key, EditorSection::Body);
@@ -411,11 +411,11 @@ mod tests {
     fn address_bar_import_replaces_request_fields_but_keeps_metadata() {
         let name = "Existing request".to_owned();
         let mut target = Request {
-            metadata: probe_core::ItemMetadata {
+            metadata: restazy_core::ItemMetadata {
                 name: Some(name.clone()),
                 ..Default::default()
             },
-            settings: probe_core::RequestSettings {
+            settings: restazy_core::RequestSettings {
                 max_redirects: Some(7),
                 ..Default::default()
             },
@@ -434,17 +434,18 @@ mod tests {
         );
         assert!(target.headers.iter().any(|header| header.name == "Accept"));
         assert_eq!(target.settings.max_redirects, Some(7));
-        let Some(probe_core::RequestBody::Single(probe_core::Body::Raw(body))) = target.http_body()
+        let Some(restazy_core::RequestBody::Single(restazy_core::Body::Raw(body))) =
+            target.http_body()
         else {
             panic!("expected raw body")
         };
-        assert_eq!(body.kind, probe_core::RawBodyKind::Xml);
+        assert_eq!(body.kind, restazy_core::RawBodyKind::Xml);
     }
 
     #[test]
     fn address_bar_import_keeps_the_existing_protocol() {
         let mut target = Request {
-            kind: probe_core::RequestKind::Graphql { body: None },
+            kind: restazy_core::RequestKind::Graphql { body: None },
             ..Request::default()
         };
         let parsed = parse_curl("curl https://example.test --data-raw '{\"a\":1}'").unwrap();

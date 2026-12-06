@@ -1,6 +1,6 @@
 //! Semantic desktop design tokens and complete built-in themes.
 //!
-//! Built-in appearances map Porcelain Honey (light, based on Probe's app icon)
+//! Built-in appearances map Porcelain Honey (light, based on Restazy's app icon)
 //! and Graphite Honey (dark) onto this model. Components consume roles rather
 //! than embedding color literals. Future user-authored themes can produce the
 //! same model without changing components.
@@ -205,7 +205,7 @@ impl Theme {
         }
     }
 
-    /// Initialize GPUI Kit's base layer and Probe's default semantic tokens.
+    /// Initialize GPUI Kit's base layer and Restazy's default semantic tokens.
     pub fn init(cx: &mut gpui_kit::App) {
         gpui_kit::init(cx);
         crate::syntax::init_language_config(cx);
@@ -401,7 +401,7 @@ pub(crate) fn appearance_override(mode: ThemeMode) -> Option<WindowAppearance> {
     }
 }
 
-/// Porcelain Honey — Probe's light theme based on the creamy app icon background.
+/// Porcelain Honey — Restazy's light theme based on the creamy app icon background.
 fn porcelain_honey() -> Colors {
     let text = TextColors {
         primary: rgba(0x4b4641ff),     // warm graphite
@@ -483,7 +483,7 @@ fn porcelain_honey() -> Colors {
     }
 }
 
-/// Graphite Honey — Probe's dark theme, paired with Porcelain Honey.
+/// Graphite Honey — Restazy's dark theme, paired with Porcelain Honey.
 fn graphite_honey() -> Colors {
     let text = TextColors {
         primary: rgba(0xe9e6e0ff),     // soft off-white

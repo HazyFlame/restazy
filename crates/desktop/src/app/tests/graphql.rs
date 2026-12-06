@@ -1,5 +1,5 @@
-use probe_core::{FieldPatch, GraphqlUpdate, RequestProtocol};
-use probe_opencollection::StructureOperation;
+use restazy_core::{FieldPatch, GraphqlUpdate, RequestProtocol};
+use restazy_opencollection::StructureOperation;
 
 use super::*;
 
@@ -7,10 +7,10 @@ use super::*;
 fn graphql_request_creation_and_persistence(cx: &mut TestAppContext) {
     cx.update(Theme::init);
     let window = cx.open_window(size(px(900.0), px(640.0)), |window, cx| {
-        ProbeApp::new(window, cx)
+        RestazyApp::new(window, cx)
     });
     let fixture = writable_bundled_fixture("graphql-create-persist");
-    let workspace = probe_opencollection::load_workspace(&fixture).unwrap();
+    let workspace = restazy_opencollection::load_workspace(&fixture).unwrap();
 
     window
         .update(cx, |view, window, cx| {
@@ -117,7 +117,7 @@ fn graphql_request_creation_and_persistence(cx: &mut TestAppContext) {
     cx.run_until_parked();
 
     // Verify saved
-    let reloaded = probe_opencollection::load_workspace(&fixture).unwrap();
+    let reloaded = restazy_opencollection::load_workspace(&fixture).unwrap();
     let request = reloaded
         .workspace()
         .request(reloaded.requests().last().unwrap().key())
@@ -136,10 +136,10 @@ fn graphql_request_creation_and_persistence(cx: &mut TestAppContext) {
 fn graphql_variables_extensions_and_operation_name_persist(cx: &mut TestAppContext) {
     cx.update(Theme::init);
     let window = cx.open_window(size(px(900.0), px(640.0)), |window, cx| {
-        ProbeApp::new(window, cx)
+        RestazyApp::new(window, cx)
     });
     let fixture = writable_bundled_fixture("graphql-variables-extensions");
-    let workspace = probe_opencollection::load_workspace(&fixture).unwrap();
+    let workspace = restazy_opencollection::load_workspace(&fixture).unwrap();
 
     window
         .update(cx, |view, window, cx| {
@@ -213,7 +213,7 @@ fn graphql_variables_extensions_and_operation_name_persist(cx: &mut TestAppConte
         .unwrap();
     cx.run_until_parked();
 
-    let reloaded = probe_opencollection::load_workspace(&fixture).unwrap();
+    let reloaded = restazy_opencollection::load_workspace(&fixture).unwrap();
     let request = reloaded
         .workspace()
         .request(reloaded.requests().last().unwrap().key())
@@ -245,15 +245,15 @@ fn http_and_graphql_requests(
     cx: &mut TestAppContext,
     fixture: &std::path::Path,
 ) -> (
-    gpui_kit::WindowHandle<ProbeApp>,
-    probe_core::RequestKey,
-    probe_core::RequestKey,
+    gpui_kit::WindowHandle<RestazyApp>,
+    restazy_core::RequestKey,
+    restazy_core::RequestKey,
 ) {
     cx.update(Theme::init);
     let window = cx.open_window(size(px(900.0), px(640.0)), |window, cx| {
-        ProbeApp::new(window, cx)
+        RestazyApp::new(window, cx)
     });
-    let workspace = probe_opencollection::load_workspace(fixture).unwrap();
+    let workspace = restazy_opencollection::load_workspace(fixture).unwrap();
 
     window
         .update(cx, |view, _, _| {

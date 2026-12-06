@@ -4,13 +4,13 @@ use super::*;
 fn folder_breadcrumbs_navigate_to_reusable_overviews_and_preserve_drafts(cx: &mut TestAppContext) {
     cx.update(Theme::init);
     let window = cx.open_window(size(px(1180.0), px(780.0)), |window, cx| {
-        ProbeApp::new(window, cx)
+        RestazyApp::new(window, cx)
     });
     let fixture = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("../../tests/fixtures/opencollection/breadcrumbs.yml")
         .canonicalize()
         .expect("fixture should exist");
-    let workspace = probe_opencollection::load_workspace(&fixture).expect("fixture should load");
+    let workspace = restazy_opencollection::load_workspace(&fixture).expect("fixture should load");
     let parent = workspace.folder_key("items/0").unwrap();
     let child = workspace.folder_key("items/0/items/0").unwrap();
     let request = workspace.request_key("items/0/items/0/items/0").unwrap();
@@ -90,7 +90,7 @@ fn folder_breadcrumbs_navigate_to_reusable_overviews_and_preserve_drafts(cx: &mu
                 .unwrap();
             assert_eq!(
                 view.overview_drafts[&target].current.docs,
-                Some(probe_core::Documentation::Text(
+                Some(restazy_core::Documentation::Text(
                     "Unsaved child documentation".into()
                 ))
             );
@@ -102,12 +102,12 @@ fn folder_breadcrumbs_navigate_to_reusable_overviews_and_preserve_drafts(cx: &mu
 fn request_editor_sections_render_for_an_open_request(cx: &mut TestAppContext) {
     cx.update(Theme::init);
     let window = cx.open_window(size(px(1180.0), px(780.0)), |window, cx| {
-        ProbeApp::new(window, cx)
+        RestazyApp::new(window, cx)
     });
     let fixture = bundled_fixture()
         .canonicalize()
         .expect("fixture should exist");
-    let workspace = probe_opencollection::load_workspace(&fixture).expect("fixture should load");
+    let workspace = restazy_opencollection::load_workspace(&fixture).expect("fixture should load");
     let request_key = workspace.requests()[0].key();
     window
         .update(cx, |view, _, cx| {
@@ -163,7 +163,7 @@ fn request_editor_sections_render_for_an_open_request(cx: &mut TestAppContext) {
 fn request_send_menu_offers_streaming_the_response_to_a_file(cx: &mut TestAppContext) {
     cx.update(Theme::init);
     let window = cx.open_window(size(px(1180.0), px(780.0)), |window, cx| {
-        ProbeApp::new(window, cx)
+        RestazyApp::new(window, cx)
     });
     let fixture = bundled_fixture()
         .canonicalize()
@@ -172,7 +172,7 @@ fn request_send_menu_offers_streaming_the_response_to_a_file(cx: &mut TestAppCon
         "{}\nconfig:\n  environments:\n    - name: curl-export\n      variables:\n        - name: host\n          value: https://example.com\n",
         fs::read_to_string(&fixture).unwrap()
     );
-    let workspace = probe_opencollection::load_workspace_from_str(&source).unwrap();
+    let workspace = restazy_opencollection::load_workspace_from_str(&source).unwrap();
     let body_path = crate::filesystem::workspace_base_directory(&fixture)
         .unwrap()
         .join("current-draft-body.bin");
@@ -188,9 +188,9 @@ fn request_send_menu_offers_streaming_the_response_to_a_file(cx: &mut TestAppCon
                 request_key,
                 |request| {
                     request.url = Some("{{host}}/current-draft".into());
-                    request.kind = probe_core::RequestKind::Http {
-                        body: Some(probe_core::RequestBody::Single(probe_core::Body::File(
-                            vec![probe_core::FileReference {
+                    request.kind = restazy_core::RequestKind::Http {
+                        body: Some(restazy_core::RequestBody::Single(restazy_core::Body::File(
+                            vec![restazy_core::FileReference {
                                 file_path: "current-draft-body.bin".into(),
                                 content_type: "application/octet-stream".into(),
                                 selected: true,
@@ -261,7 +261,7 @@ fn request_send_menu_offers_streaming_the_response_to_a_file(cx: &mut TestAppCon
                 request_key,
                 |request| {
                     request.method = Some("POST".into());
-                    request.kind = probe_core::RequestKind::Graphql { body: None };
+                    request.kind = restazy_core::RequestKind::Graphql { body: None };
                 },
                 cx,
             );
@@ -309,12 +309,12 @@ fn request_send_menu_offers_streaming_the_response_to_a_file(cx: &mut TestAppCon
 fn response_progress_renders_after_headers_arrive(cx: &mut TestAppContext) {
     cx.update(Theme::init);
     let window = cx.open_window(size(px(1180.0), px(780.0)), |window, cx| {
-        ProbeApp::new(window, cx)
+        RestazyApp::new(window, cx)
     });
     let fixture = bundled_fixture()
         .canonicalize()
         .expect("fixture should exist");
-    let workspace = probe_opencollection::load_workspace(&fixture).expect("fixture should load");
+    let workspace = restazy_opencollection::load_workspace(&fixture).expect("fixture should load");
     let request_key = workspace.requests()[0].key();
     window
         .update(cx, |view, _, cx| {
@@ -326,7 +326,7 @@ fn response_progress_renders_after_headers_arrive(cx: &mut TestAppContext) {
             view.execution.report_progress(
                 request_key,
                 generation,
-                probe_http::HttpProgress::ResponseStarted {
+                restazy_http::HttpProgress::ResponseStarted {
                     status: 200,
                     reason: "OK".to_owned(),
                     content_length: Some(120 * 1024 * 1024),
@@ -335,7 +335,7 @@ fn response_progress_renders_after_headers_arrive(cx: &mut TestAppContext) {
             view.execution.report_progress(
                 request_key,
                 generation,
-                probe_http::HttpProgress::BodyReceived {
+                restazy_http::HttpProgress::BodyReceived {
                     bytes: 38 * 1024 * 1024,
                 },
             );
@@ -354,12 +354,12 @@ fn response_progress_renders_after_headers_arrive(cx: &mut TestAppContext) {
 fn completed_response_renders_pretty_raw_headers_and_search(cx: &mut TestAppContext) {
     cx.update(Theme::init);
     let window = cx.open_window(size(px(1180.0), px(780.0)), |window, cx| {
-        ProbeApp::new(window, cx)
+        RestazyApp::new(window, cx)
     });
     let fixture = bundled_fixture()
         .canonicalize()
         .expect("fixture should exist");
-    let workspace = probe_opencollection::load_workspace(&fixture).expect("fixture should load");
+    let workspace = restazy_opencollection::load_workspace(&fixture).expect("fixture should load");
     let request_key = workspace.requests()[0].key();
     let other_request = workspace.requests()[1].key();
     window
@@ -671,12 +671,12 @@ fn completed_response_renders_pretty_raw_headers_and_search(cx: &mut TestAppCont
 fn image_response_replaces_pretty_with_scrollable_preview(cx: &mut TestAppContext) {
     cx.update(Theme::init);
     let window = cx.open_window(size(px(1180.0), px(780.0)), |window, cx| {
-        ProbeApp::new(window, cx)
+        RestazyApp::new(window, cx)
     });
     let fixture = bundled_fixture()
         .canonicalize()
         .expect("fixture should exist");
-    let workspace = probe_opencollection::load_workspace(&fixture).expect("fixture should load");
+    let workspace = restazy_opencollection::load_workspace(&fixture).expect("fixture should load");
     let request_key = workspace.requests()[0].key();
     window
         .update(cx, |view, _, cx| {
@@ -793,12 +793,12 @@ fn image_response_replaces_pretty_with_scrollable_preview(cx: &mut TestAppContex
 fn xml_response_inspects_values_and_keeps_syntax_after_visiting_raw(cx: &mut TestAppContext) {
     cx.update(Theme::init);
     let window = cx.open_window(size(px(1180.0), px(780.0)), |window, cx| {
-        ProbeApp::new(window, cx)
+        RestazyApp::new(window, cx)
     });
     let fixture = bundled_fixture()
         .canonicalize()
         .expect("fixture should exist");
-    let workspace = probe_opencollection::load_workspace(&fixture).expect("fixture should load");
+    let workspace = restazy_opencollection::load_workspace(&fixture).expect("fixture should load");
     let request_key = workspace.requests()[0].key();
     window
         .update(cx, |view, _, cx| {
@@ -900,12 +900,12 @@ fn xml_response_inspects_values_and_keeps_syntax_after_visiting_raw(cx: &mut Tes
 fn large_response_body_only_renders_visible_rows(cx: &mut TestAppContext) {
     cx.update(Theme::init);
     let window = cx.open_window(size(px(1180.0), px(780.0)), |window, cx| {
-        ProbeApp::new(window, cx)
+        RestazyApp::new(window, cx)
     });
     let fixture = bundled_fixture()
         .canonicalize()
         .expect("fixture should exist");
-    let workspace = probe_opencollection::load_workspace(&fixture).expect("fixture should load");
+    let workspace = restazy_opencollection::load_workspace(&fixture).expect("fixture should load");
     let request_key = workspace.requests()[0].key();
     let body = (0..20_000)
         .map(|index| format!("line-{index:05}"))

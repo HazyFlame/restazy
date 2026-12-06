@@ -1,4 +1,4 @@
-//! Interface-neutral use cases shared by the Probe CLI and desktop.
+//! Interface-neutral use cases shared by the Restazy CLI and desktop.
 //!
 //! This crate coordinates core, import, repository, and transport operations. It
 //! must not depend on GPUI, CLI parsing, native credential storage, YAML libraries,
@@ -36,4 +36,4 @@ pub use execution::{
     CloseOrigin, Session, SessionData, SessionError, SessionEvent, SessionSender,
     WebSocketExecution,
 };
-pub use probe_websocket::close_code_name;
+pub use restazy_websocket::close_code_name;

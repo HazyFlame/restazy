@@ -1,6 +1,6 @@
 //! Formatting for editable raw request bodies.
 
-use probe_core::RawBodyKind;
+use restazy_core::RawBodyKind;
 
 use crate::response_viewer::pretty_xml_text;
 

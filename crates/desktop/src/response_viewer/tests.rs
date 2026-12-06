@@ -1,7 +1,7 @@
 use std::time::Duration;
 
 use gpui_kit::ImageFormat;
-use probe_http::{HttpResponse, ResponseHeader};
+use restazy_http::{HttpResponse, ResponseHeader};
 
 use super::prepare::{body_is_binary, pretty_json_body, pretty_xml_body, response_body_syntax};
 use super::search::{join_header_lines, search_headers, search_text};
@@ -31,31 +31,31 @@ fn response(body: &[u8], content_type: &str) -> HttpResponse {
     }
 }
 
-fn request_key() -> probe_core::RequestKey {
-    let workspace = probe_core::Workspace::from_collection(probe_core::Collection {
-        items: vec![probe_core::CollectionItem::Request(
-            probe_core::Request::default(),
+fn request_key() -> restazy_core::RequestKey {
+    let workspace = restazy_core::Workspace::from_collection(restazy_core::Collection {
+        items: vec![restazy_core::CollectionItem::Request(
+            restazy_core::Request::default(),
         )],
-        ..probe_core::Collection::default()
+        ..restazy_core::Collection::default()
     });
-    let probe_core::WorkspaceItemRef::Request(key) = workspace.root_items()[0] else {
+    let restazy_core::WorkspaceItemRef::Request(key) = workspace.root_items()[0] else {
         panic!("expected request key");
     };
     key
 }
 
-fn replacement_request_key() -> probe_core::RequestKey {
-    let mut workspace = probe_core::Workspace::from_collection(probe_core::Collection {
-        items: vec![probe_core::CollectionItem::Request(
-            probe_core::Request::default(),
+fn replacement_request_key() -> restazy_core::RequestKey {
+    let mut workspace = restazy_core::Workspace::from_collection(restazy_core::Collection {
+        items: vec![restazy_core::CollectionItem::Request(
+            restazy_core::Request::default(),
         )],
-        ..probe_core::Collection::default()
+        ..restazy_core::Collection::default()
     });
-    let probe_core::WorkspaceItemRef::Request(old_key) = workspace.root_items()[0] else {
+    let restazy_core::WorkspaceItemRef::Request(old_key) = workspace.root_items()[0] else {
         panic!("expected request key");
     };
     workspace.remove_request(old_key).unwrap();
-    workspace.add_root_request(probe_core::Request::default())
+    workspace.add_root_request(restazy_core::Request::default())
 }
 
 #[test]
@@ -77,7 +77,9 @@ fn viewer_choices_follow_request_keys_and_clear_on_close() {
     assert_eq!(viewer.raw_view(first), RawBodyView::Base64);
 }
 
-fn viewer_with(document: PreparedDocument) -> (probe_core::RequestKey, super::ResponseViewerState) {
+fn viewer_with(
+    document: PreparedDocument,
+) -> (restazy_core::RequestKey, super::ResponseViewerState) {
     let key = request_key();
     let mut viewer = super::ResponseViewerState::default();
     viewer.insert(key, document);
@@ -561,9 +563,9 @@ fn an_unretained_large_response_exposes_only_the_raw_preview() {
 }
 
 fn reload_remap(
-    from: probe_core::RequestKey,
-    to: probe_core::RequestKey,
-) -> std::collections::BTreeMap<probe_core::RequestKey, probe_core::RequestKey> {
+    from: restazy_core::RequestKey,
+    to: restazy_core::RequestKey,
+) -> std::collections::BTreeMap<restazy_core::RequestKey, restazy_core::RequestKey> {
     std::collections::BTreeMap::from([(from, to)])
 }
 

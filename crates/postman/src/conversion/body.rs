@@ -1,4 +1,4 @@
-use probe_core::{
+use restazy_core::{
     Body, FileReference, FormField, ImportDiagnostic, MultipartPart, MultipartPartKind,
     MultipartValue, RawBody, RawBodyKind, RequestBody, RequestKind,
 };
@@ -38,7 +38,7 @@ pub(super) fn convert_body(
             "request",
             Some(resource_id),
             Some("body.disabled"),
-            "a disabled Postman body cannot be represented by the current Probe domain",
+            "a disabled Postman body cannot be represented by the current Restazy domain",
         ));
         return Ok(if mode == "graphql" {
             RequestKind::Graphql { body: None }
@@ -199,7 +199,7 @@ fn convert_file_body(
                 "request",
                 Some(resource_id),
                 Some("body.file.content"),
-                "embedded Postman file content cannot be represented by the current Probe domain",
+                "embedded Postman file content cannot be represented by the current Restazy domain",
             ));
         }
     }
@@ -236,7 +236,7 @@ fn diagnose_body_options(
             "request",
             Some(resource_id),
             Some("body.options"),
-            "Postman body options for this mode cannot be represented by the current Probe domain",
+            "Postman body options for this mode cannot be represented by the current Restazy domain",
         ));
         return;
     }

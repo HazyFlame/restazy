@@ -1,7 +1,7 @@
 use super::*;
 use crate::credentials::{CredentialId, CredentialStoreError};
-use probe_core::ImportDiagnostic;
-use probe_postman::ImportedPostmanEnvironment;
+use restazy_core::ImportDiagnostic;
+use restazy_postman::ImportedPostmanEnvironment;
 
 /// Only `environment` is handed to YAML persistence or the Environment Manager.
 pub(super) struct PostmanEnvironmentImport {
@@ -76,11 +76,11 @@ impl ImportedEnvironmentSecrets {
     }
 }
 
-impl ProbeApp {
+impl RestazyApp {
     fn import_credentials_are_current(
         &self,
         path: &Path,
-        baseline: probe_opencollection::WorkspaceBaseline,
+        baseline: restazy_opencollection::WorkspaceBaseline,
     ) -> bool {
         self.workspace_path.as_deref() == Some(path)
             && self

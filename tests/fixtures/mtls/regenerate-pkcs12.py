@@ -63,36 +63,36 @@ archive("client-cert-only.p12", cert("client.pem"), cert("ca.pem"))
 archive("client-key-only.p12", key("client-key.pem"))
 archive("client-unsupported-bag.p12", seq(oid("1.2.840.113549.1.12.10.1.6"), tlv(0xa0, seq(key("ec-client-key.pem")))))
 for name, password, options in [
-    ("client-protected.p12", "probe-test-only-password", []),
-    ("client-unicode-password.p12", "probe-test-🔑", []),
+    ("client-protected.p12", "restazy-test-only-password", []),
+    ("client-unicode-password.p12", "restazy-test-🔑", []),
     ("client-empty-password.pfx", "", []),
-    ("client-aes128.p12", "probe-test-only-password", ["-keypbe", "AES-128-CBC", "-certpbe", "AES-128-CBC", "-macalg", "sha1"]),
-    ("client-legacy.p12", "probe-test-only-password", ["-legacy"]),
-    ("client-no-mac.p12", "probe-test-only-password", ["-nomac"]),
+    ("client-aes128.p12", "restazy-test-only-password", ["-keypbe", "AES-128-CBC", "-certpbe", "AES-128-CBC", "-macalg", "sha1"]),
+    ("client-legacy.p12", "restazy-test-only-password", ["-legacy"]),
+    ("client-no-mac.p12", "restazy-test-only-password", ["-nomac"]),
 ]:
     openssl("pkcs12", "-export", "-inkey", BASE / "client-key.pem", "-in", BASE / "client.pem", "-certfile", BASE / "ca.pem", "-out", BASE / name, "-passout", f"pass:{password}", *options)
 
 # Exercise all advertised traditional PKCS#12 MAC digests, with AES-192 as
 # another common PBES2 cipher size. No new private key material is generated.
 for digest in ["sha224", "sha384", "sha512", "sha512-224", "sha512-256"]:
-    openssl("pkcs12", "-export", "-inkey", BASE / "client-key.pem", "-in", BASE / "client.pem", "-out", BASE / f"client-{digest}.p12", "-passout", "pass:probe-test-only-password", "-keypbe", "AES-192-CBC", "-certpbe", "AES-192-CBC", "-macalg", digest)
+    openssl("pkcs12", "-export", "-inkey", BASE / "client-key.pem", "-in", BASE / "client.pem", "-out", BASE / f"client-{digest}.p12", "-passout", "pass:restazy-test-only-password", "-keypbe", "AES-192-CBC", "-certpbe", "AES-192-CBC", "-macalg", digest)
 
 # An independent three-certificate hierarchy proves intermediate extraction.
 # Keep only public certificates and the already-public client private key.
 import tempfile
-with tempfile.TemporaryDirectory(prefix="probe-p12-chain-") as temporary:
+with tempfile.TemporaryDirectory(prefix="restazy-p12-chain-") as temporary:
     scratch = Path(temporary)
     root_key = scratch / "root-key.pem"
     intermediate_key = scratch / "intermediate-key.pem"
     root = BASE / "pkcs12-chain-root.pem"
     intermediate = BASE / "pkcs12-chain-intermediate.pem"
     leaf = BASE / "pkcs12-chain-leaf.pem"
-    openssl("req", "-x509", "-newkey", "rsa:2048", "-nodes", "-keyout", root_key, "-out", root, "-subj", "/CN=Probe PKCS12 chain root", "-days", "36500", "-addext", "basicConstraints=critical,CA:TRUE", "-addext", "keyUsage=critical,keyCertSign,cRLSign")
-    openssl("req", "-new", "-newkey", "rsa:2048", "-nodes", "-keyout", intermediate_key, "-out", scratch / "intermediate.csr", "-subj", "/CN=Probe PKCS12 intermediate")
+    openssl("req", "-x509", "-newkey", "rsa:2048", "-nodes", "-keyout", root_key, "-out", root, "-subj", "/CN=Restazy PKCS12 chain root", "-days", "36500", "-addext", "basicConstraints=critical,CA:TRUE", "-addext", "keyUsage=critical,keyCertSign,cRLSign")
+    openssl("req", "-new", "-newkey", "rsa:2048", "-nodes", "-keyout", intermediate_key, "-out", scratch / "intermediate.csr", "-subj", "/CN=Restazy PKCS12 intermediate")
     extensions = scratch / "intermediate.ext"
     extensions.write_text("basicConstraints=critical,CA:TRUE,pathlen:0\nkeyUsage=critical,keyCertSign,cRLSign\n")
     openssl("x509", "-req", "-in", scratch / "intermediate.csr", "-CA", root, "-CAkey", root_key, "-set_serial", "10", "-out", intermediate, "-days", "36500", "-extfile", extensions)
-    openssl("req", "-new", "-key", BASE / "client-key.pem", "-out", scratch / "leaf.csr", "-subj", "/CN=Probe PKCS12 chain client")
+    openssl("req", "-new", "-key", BASE / "client-key.pem", "-out", scratch / "leaf.csr", "-subj", "/CN=Restazy PKCS12 chain client")
     extensions = scratch / "leaf.ext"
     extensions.write_text("basicConstraints=critical,CA:FALSE\nkeyUsage=critical,digitalSignature\nextendedKeyUsage=clientAuth\n")
     openssl("x509", "-req", "-in", scratch / "leaf.csr", "-CA", intermediate, "-CAkey", intermediate_key, "-set_serial", "11", "-out", leaf, "-days", "36500", "-extfile", extensions)
@@ -104,20 +104,20 @@ archive("client-multiple-leaves.p12", key("client-key.pem"), cert("client.pem"),
 
 def shared_subject_chain():
     """A self-issued intermediate and a decoy CA share the root's DN, not its key."""
-    with tempfile.TemporaryDirectory(prefix="probe-p12-shared-") as temporary:
+    with tempfile.TemporaryDirectory(prefix="restazy-p12-shared-") as temporary:
         scratch = Path(temporary)
         root = BASE / "pkcs12-shared-root.pem"
         intermediate = BASE / "pkcs12-shared-intermediate.pem"
         decoy = BASE / "pkcs12-shared-decoy.pem"
         leaf = BASE / "pkcs12-shared-leaf.pem"
-        subject = "/CN=Probe shared-subject CA"
+        subject = "/CN=Restazy shared-subject CA"
         for name, output in [("root", root), ("decoy", decoy)]:
             openssl("req", "-x509", "-newkey", "rsa:2048", "-nodes", "-keyout", scratch / f"{name}-key.pem", "-out", output, "-subj", subject, "-days", "36500", "-addext", "basicConstraints=critical,CA:TRUE", "-addext", "keyUsage=critical,keyCertSign,cRLSign")
         openssl("req", "-new", "-newkey", "rsa:2048", "-nodes", "-keyout", scratch / "intermediate-key.pem", "-out", scratch / "intermediate.csr", "-subj", subject)
         extensions = scratch / "intermediate.ext"
         extensions.write_text("basicConstraints=critical,CA:TRUE,pathlen:0\nkeyUsage=critical,keyCertSign,cRLSign\n")
         openssl("x509", "-req", "-in", scratch / "intermediate.csr", "-CA", root, "-CAkey", scratch / "root-key.pem", "-set_serial", "20", "-out", intermediate, "-days", "36500", "-extfile", extensions)
-        openssl("req", "-new", "-key", BASE / "client-key.pem", "-out", scratch / "leaf.csr", "-subj", "/CN=Probe shared-subject client")
+        openssl("req", "-new", "-key", BASE / "client-key.pem", "-out", scratch / "leaf.csr", "-subj", "/CN=Restazy shared-subject client")
         extensions = scratch / "leaf.ext"
         extensions.write_text("basicConstraints=critical,CA:FALSE\nkeyUsage=critical,digitalSignature\nextendedKeyUsage=clientAuth\n")
         openssl("x509", "-req", "-in", scratch / "leaf.csr", "-CA", intermediate, "-CAkey", scratch / "intermediate-key.pem", "-set_serial", "21", "-out", leaf, "-days", "36500", "-extfile", extensions)

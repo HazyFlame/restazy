@@ -11,7 +11,7 @@ use gpui_kit::{
 };
 
 use super::{
-    DropdownButton, EditorInsets, ProbeEditor, SecretTooltipState, VariableContext,
+    DropdownButton, EditorInsets, RestazyEditor, SecretTooltipState, VariableContext,
     VariableHoverState, VariableTooltipPresentation, clipboard_has_pasteable_text, dropdown,
     menu_button, pane_splitter,
 };
@@ -742,7 +742,7 @@ impl Render for EditableEditorHarness {
             .flex()
             .flex_col()
             .child(
-                ProbeEditor {
+                RestazyEditor {
                     retained_state: None,
                     theme,
                     id: "editable-editor-regression".into(),
@@ -991,7 +991,7 @@ impl Render for TextContextMenuHarness {
                 input.shared_input = self.input.clone();
                 input.into_any_element()
             }
-            TextContextMenuHarnessKind::BodyEditor => ProbeEditor {
+            TextContextMenuHarnessKind::BodyEditor => RestazyEditor {
                 retained_state: None,
                 theme,
                 id: "context-body-editor".into(),
@@ -1014,7 +1014,7 @@ impl Render for TextContextMenuHarness {
                 variables: Some(VariableContext::default()),
             }
             .into_any_element(),
-            TextContextMenuHarnessKind::ResponseEditor => ProbeEditor {
+            TextContextMenuHarnessKind::ResponseEditor => RestazyEditor {
                 retained_state: None,
                 theme,
                 id: "context-response-editor".into(),
@@ -1740,7 +1740,7 @@ fn dropdown_button_menu_trigger_opens_and_activates_an_item(cx: &mut TestAppCont
 #[test]
 fn custom_method_labels_supplement_only_generic_http_icons() {
     use super::RequestIcon;
-    use probe_core::RequestKind;
+    use restazy_core::RequestKind;
 
     let http = RequestKind::Http { body: None };
     for method in [

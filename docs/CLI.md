@@ -1,6 +1,6 @@
 # CLI
 
-The `probe` CLI does not prompt for input and separates command output on stdout from human
+The `restazy` CLI does not prompt for input and separates command output on stdout from human
 diagnostics on stderr. Add `--json` to commands that return data or structured errors.
 
 ## Human-readable tables
@@ -30,41 +30,41 @@ and compact values too. JSON output retains full values and the same fields and 
 ## Commands
 
 ```text
-probe agent skill install [--force] [--json]
-probe collection create <path> [--name <name>] [--json]
-probe collection import postman <source.json> <destination> [--allow-partial] [--json]
-probe collection import yaak <source> <destination> [--workspace <id>] [--allow-partial] [--json]
-probe collection validate <path> [--json]
-probe collection get <path> [--json]
-probe collection set <path> [--summary <text>] [--docs <text>] [--docs-json <json>] [--json]
-probe collection unset <path> [--summary] [--docs] [--json]
-probe request list <path> [--json]
-probe request get <path> <selector> [--environment <name>] [--strict-variables] [--json]
-probe request variables <path> <selector> [--environment <name>] [--json]
-probe request run <path> <selector> [--environment <name>] [--strict-variables] [--var <name=value>]... [--secret-provider env] [--output <file>] [--show-headers] [--dry-run] [--assert <expr>]... [--no-assertions] [--send <text>]... [--max-messages <n>] [--timeout <seconds>] [--json]
-probe request set <path> <selector> [--name <name>] [--method <method>] [--url <url>] [--description <text>] [--description-json <json>] [--docs <text>] [--headers <json-array-or-null>] [--query-parameters <json-array-or-null>] [--path-parameters <json-array-or-null>] [--body <json-object-or-null>] [--auth <json-or-null>] [--graphql-query <text>] [--graphql-variables <json-object-or-null>] [--graphql-operation-name <json-string-or-null>] [--graphql-extensions <json-object-or-null>] [--json]
-probe request unset <path> <selector> [--description] [--docs] [--json]
-probe request create <path> --name <name> [--parent <folder>] [--index <index>] [--method <method>] [--url <url>] [--type http|graphql] [--headers <json-array-or-null>] [--query-parameters <json-array-or-null>] [--path-parameters <json-array-or-null>] [--body <json-object-or-null>] [--auth <json-or-null>] [--graphql-query <text>] [--graphql-variables <json-object-or-null>] [--graphql-operation-name <json-string-or-null>] [--graphql-extensions <json-object-or-null>] [--json]
-probe request import curl <workspace> --name <name> [--parent <folder>] [--index <index>] [--file <path>] [--json]
-probe request rename <path> <selector> --name <name> [--json]
-probe request delete <path> <selector> [--json]
-probe request move <path> <selector> [--parent <folder>] [--index <index>] [--json]
-probe request reorder <path> <selector> --index <index> [--json]
-probe folder list <path> [--json]
-probe folder get <path> <selector> [--json]
-probe folder set <path> <selector> [--description <text>] [--description-json <json>] [--docs <text>] [--docs-json <json>] [--json]
-probe folder unset <path> <selector> [--description] [--docs] [--json]
-probe folder create <path> --name <name> [--parent <folder>] [--index <index>] [--json]
-probe folder rename <path> <selector> --name <name> [--json]
-probe folder delete <path> <selector> [--json]
-probe folder move <path> <selector> [--parent <folder>] [--index <index>] [--json]
-probe folder reorder <path> <selector> --index <index> [--json]
-probe environment create <path> --name <name> [--extends <parent>] [--json]
-probe environment list <path> [--json]
-probe environment set <path> --environment <name> (--name <var> --value <value> | --description <text> | --description-json <json>) [--json]
-probe environment unset <path> --environment <name> (--name <var> | --description) [--json]
-probe environment delete <path> --environment <name> [--json]
-probe environment rename <path> --environment <name> --name <new> [--json]
+restazy-cli agent skill install [--force] [--json]
+restazy-cli collection create <path> [--name <name>] [--json]
+restazy-cli collection import postman <source.json> <destination> [--allow-partial] [--json]
+restazy-cli collection import yaak <source> <destination> [--workspace <id>] [--allow-partial] [--json]
+restazy-cli collection validate <path> [--json]
+restazy-cli collection get <path> [--json]
+restazy-cli collection set <path> [--summary <text>] [--docs <text>] [--docs-json <json>] [--json]
+restazy-cli collection unset <path> [--summary] [--docs] [--json]
+restazy-cli request list <path> [--json]
+restazy-cli request get <path> <selector> [--environment <name>] [--strict-variables] [--json]
+restazy-cli request variables <path> <selector> [--environment <name>] [--json]
+restazy-cli request run <path> <selector> [--environment <name>] [--strict-variables] [--var <name=value>]... [--secret-provider env] [--output <file>] [--show-headers] [--dry-run] [--assert <expr>]... [--no-assertions] [--send <text>]... [--max-messages <n>] [--timeout <seconds>] [--json]
+restazy-cli request set <path> <selector> [--name <name>] [--method <method>] [--url <url>] [--description <text>] [--description-json <json>] [--docs <text>] [--headers <json-array-or-null>] [--query-parameters <json-array-or-null>] [--path-parameters <json-array-or-null>] [--body <json-object-or-null>] [--auth <json-or-null>] [--graphql-query <text>] [--graphql-variables <json-object-or-null>] [--graphql-operation-name <json-string-or-null>] [--graphql-extensions <json-object-or-null>] [--json]
+restazy-cli request unset <path> <selector> [--description] [--docs] [--json]
+restazy-cli request create <path> --name <name> [--parent <folder>] [--index <index>] [--method <method>] [--url <url>] [--type http|graphql] [--headers <json-array-or-null>] [--query-parameters <json-array-or-null>] [--path-parameters <json-array-or-null>] [--body <json-object-or-null>] [--auth <json-or-null>] [--graphql-query <text>] [--graphql-variables <json-object-or-null>] [--graphql-operation-name <json-string-or-null>] [--graphql-extensions <json-object-or-null>] [--json]
+restazy-cli request import curl <workspace> --name <name> [--parent <folder>] [--index <index>] [--file <path>] [--json]
+restazy-cli request rename <path> <selector> --name <name> [--json]
+restazy-cli request delete <path> <selector> [--json]
+restazy-cli request move <path> <selector> [--parent <folder>] [--index <index>] [--json]
+restazy-cli request reorder <path> <selector> --index <index> [--json]
+restazy-cli folder list <path> [--json]
+restazy-cli folder get <path> <selector> [--json]
+restazy-cli folder set <path> <selector> [--description <text>] [--description-json <json>] [--docs <text>] [--docs-json <json>] [--json]
+restazy-cli folder unset <path> <selector> [--description] [--docs] [--json]
+restazy-cli folder create <path> --name <name> [--parent <folder>] [--index <index>] [--json]
+restazy-cli folder rename <path> <selector> --name <name> [--json]
+restazy-cli folder delete <path> <selector> [--json]
+restazy-cli folder move <path> <selector> [--parent <folder>] [--index <index>] [--json]
+restazy-cli folder reorder <path> <selector> --index <index> [--json]
+restazy-cli environment create <path> --name <name> [--extends <parent>] [--json]
+restazy-cli environment list <path> [--json]
+restazy-cli environment set <path> --environment <name> (--name <var> --value <value> | --description <text> | --description-json <json>) [--json]
+restazy-cli environment unset <path> --environment <name> (--name <var> | --description) [--json]
+restazy-cli environment delete <path> --environment <name> [--json]
+restazy-cli environment rename <path> --environment <name> --name <new> [--json]
 ```
 
 HTTP/GraphQL `request run` automatically uses the first enabled matching PEM or single-identity PKCS#12
@@ -100,7 +100,7 @@ config:
 ```
 
 `agent skill install` installs the restazy agent skill in the current user's
-`~/.agents/skills/probe/`, with `SKILL.md` and `references/cli.md`. Both the
+`~/.agents/skills/restazy/`, with `SKILL.md` and `references/cli.md`. Both the
 canonical skill and this CLI reference are embedded in the executable, so the
 installed files match that restazy CLI version without network access or a repository.
 Identical installations succeed without writing files (`changed: false` in JSON).
@@ -154,8 +154,8 @@ are preserved, and an existing unbundled destination file is never overwritten.
 
 ```bash
 printf '%s\n' "curl 'https://api.example.com/users'" | \
-  probe request import curl collection.yml --name 'List users' --json
-probe request import curl ./workspace --name 'Create user' \
+  restazy-cli request import curl collection.yml --name 'List users' --json
+restazy-cli request import curl ./workspace --name 'Create user' \
   --parent users --index 0 --file command.txt --json
 ```
 
@@ -181,7 +181,7 @@ plus `schemaVersion`. Malformed or unsupported cURL and unreadable/non-UTF-8 com
 files use `invalid_import` (exit 3); stdin read failures use `stdin_error` (exit 3).
 Missing names and invalid options use `invalid_arguments` (exit 2). Workspace,
 destination, and persistence errors retain the existing categories and exit codes.
-Inspect the returned selector with `probe request get <workspace> <selector> --json`.
+Inspect the returned selector with `restazy-cli request get <workspace> <selector> --json`.
 
 For `request get` and `request run`, `--environment <name>` selects an environment,
 applies parent environments from `extends`, and interpolates variables in supported
@@ -227,10 +227,10 @@ flag. `--show-headers` does not change dry-run output.
 Native WebSocket requests execute through the same `request run` command:
 
 ```bash
-probe request run collection.yml path/to/socket
-probe request run collection.yml path/to/socket --send "one" --send "two" --max-messages 1 --timeout 10 --json
-probe request run collection.yml path/to/socket --send "hello" --send-binary "AAEC" --send "world"
-printf 'AAEC\nAQID\n' | probe request run collection.yml path/to/socket --stdin-format binary
+restazy-cli request run collection.yml path/to/socket
+restazy-cli request run collection.yml path/to/socket --send "one" --send "two" --max-messages 1 --timeout 10 --json
+restazy-cli request run collection.yml path/to/socket --send "hello" --send-binary "AAEC" --send "world"
+printf 'AAEC\nAQID\n' | restazy-cli request run collection.yml path/to/socket --stdin-format binary
 ```
 
 Human mode is an interactive streaming session. `Connected: <url>` reports opening,
@@ -333,11 +333,11 @@ them. No collection files are changed.
 Add repeatable `--assert 'EXPRESSION OPERATOR [VALUE]'` checks:
 
 ```bash
-probe request run . users --assert 'response.status equals 200'
-probe request run . users --assert 'response.body.name equals "John Doe"'
-probe request run . users --assert 'response.body.items.length greaterThan 0'
-probe request run . users --assert 'response.body.deleted isNull'
-probe request run . users --assert 'response.status equals {{expectedStatus}}' --var expectedStatus=200
+restazy-cli request run . users --assert 'response.status equals 200'
+restazy-cli request run . users --assert 'response.body.name equals "John Doe"'
+restazy-cli request run . users --assert 'response.body.items.length greaterThan 0'
+restazy-cli request run . users --assert 'response.body.deleted isNull'
+restazy-cli request run . users --assert 'response.status equals {{expectedStatus}}' --var expectedStatus=200
 ```
 
 The eight operators are `equals`, `notEquals`, `contains`, `notContains`,

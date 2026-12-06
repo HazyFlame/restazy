@@ -1,6 +1,6 @@
 use super::*;
 use crate::app::EnvironmentTab;
-use probe_core::ClientCertificate;
+use restazy_core::ClientCertificate;
 
 fn click(workspace: &EnvironmentWorkspace, cx: &mut TestAppContext, selector: &'static str) {
     let mut visual = workspace.visual(cx);
@@ -107,7 +107,7 @@ fn certificate_tabs_filter_rows_mask_passphrases_and_leave_credential_store_unto
         view.save_environment_manager_dialog(window, cx)
     });
     cx.run_until_parked();
-    let saved = probe_opencollection::load_workspace(&workspace.path).unwrap();
+    let saved = restazy_opencollection::load_workspace(&workspace.path).unwrap();
     let certificate = &saved
         .workspace()
         .environments()
@@ -211,7 +211,7 @@ fn certificate_crud_order_disable_save_and_dirty_switching(cx: &mut TestAppConte
         view.save_environment_manager_dialog(window, cx);
     });
     cx.run_until_parked();
-    let loaded = probe_opencollection::load_workspace(&workspace.path).unwrap();
+    let loaded = restazy_opencollection::load_workspace(&workspace.path).unwrap();
     let base = loaded
         .workspace()
         .environments()
@@ -246,7 +246,7 @@ fn certificate_crud_order_disable_save_and_dirty_switching(cx: &mut TestAppConte
         view.save_environment_manager_dialog(window, cx)
     });
     cx.run_until_parked();
-    let loaded = probe_opencollection::load_workspace(&workspace.path).unwrap();
+    let loaded = restazy_opencollection::load_workspace(&workspace.path).unwrap();
     assert!(
         loaded
             .workspace()
@@ -364,7 +364,7 @@ fn certificate_forms_follow_existing_external_reload_conflict_policy(cx: &mut Te
     fill(&workspace, cx, 0, "unsaved.example.com");
     workspace.update(cx, |view, _, cx| {
         view.apply_reconciled_workspace(
-            reconciled_workspace(probe_opencollection::load_workspace(&workspace.path).unwrap()),
+            reconciled_workspace(restazy_opencollection::load_workspace(&workspace.path).unwrap()),
             cx,
         );
         assert!(
@@ -380,7 +380,7 @@ fn certificate_forms_follow_existing_external_reload_conflict_policy(cx: &mut Te
     fs::write(&workspace.path, source).unwrap();
     workspace.update(cx, |view, _, cx| {
         view.apply_reconciled_workspace(
-            reconciled_workspace(probe_opencollection::load_workspace(&workspace.path).unwrap()),
+            reconciled_workspace(restazy_opencollection::load_workspace(&workspace.path).unwrap()),
             cx,
         );
         let dialog = view.environment_manager_dialog.as_ref().unwrap();
@@ -413,7 +413,7 @@ fn parent_environment_certificates_have_no_editable_rows_or_actions(cx: &mut Tes
         "certificate-inheritance",
         &certificate_fixture_source(),
     );
-    let before = probe_opencollection::load_workspace(&workspace.path).unwrap();
+    let before = restazy_opencollection::load_workspace(&workspace.path).unwrap();
     workspace.open_manager(cx, "production");
     click(&workspace, cx, "environment-tab-2");
     assert!(
@@ -470,7 +470,7 @@ fn parent_environment_certificates_have_no_editable_rows_or_actions(cx: &mut Tes
         view.save_environment_manager_dialog(window, cx)
     });
     cx.run_until_parked();
-    let after = probe_opencollection::load_workspace(&workspace.path).unwrap();
+    let after = restazy_opencollection::load_workspace(&workspace.path).unwrap();
     for original in before
         .workspace()
         .environments()
@@ -515,7 +515,7 @@ fn certificate_save_trims_paths_and_domain_and_preserves_or_clears_passphrases(
             view.save_environment_manager_dialog(window, cx)
         });
         cx.run_until_parked();
-        let loaded = probe_opencollection::load_workspace(&workspace.path).unwrap();
+        let loaded = restazy_opencollection::load_workspace(&workspace.path).unwrap();
         let certificate = &loaded
             .workspace()
             .environments()
@@ -581,7 +581,7 @@ fn certificate_save_trims_paths_and_domain_and_preserves_or_clears_passphrases(
             view.save_environment_manager_dialog(window, cx)
         });
         cx.run_until_parked();
-        let loaded = probe_opencollection::load_workspace(&workspace.path).unwrap();
+        let loaded = restazy_opencollection::load_workspace(&workspace.path).unwrap();
         let certificate = &loaded
             .workspace()
             .environments()
@@ -936,7 +936,7 @@ fn certificate_list_scrollbar_reaches_overflow_rows(cx: &mut TestAppContext) {
     });
 }
 
-fn editor(view: &mut ProbeApp) -> &mut crate::app::CertificateEditor {
+fn editor(view: &mut RestazyApp) -> &mut crate::app::CertificateEditor {
     view.environment_manager_dialog
         .as_mut()
         .unwrap()
@@ -976,9 +976,9 @@ fn inspection_generations_reject_stale_results_and_save_ignores_failure(cx: &mut
     fill(&workspace, cx, 0, "localhost");
     fill(&workspace, cx, 1, "missing.pem");
     fill(&workspace, cx, 2, "missing-key.pem");
-    let failure = || probe_http::CertificateInspection {
+    let failure = || restazy_http::CertificateInspection {
         metadata: None,
-        validation: Err(probe_http::HttpError::ClientConfiguration(
+        validation: Err(restazy_http::HttpError::ClientConfiguration(
             "cannot read client certificate file".into(),
         )),
     };
@@ -1046,7 +1046,7 @@ fn inspect_reads_unsaved_fields_and_copies_public_fingerprint(cx: &mut TestAppCo
     fs::copy(fixture_path("client.pem"), &certificate).unwrap();
     fill(&workspace, cx, 1, certificate.to_str().unwrap());
     fill(&workspace, cx, 2, &fixture_path("client-encrypted-key.pem"));
-    fill(&workspace, cx, 4, "probe-test-only-password");
+    fill(&workspace, cx, 4, "restazy-test-only-password");
     let before = certificates(&workspace, cx);
     click(&workspace, cx, "certificate-inspect");
     workspace.update(cx, |view, _, _| {
@@ -1058,7 +1058,7 @@ fn inspect_reads_unsaved_fields_and_copies_public_fingerprint(cx: &mut TestAppCo
         assert!(result.validation.is_ok());
         assert_eq!(
             result.metadata.as_ref().unwrap().subject,
-            "Probe test-only client"
+            "Restazy test-only client"
         );
     });
     assert_visible(&workspace, cx, "certificate-validation-success", true);
@@ -1133,7 +1133,7 @@ fn inspect_allows_missing_domain_while_save_requires_it(cx: &mut TestAppContext)
         assert!(result.validation.is_ok());
         assert_eq!(
             result.metadata.as_ref().unwrap().subject,
-            "Probe test-only client"
+            "Restazy test-only client"
         );
         view.save_certificate_editor(window, cx);
         let dialog = view.environment_manager_dialog.as_ref().unwrap();
@@ -1274,7 +1274,7 @@ fn certificate_metadata_and_expiry_warning_survive_refresh_saves_and_reload(
         view.save_environment_manager_dialog(window, cx);
     });
     cx.run_until_parked();
-    let fresh = probe_opencollection::load_workspace(&workspace.path).unwrap();
+    let fresh = restazy_opencollection::load_workspace(&workspace.path).unwrap();
     workspace.update(cx, |view, window, cx| {
         assert_eq!(
             cached_fingerprint(view.environment_manager_dialog.as_ref().unwrap()),
@@ -1440,7 +1440,7 @@ fn active_certificate_popover_opens_environment_management_without_secret_reads(
     click(&workspace, cx, "active-certificate-selector-item-2");
     workspace.update(cx, |view, _, _| {
         let key = view.shell.active_tab().unwrap();
-        assert!(matches!(view.shell.certificate_override(key), probe_application::CertificateOverride::Selected(reference) if reference.environment.as_deref() == Some(environment.as_str())));
+        assert!(matches!(view.shell.certificate_override(key), restazy_application::CertificateOverride::Selected(reference) if reference.environment.as_deref() == Some(environment.as_str())));
     });
     let original_url = workspace.update(cx, |view, _, cx| {
         let key = view.shell.active_tab().unwrap();
@@ -1487,7 +1487,7 @@ fn active_certificate_popover_opens_environment_management_without_secret_reads(
         let key = view.shell.active_tab().unwrap();
         assert_eq!(
             view.shell.certificate_override(key),
-            &probe_application::CertificateOverride::NoCertificate
+            &restazy_application::CertificateOverride::NoCertificate
         );
     });
     assert_visible(&workspace, cx, "active-certificate-indicator", true);

@@ -3,9 +3,9 @@ use std::{
     time::{SystemTime, UNIX_EPOCH},
 };
 
-use probe_application::parse_curl;
-use probe_core::{Collection, CollectionItem, CollectionMetadata};
-use probe_opencollection::{create_bundled_workspace_from_collection, load_workspace};
+use restazy_application::parse_curl;
+use restazy_core::{Collection, CollectionItem, CollectionMetadata};
+use restazy_opencollection::{create_bundled_workspace_from_collection, load_workspace};
 
 #[test]
 fn parsed_browser_request_survives_opencollection_persistence() {
@@ -23,7 +23,7 @@ fn parsed_browser_request_survives_opencollection_persistence() {
         ..Default::default()
     };
     let path = std::env::temp_dir().join(format!(
-        "probe-curl-{}-{}.yml",
+        "restazy-curl-{}-{}.yml",
         std::process::id(),
         SystemTime::now()
             .duration_since(UNIX_EPOCH)

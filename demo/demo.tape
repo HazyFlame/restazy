@@ -31,7 +31,7 @@ Show
 
 Sleep 750ms
 
-Type "probe request run examples/dummyjson.yml items/7/items/1 \"
+Type "restazy-cli request run examples/dummyjson.yml items/7/items/1 \"
 Enter
 Type "--environment Development \"
 Enter

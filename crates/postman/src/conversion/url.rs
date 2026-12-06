@@ -1,4 +1,4 @@
-use probe_core::{ImportDiagnostic, QueryParameter};
+use restazy_core::{ImportDiagnostic, QueryParameter};
 use serde::Deserialize;
 use serde_json::Value;
 

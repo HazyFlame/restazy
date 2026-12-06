@@ -204,7 +204,7 @@ fn environment_manager_renders_editable_and_readonly_variable_fields(cx: &mut Te
             .push(EnvironmentVariable::Plain(Variable {
                 name: Some("retries".to_owned()),
                 value: Some(VariableValueSet::Single(VariableValue::Typed {
-                    kind: probe_core::VariableValueType::Number,
+                    kind: restazy_core::VariableValueType::Number,
                     data: "3".to_owned(),
                 })),
                 disabled: false,
@@ -963,7 +963,7 @@ fn environment_manager_protects_dirty_draft_and_restores_create_focus(cx: &mut T
     }
 
     workspace.update(cx, |view, window, cx| {
-        let draft_name = |view: &ProbeApp| {
+        let draft_name = |view: &RestazyApp| {
             view.environment_manager_dialog
                 .as_ref()
                 .map(|dialog| dialog.draft().name.clone())
@@ -1169,7 +1169,7 @@ fn environment_dialog_auto_dismisses_errors_when_their_condition_resolves(cx: &m
 }
 
 fn saved_environment(workspace: &EnvironmentWorkspace, name: &str) -> Option<Environment> {
-    probe_opencollection::load_workspace(&workspace.path)
+    restazy_opencollection::load_workspace(&workspace.path)
         .expect("saved environments should load")
         .workspace()
         .environments()
@@ -1404,7 +1404,7 @@ fn environment_manager_save_ignores_edits_made_while_busy(cx: &mut TestAppContex
     assert!(saved_environment(&workspace, "hijacked").is_none());
 }
 
-fn manager_environment(view: &ProbeApp) -> Option<&str> {
+fn manager_environment(view: &RestazyApp) -> Option<&str> {
     view.environment_manager_dialog
         .as_ref()
         .map(|dialog| dialog.original_name.as_str())
@@ -1586,7 +1586,7 @@ fn environment_manager_delete_of_the_last_environment_closes(cx: &mut TestAppCon
 fn environment_manager_closes_when_the_workspace_resets(cx: &mut TestAppContext) {
     let workspace = EnvironmentWorkspace::open(cx);
     let other = http_environment_fixture().canonicalize().unwrap();
-    let other_workspace = probe_opencollection::load_workspace(&other).unwrap();
+    let other_workspace = restazy_opencollection::load_workspace(&other).unwrap();
     workspace.update(cx, |view, window, cx| {
         view.open_environment_manager_dialog(window, cx);
         view.environment_manager_dialog
@@ -1596,7 +1596,7 @@ fn environment_manager_closes_when_the_workspace_resets(cx: &mut TestAppContext)
             .name = "renamed-development".to_owned();
         view.set_workspace(other, other_workspace);
         assert!(view.environment_manager_dialog.is_none());
-        let reloaded = probe_opencollection::load_workspace(&workspace.path).unwrap();
+        let reloaded = restazy_opencollection::load_workspace(&workspace.path).unwrap();
         view.set_workspace(workspace.path.clone(), reloaded);
         view.open_environment_manager_dialog(window, cx);
         view.close_workspace_now(cx);
@@ -1727,7 +1727,7 @@ fn environment_manager_context_menu_survives_reload_and_manual_dismissal(cx: &mu
         let position = point(px(300.0), px(200.0));
         // Context target can differ from the environment being edited.
         view.open_environment_manager_context_menu("base".to_owned(), position, cx);
-        let fresh = probe_opencollection::load_workspace(&workspace.path).unwrap();
+        let fresh = restazy_opencollection::load_workspace(&workspace.path).unwrap();
         assert!(view.reconcile_filesystem_workspace(fresh, BTreeMap::new(), window, cx));
         let menu = view
             .transient
@@ -1737,7 +1737,7 @@ fn environment_manager_context_menu_survives_reload_and_manual_dismissal(cx: &mu
         assert_eq!(menu.target, "base");
         assert_eq!(menu.position, position);
         view.close_environment_manager_context_menu(cx);
-        let fresh = probe_opencollection::load_workspace(&workspace.path).unwrap();
+        let fresh = restazy_opencollection::load_workspace(&workspace.path).unwrap();
         assert!(view.reconcile_filesystem_workspace(fresh, BTreeMap::new(), window, cx));
         assert!(view.transient.environment_manager_context_menu.is_none());
         view.open_environment_manager_context_menu("base".to_owned(), position, cx);
@@ -1763,7 +1763,7 @@ fn environment_manager_context_menu_dismisses_removed_target(cx: &mut TestAppCon
         let end = source.find("items:\n").unwrap();
         source.replace_range(start..end, "");
         fs::write(&workspace.path, source).unwrap();
-        let fresh = probe_opencollection::load_workspace(&workspace.path).unwrap();
+        let fresh = restazy_opencollection::load_workspace(&workspace.path).unwrap();
         assert!(view.reconcile_filesystem_workspace(fresh, BTreeMap::new(), window, cx));
         assert_eq!(manager_environment(view), Some("base"));
         assert!(view.transient.environment_manager_context_menu.is_none());
@@ -1775,7 +1775,7 @@ fn environment_manager_rebinds_after_workspace_reload(cx: &mut TestAppContext) {
     let workspace = EnvironmentWorkspace::writable(cx, "manager-reload");
     workspace.mark_stored(cx, &workspace.development_secret());
     let reload =
-        || reconciled_workspace(probe_opencollection::load_workspace(&workspace.path).unwrap());
+        || reconciled_workspace(restazy_opencollection::load_workspace(&workspace.path).unwrap());
     workspace.update(cx, |view, window, cx| {
         view.select_environment(Some("development".to_owned()), cx);
         view.open_environment_manager_dialog(window, cx);
@@ -1825,7 +1825,7 @@ fn environment_manager_rebinds_after_workspace_reload(cx: &mut TestAppContext) {
             .cached_effective_rows()
             .unwrap()
     });
-    let mut parent_changed = probe_opencollection::load_workspace(&workspace.path).unwrap();
+    let mut parent_changed = restazy_opencollection::load_workspace(&workspace.path).unwrap();
     let mut parent = parent_changed.workspace().environments()[0].clone();
     parent.variables.push(EnvironmentVariable::Plain(Variable {
         name: Some("newInherited".into()),
@@ -1863,7 +1863,7 @@ fn environment_manager_rebinds_after_workspace_reload(cx: &mut TestAppContext) {
         assert_eq!(inherited.defined_in, "base");
         assert_eq!(inherited.direct_index, None);
     });
-    let mut changed = probe_opencollection::load_workspace(&workspace.path).unwrap();
+    let mut changed = restazy_opencollection::load_workspace(&workspace.path).unwrap();
     let mut replacement = changed.workspace().environments()[1].clone();
     replacement.extends = None;
     let saved = changed
@@ -1893,7 +1893,7 @@ fn environment_manager_rebinds_after_workspace_reload(cx: &mut TestAppContext) {
         );
     });
 
-    let mut remaining = probe_opencollection::load_workspace(&workspace.path).unwrap();
+    let mut remaining = restazy_opencollection::load_workspace(&workspace.path).unwrap();
     let saved = remaining
         .prepare_environment_delete("development")
         .unwrap()
@@ -2066,7 +2066,7 @@ fn filesystem_reload_keeps_the_create_environment_dialog(cx: &mut TestAppContext
             .as_mut()
             .expect("create dialog should open") = "staging".to_owned();
         let fresh = reconciled_workspace(
-            probe_opencollection::load_workspace(&workspace.path).expect("fixture should reload"),
+            restazy_opencollection::load_workspace(&workspace.path).expect("fixture should reload"),
         );
         view.apply_reconciled_workspace(fresh, cx);
         assert_eq!(view.create_environment_dialog.as_deref(), Some("staging"));
@@ -2119,7 +2119,7 @@ fn environment_selection_is_restored_when_reopening_a_workspace(cx: &mut TestApp
         view.close_workspace_now(cx);
     });
 
-    let reloaded = probe_opencollection::load_workspace(&workspace.path).unwrap();
+    let reloaded = restazy_opencollection::load_workspace(&workspace.path).unwrap();
     workspace.update(cx, |view, _, _| {
         view.set_workspace(workspace.path.clone(), reloaded);
         assert_eq!(view.shell.selected_environment(), Some("development"));
@@ -2130,7 +2130,7 @@ fn environment_selection_is_restored_when_reopening_a_workspace(cx: &mut TestApp
 fn environment_selection_is_remembered_per_workspace(cx: &mut TestAppContext) {
     let workspace = EnvironmentWorkspace::open(cx);
     let second = http_environment_fixture().canonicalize().unwrap();
-    let load = |path: &PathBuf| probe_opencollection::load_workspace(path).unwrap();
+    let load = |path: &PathBuf| restazy_opencollection::load_workspace(path).unwrap();
     workspace.update(cx, |view, _, cx| {
         view.select_environment(Some("development".to_owned()), cx);
         view.capture_selected_environment();
@@ -2195,7 +2195,7 @@ fn environment_manager_reads_writes_and_clears_description(cx: &mut TestAppConte
                 .unwrap()
                 .draft()
                 .description,
-            Some(probe_core::Documentation::Text(
+            Some(restazy_core::Documentation::Text(
                 "Local development".to_owned()
             ))
         );
@@ -2224,7 +2224,7 @@ fn environment_manager_reads_writes_and_clears_description(cx: &mut TestAppConte
     save_open_environment(&workspace, cx);
     assert_eq!(
         saved_environment(&workspace, "plain").unwrap().description,
-        Some(probe_core::Documentation::Text(
+        Some(restazy_core::Documentation::Text(
             "Edited description".to_owned()
         ))
     );
@@ -2236,7 +2236,7 @@ fn environment_manager_reads_writes_and_clears_description(cx: &mut TestAppConte
     save_open_environment(&workspace, cx);
     assert_eq!(
         saved_environment(&workspace, "plain").unwrap().description,
-        Some(probe_core::Documentation::Text(String::new()))
+        Some(restazy_core::Documentation::Text(String::new()))
     );
     assert!(workspace.yaml().contains("description: Variable note"));
 
@@ -2248,7 +2248,7 @@ fn environment_manager_reads_writes_and_clears_description(cx: &mut TestAppConte
                 .unwrap()
                 .draft()
                 .description,
-            Some(probe_core::Documentation::Content {
+            Some(restazy_core::Documentation::Content {
                 content: "Staging notes".to_owned(),
                 media_type: "text/markdown".to_owned(),
             })
@@ -2268,7 +2268,7 @@ fn environment_manager_reads_writes_and_clears_description(cx: &mut TestAppConte
     let markdown = saved_environment(&workspace, "markdown").unwrap();
     assert_eq!(
         markdown.description,
-        Some(probe_core::Documentation::Content {
+        Some(restazy_core::Documentation::Content {
             content: "Edited notes".to_owned(),
             media_type: "text/markdown".to_owned(),
         })
@@ -2284,7 +2284,7 @@ fn environment_manager_reads_writes_and_clears_description(cx: &mut TestAppConte
         saved_environment(&workspace, "markdown")
             .unwrap()
             .description,
-        Some(probe_core::Documentation::Content {
+        Some(restazy_core::Documentation::Content {
             content: String::new(),
             media_type: "text/markdown".to_owned(),
         })
@@ -2298,7 +2298,7 @@ fn environment_manager_reads_writes_and_clears_description(cx: &mut TestAppConte
                 .unwrap()
                 .draft()
                 .description,
-            Some(probe_core::Documentation::Null)
+            Some(restazy_core::Documentation::Null)
         );
         assert!(view.environment_manager_save_disabled());
     });
@@ -2310,7 +2310,7 @@ fn environment_manager_reads_writes_and_clears_description(cx: &mut TestAppConte
     }
     assert_eq!(
         saved_environment(&workspace, "blank").unwrap().description,
-        Some(probe_core::Documentation::Null)
+        Some(restazy_core::Documentation::Null)
     );
 }
 
@@ -2406,10 +2406,10 @@ fn save_open_environment(workspace: &EnvironmentWorkspace, cx: &mut TestAppConte
 fn missing_environment_is_not_restored(cx: &mut TestAppContext) {
     cx.update(Theme::init);
     let window = cx.open_window(size(px(1180.0), px(780.0)), |window, cx| {
-        ProbeApp::new(window, cx)
+        RestazyApp::new(window, cx)
     });
     let fixture = environment_fixture().canonicalize().unwrap();
-    let workspace = probe_opencollection::load_workspace(&fixture).unwrap();
+    let workspace = restazy_opencollection::load_workspace(&fixture).unwrap();
     window
         .update(cx, |view, _, _| {
             view.session_store = None;

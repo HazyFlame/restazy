@@ -1,10 +1,10 @@
 //! Desktop-only, bounded presentation state. Transport ownership stays in Session.
 use gpui_kit::{ListAlignment, ListState, Rgba, px};
-use probe_application::{
+use restazy_application::{
     CloseOrigin, SessionData, SessionError, SessionEvent, SessionSender, WebSocketInputFormat,
     close_code_name,
 };
-use probe_core::RequestKey;
+use restazy_core::RequestKey;
 use std::{
     collections::{BTreeMap, VecDeque},
     time::Instant,
@@ -378,17 +378,17 @@ impl WebSocketState {
 mod tests {
     use super::*;
     fn keys() -> (RequestKey, RequestKey) {
-        let workspace = probe_core::Workspace::from_collection(probe_core::Collection {
+        let workspace = restazy_core::Workspace::from_collection(restazy_core::Collection {
             items: vec![
-                probe_core::CollectionItem::Request(probe_core::Request::default()),
-                probe_core::CollectionItem::Request(probe_core::Request::default()),
+                restazy_core::CollectionItem::Request(restazy_core::Request::default()),
+                restazy_core::CollectionItem::Request(restazy_core::Request::default()),
             ],
             ..Default::default()
         });
-        let probe_core::WorkspaceItemRef::Request(a) = workspace.root_items()[0] else {
+        let restazy_core::WorkspaceItemRef::Request(a) = workspace.root_items()[0] else {
             panic!();
         };
-        let probe_core::WorkspaceItemRef::Request(b) = workspace.root_items()[1] else {
+        let restazy_core::WorkspaceItemRef::Request(b) = workspace.root_items()[1] else {
             panic!();
         };
         (a, b)

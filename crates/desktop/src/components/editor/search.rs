@@ -90,7 +90,7 @@ pub(super) fn editor_search_card_overlay(
             div()
                 .id(card_id)
                 .debug_selector(|| "editor-search-card".into())
-                .key_context("ProbeEditorSearch")
+                .key_context("RestazyEditorSearch")
                 .on_action(move |_: &Escape, window, cx| {
                     escape_state.update(cx, |search, cx| {
                         search.close();

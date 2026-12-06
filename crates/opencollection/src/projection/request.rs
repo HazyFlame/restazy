@@ -1,4 +1,4 @@
-use probe_core::{CollectionItem, Folder, QueryParameter, Request, RequestKind, RequestProtocol};
+use restazy_core::{CollectionItem, Folder, QueryParameter, Request, RequestKind, RequestProtocol};
 
 use crate::document::{optional_documentation, request_docs_from_yaml};
 use serde_yaml_ng::Value;

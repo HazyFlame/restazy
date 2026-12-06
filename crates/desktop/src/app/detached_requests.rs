@@ -1,6 +1,6 @@
 use std::collections::{BTreeMap, BTreeSet};
 
-use probe_core::RequestKey;
+use restazy_core::RequestKey;
 
 /// Tracks unsaved requests and the subset whose write committed but refresh failed.
 /// A committed request must not be written again until the workspace is reloaded.
@@ -54,7 +54,7 @@ impl DetachedRequests {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use probe_core::{Collection, Request, Workspace};
+    use restazy_core::{Collection, Request, Workspace};
 
     #[test]
     fn committed_state_stays_with_detached_request_across_reload() {

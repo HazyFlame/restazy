@@ -6,12 +6,14 @@ use std::{
     time::{SystemTime, UNIX_EPOCH},
 };
 
-use probe_application::imports::{
+use restazy_application::imports::{
     ImportConversion, ImportError, ImportMetadata, ImportSource, inspect_import,
 };
-use probe_opencollection::{CreateError, create_bundled_workspace_from_collection, load_workspace};
-use probe_postman::inspect_postman_source;
-use probe_yaak::{YaakImportError, inspect_yaak_source};
+use restazy_opencollection::{
+    CreateError, create_bundled_workspace_from_collection, load_workspace,
+};
+use restazy_postman::inspect_postman_source;
+use restazy_yaak::{YaakImportError, inspect_yaak_source};
 
 fn fixture(provider: &str, name: &str) -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR"))
@@ -31,8 +33,10 @@ impl Scratch {
             .duration_since(UNIX_EPOCH)
             .unwrap()
             .as_nanos();
-        let path =
-            std::env::temp_dir().join(format!("probe-import-{}-{nanos}-{id}", std::process::id()));
+        let path = std::env::temp_dir().join(format!(
+            "restazy-import-{}-{nanos}-{id}",
+            std::process::id()
+        ));
         fs::create_dir(&path).unwrap();
         Self(path)
     }

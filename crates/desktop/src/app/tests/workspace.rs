@@ -1,8 +1,8 @@
 use super::*;
 use crate::app::{NewGraphqlRequest, NewRequest, documentation::OverviewTarget};
 use crate::structure_editor::{ROOT_PARENT, save_destination_rows};
-use probe_core::ItemKind;
-use probe_opencollection::ItemLocator;
+use restazy_core::ItemKind;
+use restazy_opencollection::ItemLocator;
 
 pub(super) fn tab_response() -> HttpResponse {
     let body = br#"{"ok":true}"#.to_vec();
@@ -108,13 +108,13 @@ fn closing_saved_request_cancels_execution_and_ignores_late_completion(cx: &mut 
 fn bundled_workspace_window(
     cx: &mut TestAppContext,
 ) -> (
-    gpui_kit::WindowHandle<ProbeApp>,
-    Vec<probe_core::RequestKey>,
+    gpui_kit::WindowHandle<RestazyApp>,
+    Vec<restazy_core::RequestKey>,
 ) {
     cx.update(Theme::init);
-    let window = cx.open_window(size(px(900.0), px(640.0)), ProbeApp::new);
+    let window = cx.open_window(size(px(900.0), px(640.0)), RestazyApp::new);
     let fixture = bundled_fixture().canonicalize().unwrap();
-    let workspace = probe_opencollection::load_workspace(&fixture).unwrap();
+    let workspace = restazy_opencollection::load_workspace(&fixture).unwrap();
     let keys = workspace
         .requests()
         .iter()
@@ -186,7 +186,7 @@ fn closing_response_tab_unloads_image_and_encoded_documents(cx: &mut TestAppCont
             response.headers[0].value = "image/png".into();
             response.body = include_bytes!(concat!(
                 env!("CARGO_MANIFEST_DIR"),
-                "/assets/app-icon/windows/png/probe-16.png"
+                "/assets/app-icon/windows/png/restazy-16.png"
             ))
             .to_vec();
             response.size = response.body.len();
@@ -283,10 +283,10 @@ fn response_jobs_finishing_after_tab_close_do_not_recreate_documents(cx: &mut Te
 fn request_creation_dialog_uses_the_selected_protocol(cx: &mut TestAppContext) {
     cx.update(Theme::init);
     let window = cx.open_window(size(px(900.0), px(640.0)), |window, cx| {
-        ProbeApp::new(window, cx)
+        RestazyApp::new(window, cx)
     });
     let fixture = bundled_fixture().canonicalize().unwrap();
-    let workspace = probe_opencollection::load_workspace(&fixture).unwrap();
+    let workspace = restazy_opencollection::load_workspace(&fixture).unwrap();
     window
         .update(cx, |view, _, _| {
             view.session_store = None;
@@ -297,11 +297,11 @@ fn request_creation_dialog_uses_the_selected_protocol(cx: &mut TestAppContext) {
     for (action, protocol) in [
         (
             Box::new(NewRequest) as Box<dyn gpui_kit::Action>,
-            probe_core::RequestProtocol::Http,
+            restazy_core::RequestProtocol::Http,
         ),
         (
             Box::new(NewGraphqlRequest) as Box<dyn gpui_kit::Action>,
-            probe_core::RequestProtocol::Graphql,
+            restazy_core::RequestProtocol::Graphql,
         ),
     ] {
         window
@@ -323,20 +323,24 @@ fn request_creation_dialog_uses_the_selected_protocol(cx: &mut TestAppContext) {
 fn new_request_tabs_are_in_memory_and_editable(cx: &mut TestAppContext) {
     cx.update(Theme::init);
     let window = cx.open_window(size(px(900.0), px(640.0)), |window, cx| {
-        ProbeApp::new(window, cx)
+        RestazyApp::new(window, cx)
     });
     let fixture = bundled_fixture().canonicalize().unwrap();
-    let workspace = probe_opencollection::load_workspace(&fixture).unwrap();
+    let workspace = restazy_opencollection::load_workspace(&fixture).unwrap();
     window
         .update(cx, |view, window, cx| {
             view.session_store = None;
             view.set_workspace(fixture, workspace);
             let original_count = view.loaded_workspace.as_ref().unwrap().requests().len();
-            view.new_detached_request(probe_core::RequestProtocol::Http, window, cx);
+            view.new_detached_request(restazy_core::RequestProtocol::Http, window, cx);
             let http_key = view.shell.active_tab().unwrap();
             assert_eq!(
                 view.active_request().unwrap().method.as_deref(),
                 Some("GET")
+            );
+            assert_eq!(
+                view.active_request().unwrap().url.as_deref(),
+                Some("{{host}}/")
             );
             assert!(view.request_is_dirty(http_key));
             view.edit_request(
@@ -348,11 +352,15 @@ fn new_request_tabs_are_in_memory_and_editable(cx: &mut TestAppContext) {
                 view.active_request().unwrap().url.as_deref(),
                 Some("https://example.test")
             );
-            view.new_detached_request(probe_core::RequestProtocol::Graphql, window, cx);
+            view.new_detached_request(restazy_core::RequestProtocol::Graphql, window, cx);
             assert!(view.active_request().unwrap().kind.is_graphql());
             assert_eq!(
                 view.active_request().unwrap().method.as_deref(),
                 Some("POST")
+            );
+            assert_eq!(
+                view.active_request().unwrap().url.as_deref(),
+                Some("{{host}}/")
             );
             assert_eq!(
                 view.request_editor
@@ -394,21 +402,21 @@ fn new_request_tabs_are_in_memory_and_editable(cx: &mut TestAppContext) {
 #[gpui_kit::test]
 fn request_editor_lists_scroll_when_the_pointer_is_over_a_field(cx: &mut TestAppContext) {
     cx.update(Theme::init);
-    let window = cx.open_window(size(px(1180.0), px(780.0)), ProbeApp::new);
+    let window = cx.open_window(size(px(1180.0), px(780.0)), RestazyApp::new);
     let fixture = bundled_fixture().canonicalize().unwrap();
-    let workspace = probe_opencollection::load_workspace(&fixture).unwrap();
+    let workspace = restazy_opencollection::load_workspace(&fixture).unwrap();
     window
         .update(cx, |view, window, cx| {
             view.session_store = None;
             view.set_workspace(fixture, workspace);
-            view.new_detached_request(probe_core::RequestProtocol::Http, window, cx);
+            view.new_detached_request(restazy_core::RequestProtocol::Http, window, cx);
             let key = view.shell.active_tab().unwrap();
             view.request_editor.set_section(key, EditorSection::Headers);
             view.edit_request(
                 key,
                 |request| {
                     for index in 0..40 {
-                        request.headers.push(probe_core::Header {
+                        request.headers.push(restazy_core::Header {
                             name: format!("Header-{index}"),
                             value: format!("value-{index}"),
                             disabled: false,
@@ -533,15 +541,15 @@ fn key_value_editor_row_controls_update_their_rows_and_restore_focus(cx: &mut Te
     cx.update(Theme::init);
     cx.update(bind_platform_hotkeys);
     let window = cx.open_window(size(px(1180.0), px(780.0)), |window, cx| {
-        ProbeApp::new(window, cx)
+        RestazyApp::new(window, cx)
     });
     let fixture = bundled_fixture().canonicalize().unwrap();
-    let workspace = probe_opencollection::load_workspace(&fixture).unwrap();
+    let workspace = restazy_opencollection::load_workspace(&fixture).unwrap();
     window
         .update(cx, |view, window, cx| {
             view.session_store = None;
             view.set_workspace(fixture, workspace);
-            view.new_detached_request(probe_core::RequestProtocol::Http, window, cx);
+            view.new_detached_request(restazy_core::RequestProtocol::Http, window, cx);
             let key = view.shell.active_tab().unwrap();
             view.edit_request(
                 key,
@@ -656,22 +664,22 @@ fn key_value_editor_row_controls_update_their_rows_and_restore_focus(cx: &mut Te
 fn saving_detached_request_preserves_edited_fields(cx: &mut TestAppContext) {
     cx.update(Theme::init);
     let window = cx.open_window(size(px(900.0), px(640.0)), |window, cx| {
-        ProbeApp::new(window, cx)
+        RestazyApp::new(window, cx)
     });
     let fixture = writable_structure_fixture("save-detached-request");
-    let workspace = probe_opencollection::load_workspace(&fixture).unwrap();
+    let workspace = restazy_opencollection::load_workspace(&fixture).unwrap();
     window
         .update(cx, |view, window, cx| {
             view.session_store = None;
             view.set_workspace(fixture.clone(), workspace);
-            view.new_detached_request(probe_core::RequestProtocol::Http, window, cx);
+            view.new_detached_request(restazy_core::RequestProtocol::Http, window, cx);
             let key = view.shell.active_tab().unwrap();
             view.edit_request(
                 key,
                 |request| {
                     request.method = Some("POST".to_owned());
                     request.url = Some("https://example.test/create".to_owned());
-                    request.headers.push(probe_core::Header {
+                    request.headers.push(restazy_core::Header {
                         name: "X-Test".to_owned(),
                         value: "yes".to_owned(),
                         disabled: false,
@@ -683,7 +691,7 @@ fn saving_detached_request_preserves_edited_fields(cx: &mut TestAppContext) {
         })
         .unwrap();
     cx.run_until_parked();
-    let loaded = probe_opencollection::load_workspace(&fixture).unwrap();
+    let loaded = restazy_opencollection::load_workspace(&fixture).unwrap();
     let created = loaded
         .requests()
         .iter()
@@ -701,7 +709,7 @@ fn saving_detached_request_preserves_edited_fields(cx: &mut TestAppContext) {
 fn saving_detached_request_keeps_the_persisted_sequence(cx: &mut TestAppContext) {
     cx.update(Theme::init);
     let window = cx.open_window(size(px(900.0), px(640.0)), |window, cx| {
-        ProbeApp::new(window, cx)
+        RestazyApp::new(window, cx)
     });
     let source = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("../../tests/fixtures/opencollection/phase16-unbundled");
@@ -710,16 +718,16 @@ fn saving_detached_request_keeps_the_persisted_sequence(cx: &mut TestAppContext)
         .unwrap()
         .as_nanos();
     let fixture = std::env::temp_dir().join(format!(
-        "probe-desktop-unbundled-{}-{unique}-save-sequence",
+        "restazy-desktop-unbundled-{}-{unique}-save-sequence",
         std::process::id()
     ));
     copy_unbundled_fixture(&source, &fixture);
-    let workspace = probe_opencollection::load_workspace(&fixture).unwrap();
+    let workspace = restazy_opencollection::load_workspace(&fixture).unwrap();
     window
         .update(cx, |view, window, cx| {
             view.session_store = None;
             view.set_workspace(fixture.clone(), workspace);
-            view.new_detached_request(probe_core::RequestProtocol::Http, window, cx);
+            view.new_detached_request(restazy_core::RequestProtocol::Http, window, cx);
             let key = view.shell.active_tab().unwrap();
             view.edit_request(
                 key,
@@ -733,7 +741,7 @@ fn saving_detached_request_keeps_the_persisted_sequence(cx: &mut TestAppContext)
         })
         .unwrap();
     cx.run_until_parked();
-    let loaded = probe_opencollection::load_workspace(&fixture).unwrap();
+    let loaded = restazy_opencollection::load_workspace(&fixture).unwrap();
     let created = loaded
         .requests()
         .iter()
@@ -789,13 +797,13 @@ fn directory_folder_context_menus_follow_existing_paths_and_dismiss_deleted_path
     cx: &mut TestAppContext,
 ) {
     cx.update(Theme::init);
-    let window = cx.open_window(size(px(900.0), px(640.0)), ProbeApp::new);
+    let window = cx.open_window(size(px(900.0), px(640.0)), RestazyApp::new);
     let directory = tempfile::tempdir().unwrap();
     let fixture = directory.path().join("collection");
     let source = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("../../tests/fixtures/opencollection/phase16-unbundled");
     copy_unbundled_fixture(&source, &fixture);
-    let loaded = probe_opencollection::load_workspace(&fixture).unwrap();
+    let loaded = restazy_opencollection::load_workspace(&fixture).unwrap();
     let selector = loaded.folders()[0].selector().to_owned();
     let folder = loaded.folder_key(&selector).unwrap();
     let position = point(px(250.0), px(150.0));
@@ -815,7 +823,7 @@ fn directory_folder_context_menus_follow_existing_paths_and_dismiss_deleted_path
                 source.replace("https://example.com/alpha", "https://example.com/changed"),
             )
             .unwrap();
-            let fresh = probe_opencollection::load_workspace(&fixture).unwrap();
+            let fresh = restazy_opencollection::load_workspace(&fixture).unwrap();
             assert!(view.reconcile_filesystem_workspace(fresh, BTreeMap::new(), window, cx));
             let current = view
                 .loaded_workspace
@@ -836,7 +844,7 @@ fn directory_folder_context_menus_follow_existing_paths_and_dismiss_deleted_path
             assert_eq!(view.selected_tree_item, Some(tree_menu.target));
 
             fs::remove_dir_all(fixture.join("group")).unwrap();
-            let fresh = probe_opencollection::load_workspace(&fixture).unwrap();
+            let fresh = restazy_opencollection::load_workspace(&fixture).unwrap();
             assert!(view.reconcile_filesystem_workspace(fresh, BTreeMap::new(), window, cx));
             assert!(view.transient.tree_context_menu.is_none());
             assert!(view.transient.tab_context_menu.is_none());
@@ -849,26 +857,26 @@ fn directory_folder_context_menus_follow_existing_paths_and_dismiss_deleted_path
 fn saving_detached_graphql_request_preserves_query(cx: &mut TestAppContext) {
     cx.update(Theme::init);
     let window = cx.open_window(size(px(900.0), px(640.0)), |window, cx| {
-        ProbeApp::new(window, cx)
+        RestazyApp::new(window, cx)
     });
     let fixture = writable_structure_fixture("save-detached-graphql-request");
-    let workspace = probe_opencollection::load_workspace(&fixture).unwrap();
+    let workspace = restazy_opencollection::load_workspace(&fixture).unwrap();
     window
         .update(cx, |view, window, cx| {
             view.session_store = None;
             view.set_workspace(fixture.clone(), workspace);
-            view.new_detached_request(probe_core::RequestProtocol::Graphql, window, cx);
+            view.new_detached_request(restazy_core::RequestProtocol::Graphql, window, cx);
             let key = view.shell.active_tab().unwrap();
             view.edit_request(
                 key,
                 |request| {
                     request.url = Some("https://example.test/graphql".to_owned());
                     request
-                        .apply_graphql_update(&probe_core::GraphqlUpdate {
-                            query: probe_core::FieldPatch::Set(
+                        .apply_graphql_update(&restazy_core::GraphqlUpdate {
+                            query: restazy_core::FieldPatch::Set(
                                 "query Viewer { viewer { id } }".to_owned(),
                             ),
-                            ..probe_core::GraphqlUpdate::default()
+                            ..restazy_core::GraphqlUpdate::default()
                         })
                         .unwrap();
                 },
@@ -878,7 +886,7 @@ fn saving_detached_graphql_request_preserves_query(cx: &mut TestAppContext) {
         })
         .unwrap();
     cx.run_until_parked();
-    let loaded = probe_opencollection::load_workspace(&fixture).unwrap();
+    let loaded = restazy_opencollection::load_workspace(&fixture).unwrap();
     let created = loaded
         .requests()
         .iter()
@@ -903,17 +911,17 @@ fn saving_detached_graphql_request_preserves_query(cx: &mut TestAppContext) {
 fn saving_background_draft_keeps_the_user_selected_tab(cx: &mut TestAppContext) {
     cx.update(Theme::init);
     let window = cx.open_window(size(px(900.0), px(640.0)), |window, cx| {
-        ProbeApp::new(window, cx)
+        RestazyApp::new(window, cx)
     });
     let fixture = writable_structure_fixture("save-background-draft-selection");
-    let workspace = probe_opencollection::load_workspace(&fixture).unwrap();
+    let workspace = restazy_opencollection::load_workspace(&fixture).unwrap();
     let existing_selector = workspace.requests()[0].selector().to_owned();
     let existing_key = workspace.requests()[0].key();
     window
         .update(cx, |view, window, cx| {
             view.session_store = None;
             view.set_workspace(fixture.clone(), workspace);
-            view.new_detached_request(probe_core::RequestProtocol::Http, window, cx);
+            view.new_detached_request(restazy_core::RequestProtocol::Http, window, cx);
             let draft_key = view.shell.active_tab().unwrap();
             view.persist_detached_request(draft_key, "Background".to_owned(), None, window, cx);
             view.select_request(existing_key, cx);
@@ -935,10 +943,10 @@ fn saving_background_draft_keeps_the_user_selected_tab(cx: &mut TestAppContext) 
 fn saving_detached_request_keeps_unrelated_request_dirty(cx: &mut TestAppContext) {
     cx.update(Theme::init);
     let window = cx.open_window(size(px(900.0), px(640.0)), |window, cx| {
-        ProbeApp::new(window, cx)
+        RestazyApp::new(window, cx)
     });
     let fixture = writable_structure_fixture("save-detached-keeps-dirty");
-    let workspace = probe_opencollection::load_workspace(&fixture).unwrap();
+    let workspace = restazy_opencollection::load_workspace(&fixture).unwrap();
     let existing_selector = workspace.requests()[0].selector().to_owned();
     let existing_key = workspace.requests()[0].key();
     window
@@ -952,7 +960,7 @@ fn saving_detached_request_keeps_unrelated_request_dirty(cx: &mut TestAppContext
                 },
                 cx,
             );
-            view.new_detached_request(probe_core::RequestProtocol::Http, window, cx);
+            view.new_detached_request(restazy_core::RequestProtocol::Http, window, cx);
             let draft_key = view.shell.active_tab().unwrap();
             view.persist_detached_request(draft_key, "Saved Draft".to_owned(), None, window, cx);
         })
@@ -976,15 +984,15 @@ fn saving_detached_request_keeps_unrelated_request_dirty(cx: &mut TestAppContext
 fn editing_detached_request_during_save_keeps_the_edit_dirty(cx: &mut TestAppContext) {
     cx.update(Theme::init);
     let window = cx.open_window(size(px(900.0), px(640.0)), |window, cx| {
-        ProbeApp::new(window, cx)
+        RestazyApp::new(window, cx)
     });
     let fixture = writable_structure_fixture("save-detached-edit-in-flight");
-    let workspace = probe_opencollection::load_workspace(&fixture).unwrap();
+    let workspace = restazy_opencollection::load_workspace(&fixture).unwrap();
     window
         .update(cx, |view, window, cx| {
             view.session_store = None;
             view.set_workspace(fixture.clone(), workspace);
-            view.new_detached_request(probe_core::RequestProtocol::Http, window, cx);
+            view.new_detached_request(restazy_core::RequestProtocol::Http, window, cx);
             let key = view.shell.active_tab().unwrap();
             view.edit_request(
                 key,
@@ -1013,7 +1021,7 @@ fn editing_detached_request_during_save_keeps_the_edit_dirty(cx: &mut TestAppCon
             assert!(view.persistence.is_dirty(key, request));
         })
         .unwrap();
-    let disk = probe_opencollection::load_workspace(&fixture).unwrap();
+    let disk = restazy_opencollection::load_workspace(&fixture).unwrap();
     let persisted = disk
         .requests()
         .iter()
@@ -1039,8 +1047,9 @@ fn unchanged_active_folder_survives_reconciliation_in_mixed_tab_order(cx: &mut T
                 .iter()
                 .map(|tab| crate::session::TabLocator::capture(*tab, loaded).unwrap())
                 .collect();
-            let fresh = probe_opencollection::load_workspace(view.workspace_path.as_ref().unwrap())
-                .unwrap();
+            let fresh =
+                restazy_opencollection::load_workspace(view.workspace_path.as_ref().unwrap())
+                    .unwrap();
             let crate::synchronization::ReconcileResult::Applied(reconciled) =
                 crate::synchronization::reconcile(
                     &view.local_request_states(),
@@ -1076,17 +1085,17 @@ fn unchanged_active_folder_survives_reconciliation_in_mixed_tab_order(cx: &mut T
 fn close_other_tabs_keeps_a_detached_tab_after_key_remap(cx: &mut TestAppContext) {
     cx.update(Theme::init);
     let window = cx.open_window(size(px(900.0), px(640.0)), |window, cx| {
-        ProbeApp::new(window, cx)
+        RestazyApp::new(window, cx)
     });
     let fixture = writable_structure_fixture("keep-detached-after-save");
-    let workspace = probe_opencollection::load_workspace(&fixture).unwrap();
+    let workspace = restazy_opencollection::load_workspace(&fixture).unwrap();
     window
         .update(cx, |view, window, cx| {
             view.session_store = None;
             view.set_workspace(fixture.clone(), workspace);
-            view.new_detached_request(probe_core::RequestProtocol::Http, window, cx);
+            view.new_detached_request(restazy_core::RequestProtocol::Http, window, cx);
             let keep = view.shell.active_tab().unwrap();
-            view.new_detached_request(probe_core::RequestProtocol::Http, window, cx);
+            view.new_detached_request(restazy_core::RequestProtocol::Http, window, cx);
             let save = view.shell.active_tab().unwrap();
             view.pending_close = Some(PendingClose::OtherTabs { keep: keep.into() });
             view.persist_detached_request(save, "Saved".to_owned(), None, window, cx);
@@ -1109,27 +1118,27 @@ fn close_other_tabs_keeps_a_detached_tab_after_key_remap(cx: &mut TestAppContext
 fn save_dialog_survives_workspace_reload(cx: &mut TestAppContext) {
     cx.update(Theme::init);
     let window = cx.open_window(size(px(900.0), px(640.0)), |window, cx| {
-        ProbeApp::new(window, cx)
+        RestazyApp::new(window, cx)
     });
     let fixture = writable_structure_fixture("save-dialog-reload");
-    let workspace = probe_opencollection::load_workspace(&fixture).unwrap();
+    let workspace = restazy_opencollection::load_workspace(&fixture).unwrap();
     window
         .update(cx, |view, window, cx| {
             view.session_store = None;
             view.set_workspace(fixture.clone(), workspace);
-            view.new_detached_request(probe_core::RequestProtocol::Http, window, cx);
+            view.new_detached_request(restazy_core::RequestProtocol::Http, window, cx);
             let old_key = view.shell.active_tab().unwrap();
             view.open_save_detached_request_dialog(old_key, window, cx);
-            let mut fresh = probe_opencollection::load_workspace(&fixture).unwrap();
+            let mut fresh = restazy_opencollection::load_workspace(&fixture).unwrap();
             fresh
-                .apply_structure(probe_opencollection::StructureOperation::CreateRequest {
+                .apply_structure(restazy_opencollection::StructureOperation::CreateRequest {
                     parent: None,
                     index: None,
                     name: "External".to_owned(),
                     method: Some("GET".to_owned()),
                     url: None,
                     settings: None,
-                    protocol: probe_core::RequestProtocol::Http,
+                    protocol: restazy_core::RequestProtocol::Http,
                     graphql: None,
                     update: None,
                 })
@@ -1157,7 +1166,7 @@ fn save_dialog_survives_workspace_reload(cx: &mut TestAppContext) {
         })
         .unwrap();
     cx.run_until_parked();
-    let reloaded = probe_opencollection::load_workspace(&fixture).unwrap();
+    let reloaded = restazy_opencollection::load_workspace(&fixture).unwrap();
     assert!(reloaded.requests().iter().any(|located| {
         reloaded
             .workspace()
@@ -1174,15 +1183,15 @@ fn save_dialog_survives_workspace_reload(cx: &mut TestAppContext) {
 fn save_dialog_records_the_selected_parent(cx: &mut TestAppContext) {
     cx.update(Theme::init);
     let window = cx.open_window(size(px(900.0), px(640.0)), |window, cx| {
-        ProbeApp::new(window, cx)
+        RestazyApp::new(window, cx)
     });
     let fixture = writable_structure_fixture("save-dialog-parent");
-    let workspace = probe_opencollection::load_workspace(&fixture).unwrap();
+    let workspace = restazy_opencollection::load_workspace(&fixture).unwrap();
     window
         .update(cx, |view, window, cx| {
             view.session_store = None;
             view.set_workspace(fixture, workspace);
-            view.new_detached_request(probe_core::RequestProtocol::Http, window, cx);
+            view.new_detached_request(restazy_core::RequestProtocol::Http, window, cx);
             let key = view.shell.active_tab().unwrap();
             let folder = view
                 .loaded_workspace
@@ -1217,15 +1226,15 @@ fn creating_a_folder_from_the_save_dialog_keeps_the_draft_and_saves_into_it(
 ) {
     cx.update(Theme::init);
     let window = cx.open_window(size(px(900.0), px(640.0)), |window, cx| {
-        ProbeApp::new(window, cx)
+        RestazyApp::new(window, cx)
     });
     let fixture = writable_structure_fixture("save-dialog-new-folder");
-    let workspace = probe_opencollection::load_workspace(&fixture).unwrap();
+    let workspace = restazy_opencollection::load_workspace(&fixture).unwrap();
     window
         .update(cx, |view, window, cx| {
             view.session_store = None;
             view.set_workspace(fixture.clone(), workspace);
-            view.new_detached_request(probe_core::RequestProtocol::Http, window, cx);
+            view.new_detached_request(restazy_core::RequestProtocol::Http, window, cx);
             let key = view.shell.active_tab().unwrap();
             view.edit_request(
                 key,
@@ -1290,7 +1299,7 @@ fn creating_a_folder_from_the_save_dialog_keeps_the_draft_and_saves_into_it(
         })
         .unwrap();
     cx.run_until_parked();
-    let loaded = probe_opencollection::load_workspace(&fixture).unwrap();
+    let loaded = restazy_opencollection::load_workspace(&fixture).unwrap();
     let placed = loaded
         .requests()
         .iter()
@@ -1327,15 +1336,15 @@ fn enter_in_the_save_folder_field_creates_the_folder_without_saving(cx: &mut Tes
     cx.update(Theme::init);
     cx.update(bind_platform_hotkeys);
     let window = cx.open_window(size(px(900.0), px(640.0)), |window, cx| {
-        ProbeApp::new(window, cx)
+        RestazyApp::new(window, cx)
     });
     let fixture = writable_structure_fixture("save-folder-enter");
-    let workspace = probe_opencollection::load_workspace(&fixture).unwrap();
+    let workspace = restazy_opencollection::load_workspace(&fixture).unwrap();
     window
         .update(cx, |view, window, cx| {
             view.session_store = None;
             view.set_workspace(fixture, workspace);
-            view.new_detached_request(probe_core::RequestProtocol::Http, window, cx);
+            view.new_detached_request(restazy_core::RequestProtocol::Http, window, cx);
             let key = view.shell.active_tab().unwrap();
             view.open_save_detached_request_dialog(key, window, cx);
             let dialog = view.structure_dialog.as_mut().unwrap();
@@ -1378,10 +1387,10 @@ fn new_request_tab_accepts_save_shortcut(cx: &mut TestAppContext) {
     cx.update(Theme::init);
     cx.update(bind_platform_hotkeys);
     let window = cx.open_window(size(px(1180.0), px(780.0)), |window, cx| {
-        ProbeApp::new(window, cx)
+        RestazyApp::new(window, cx)
     });
     let fixture = bundled_fixture().canonicalize().unwrap();
-    let workspace = probe_opencollection::load_workspace(&fixture).unwrap();
+    let workspace = restazy_opencollection::load_workspace(&fixture).unwrap();
     window
         .update(cx, |view, _, cx| {
             view.session_store = None;
@@ -1410,7 +1419,7 @@ fn new_request_tab_accepts_save_shortcut(cx: &mut TestAppContext) {
                 .expect("new tab should hold a request");
             assert_eq!(
                 request.kind.protocol(),
-                probe_core::RequestProtocol::Http,
+                restazy_core::RequestProtocol::Http,
                 "the tab bar add button should create an HTTP request"
             );
             assert_eq!(window.focused(cx), Some(view.focus_handle.clone()));
@@ -1433,16 +1442,16 @@ fn enter_on_a_save_destination_selects_that_folder(cx: &mut TestAppContext) {
     cx.update(Theme::init);
     cx.update(bind_platform_hotkeys);
     let window = cx.open_window(size(px(900.0), px(640.0)), |window, cx| {
-        ProbeApp::new(window, cx)
+        RestazyApp::new(window, cx)
     });
     let fixture = writable_structure_fixture("save-destination-enter");
-    let workspace = probe_opencollection::load_workspace(&fixture).unwrap();
+    let workspace = restazy_opencollection::load_workspace(&fixture).unwrap();
     let folder = workspace.folder_key("items/1").unwrap();
     window
         .update(cx, |view, window, cx| {
             view.session_store = None;
             view.set_workspace(fixture, workspace);
-            view.new_detached_request(probe_core::RequestProtocol::Http, window, cx);
+            view.new_detached_request(restazy_core::RequestProtocol::Http, window, cx);
             let key = view.shell.active_tab().unwrap();
             view.select_tree_item(WorkspaceItemRef::Folder(folder), cx);
             view.open_save_detached_request_dialog(key, window, cx);
@@ -1493,17 +1502,17 @@ fn enter_on_a_save_destination_selects_that_folder(cx: &mut TestAppContext) {
 fn creating_a_folder_keeps_open_tab_order(cx: &mut TestAppContext) {
     cx.update(Theme::init);
     let window = cx.open_window(size(px(900.0), px(640.0)), |window, cx| {
-        ProbeApp::new(window, cx)
+        RestazyApp::new(window, cx)
     });
     let fixture = writable_structure_fixture("save-folder-tab-order");
-    let workspace = probe_opencollection::load_workspace(&fixture).unwrap();
+    let workspace = restazy_opencollection::load_workspace(&fixture).unwrap();
     let persisted = workspace.request_key("items/0").unwrap();
     window
         .update(cx, |view, window, cx| {
             view.session_store = None;
             view.set_workspace(fixture, workspace);
             view.select_request(persisted, cx);
-            view.new_detached_request(probe_core::RequestProtocol::Http, window, cx);
+            view.new_detached_request(restazy_core::RequestProtocol::Http, window, cx);
             assert_eq!(view.shell.tabs().count(), 2);
             assert_eq!(view.shell.tabs().next().unwrap(), persisted);
             assert_eq!(
@@ -1564,10 +1573,10 @@ fn creating_a_folder_keeps_open_tab_order(cx: &mut TestAppContext) {
 fn save_dialog_stays_open_when_a_save_is_already_running(cx: &mut TestAppContext) {
     cx.update(Theme::init);
     let window = cx.open_window(size(px(900.0), px(640.0)), |window, cx| {
-        ProbeApp::new(window, cx)
+        RestazyApp::new(window, cx)
     });
     let fixture = writable_structure_fixture("save-dialog-busy");
-    let workspace = probe_opencollection::load_workspace(&fixture).unwrap();
+    let workspace = restazy_opencollection::load_workspace(&fixture).unwrap();
     let persisted = workspace.request_key("items/0").unwrap();
     window
         .update(cx, |view, window, cx| {
@@ -1581,7 +1590,7 @@ fn save_dialog_stays_open_when_a_save_is_already_running(cx: &mut TestAppContext
             );
             view.save_active_editor(window, cx);
             assert!(view.request_save_task.is_some());
-            view.new_detached_request(probe_core::RequestProtocol::Http, window, cx);
+            view.new_detached_request(restazy_core::RequestProtocol::Http, window, cx);
             let key = view.shell.active_tab().unwrap();
             view.open_save_detached_request_dialog(key, window, cx);
             view.structure_dialog.as_mut().unwrap().name = "Placed".to_owned();
@@ -1606,7 +1615,7 @@ fn save_dialog_stays_open_when_a_save_is_already_running(cx: &mut TestAppContext
         .unwrap();
     cx.run_until_parked();
 
-    let loaded = probe_opencollection::load_workspace(&fixture).unwrap();
+    let loaded = restazy_opencollection::load_workspace(&fixture).unwrap();
     assert!(loaded.requests().iter().all(|located| {
         loaded
             .workspace()
@@ -1640,15 +1649,15 @@ fn save_dialog_stays_open_when_a_save_is_already_running(cx: &mut TestAppContext
 fn missing_save_destination_keeps_the_save_dialog(cx: &mut TestAppContext) {
     cx.update(Theme::init);
     let window = cx.open_window(size(px(900.0), px(640.0)), |window, cx| {
-        ProbeApp::new(window, cx)
+        RestazyApp::new(window, cx)
     });
     let fixture = writable_structure_fixture("save-dialog-missing-parent");
-    let workspace = probe_opencollection::load_workspace(&fixture).unwrap();
+    let workspace = restazy_opencollection::load_workspace(&fixture).unwrap();
     window
         .update(cx, |view, window, cx| {
             view.session_store = None;
             view.set_workspace(fixture, workspace);
-            view.new_detached_request(probe_core::RequestProtocol::Http, window, cx);
+            view.new_detached_request(restazy_core::RequestProtocol::Http, window, cx);
             let key = view.shell.active_tab().unwrap();
             view.open_save_detached_request_dialog(key, window, cx);
             let dialog = view.structure_dialog.as_mut().unwrap();
@@ -1675,10 +1684,10 @@ fn missing_save_destination_keeps_the_save_dialog(cx: &mut TestAppContext) {
 fn request_tab_add_button_stays_with_the_open_tabs(cx: &mut TestAppContext) {
     cx.update(Theme::init);
     let window = cx.open_window(size(px(1180.0), px(780.0)), |window, cx| {
-        ProbeApp::new(window, cx)
+        RestazyApp::new(window, cx)
     });
     let fixture = bundled_fixture().canonicalize().unwrap();
-    let workspace = probe_opencollection::load_workspace(&fixture).unwrap();
+    let workspace = restazy_opencollection::load_workspace(&fixture).unwrap();
     let request = workspace.requests()[0].key();
     window
         .update(cx, |view, _, cx| {
@@ -1706,7 +1715,7 @@ fn request_tab_add_button_stays_with_the_open_tabs(cx: &mut TestAppContext) {
     assert!(trailing > tab_gap);
 }
 
-fn folder_selector_named(view: &ProbeApp, name: &str) -> Option<String> {
+fn folder_selector_named(view: &RestazyApp, name: &str) -> Option<String> {
     let loaded = view.loaded_workspace.as_ref()?;
     loaded.folders().iter().find_map(|located| {
         let folder = loaded.workspace().folder(located.key())?;
@@ -1759,7 +1768,7 @@ fn reconciliation_preserves_interleaved_detached_tab_and_its_selection(cx: &mut 
     let (window, [request, _, _]) = mixed_tab_window(cx);
     window
         .update(cx, |view, window, cx| {
-            view.new_detached_request(probe_core::RequestProtocol::Http, window, cx);
+            view.new_detached_request(restazy_core::RequestProtocol::Http, window, cx);
             let old_detached = view.shell.active_open_tab().unwrap();
             view.shell.move_tab(old_detached, request, false);
             let loaded = view.loaded_workspace.as_ref().unwrap();
@@ -1769,8 +1778,9 @@ fn reconciliation_preserves_interleaved_detached_tab_and_its_selection(cx: &mut 
                 .iter()
                 .map(|tab| crate::session::TabLocator::capture(*tab, loaded))
                 .collect();
-            let fresh = probe_opencollection::load_workspace(view.workspace_path.as_ref().unwrap())
-                .unwrap();
+            let fresh =
+                restazy_opencollection::load_workspace(view.workspace_path.as_ref().unwrap())
+                    .unwrap();
             view.reconcile_filesystem_workspace(fresh, BTreeMap::new(), window, cx);
             let loaded = view.loaded_workspace.as_ref().unwrap();
             let actual: Vec<_> = view
@@ -1845,11 +1855,11 @@ fn close_other_tabs_prompts_for_a_draft_on_another_overview(cx: &mut TestAppCont
 fn switching_workspaces_restores_each_tabs_active_tab_and_folders(cx: &mut TestAppContext) {
     cx.update(Theme::init);
     let window = cx.open_window(size(px(900.0), px(640.0)), |window, cx| {
-        ProbeApp::new(window, cx)
+        RestazyApp::new(window, cx)
     });
     let a = bundled_fixture().canonicalize().unwrap();
     let b = nested_fixture().canonicalize().unwrap();
-    let load = |path: &PathBuf| probe_opencollection::load_workspace(path).unwrap();
+    let load = |path: &PathBuf| restazy_opencollection::load_workspace(path).unwrap();
     window
         .update(cx, |view, _, cx| {
             view.session_store = None;
@@ -1908,7 +1918,7 @@ fn switching_workspaces_restores_each_tabs_active_tab_and_folders(cx: &mut TestA
 fn loading_existing_workspaces_restores_tabs_after_switching(cx: &mut TestAppContext) {
     cx.update(Theme::init);
     let window = cx.open_window(size(px(900.0), px(640.0)), |window, cx| {
-        ProbeApp::new(window, cx)
+        RestazyApp::new(window, cx)
     });
     let a = bundled_fixture().canonicalize().unwrap();
     let b = nested_fixture().canonicalize().unwrap();
@@ -1973,12 +1983,12 @@ fn loading_existing_workspaces_restores_tabs_after_switching(cx: &mut TestAppCon
 fn add_menu_renders_compact_request_and_folder_markers(cx: &mut TestAppContext) {
     cx.update(Theme::init);
     let window = cx.open_window(size(px(900.0), px(640.0)), |window, cx| {
-        ProbeApp::new(window, cx)
+        RestazyApp::new(window, cx)
     });
     let fixture = bundled_fixture()
         .canonicalize()
         .expect("fixture should exist");
-    let workspace = probe_opencollection::load_workspace(&fixture).unwrap();
+    let workspace = restazy_opencollection::load_workspace(&fixture).unwrap();
     window
         .update(cx, |view, _, cx| {
             view.session_store = None;
@@ -2011,7 +2021,7 @@ fn add_menu_renders_compact_request_and_folder_markers(cx: &mut TestAppContext) 
 fn dismissing_transient_surfaces_closes_the_request_execution_menu(cx: &mut TestAppContext) {
     cx.update(Theme::init);
     let window = cx.open_window(size(px(900.0), px(640.0)), |window, cx| {
-        ProbeApp::new(window, cx)
+        RestazyApp::new(window, cx)
     });
 
     window
@@ -2026,7 +2036,7 @@ fn dismissing_transient_surfaces_closes_the_request_execution_menu(cx: &mut Test
 #[gpui_kit::test]
 fn unbundled_graphql_rename_dialog_keeps_open_tab_and_dirty_draft(cx: &mut TestAppContext) {
     cx.update(Theme::init);
-    let window = cx.open_window(size(px(900.0), px(640.0)), ProbeApp::new);
+    let window = cx.open_window(size(px(900.0), px(640.0)), RestazyApp::new);
     let source = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("../../tests/fixtures/opencollection/phase16-unbundled");
     let unique = SystemTime::now()
@@ -2034,11 +2044,11 @@ fn unbundled_graphql_rename_dialog_keeps_open_tab_and_dirty_draft(cx: &mut TestA
         .unwrap()
         .as_nanos();
     let fixture = std::env::temp_dir().join(format!(
-        "probe-desktop-unbundled-{}-{unique}-graphql-rename",
+        "restazy-desktop-unbundled-{}-{unique}-graphql-rename",
         std::process::id()
     ));
     copy_unbundled_fixture(&source, &fixture);
-    let workspace = probe_opencollection::load_workspace(&fixture).unwrap();
+    let workspace = restazy_opencollection::load_workspace(&fixture).unwrap();
     let key = workspace.request_key("group/graphql.yml").unwrap();
     window
         .update(cx, |view, window, cx| {
@@ -2068,7 +2078,7 @@ fn unbundled_graphql_rename_dialog_keeps_open_tab_and_dirty_draft(cx: &mut TestA
             assert_eq!(request.metadata.name.as_deref(), Some("Renamed GraphQL"));
             assert_eq!(
                 request.kind.protocol(),
-                probe_core::RequestProtocol::Graphql
+                restazy_core::RequestProtocol::Graphql
             );
             assert_eq!(request.url.as_deref(), Some("https://local.example/dirty"));
             assert!(view.persistence.is_dirty(renamed, request));
@@ -2076,13 +2086,16 @@ fn unbundled_graphql_rename_dialog_keeps_open_tab_and_dirty_draft(cx: &mut TestA
             assert_eq!(view.shell.tabs().collect::<Vec<_>>(), &[renamed]);
         })
         .unwrap();
-    let reloaded = probe_opencollection::load_workspace(&fixture).unwrap();
+    let reloaded = restazy_opencollection::load_workspace(&fixture).unwrap();
     let saved = reloaded
         .workspace()
         .request(reloaded.request_key("group/renamed-graphql.yml").unwrap())
         .unwrap();
     assert_eq!(saved.metadata.name.as_deref(), Some("Renamed GraphQL"));
-    assert_eq!(saved.kind.protocol(), probe_core::RequestProtocol::Graphql);
+    assert_eq!(
+        saved.kind.protocol(),
+        restazy_core::RequestProtocol::Graphql
+    );
     assert_eq!(saved.url.as_deref(), Some("https://example.com/graphql"));
     assert!(!fixture.join("group/graphql.yml").exists());
     fs::remove_dir_all(fixture).unwrap();
@@ -2092,10 +2105,10 @@ fn unbundled_graphql_rename_dialog_keeps_open_tab_and_dirty_draft(cx: &mut TestA
 fn structural_rename_keeps_open_tab_and_dirty_draft(cx: &mut TestAppContext) {
     cx.update(Theme::init);
     let window = cx.open_window(size(px(900.0), px(640.0)), |window, cx| {
-        ProbeApp::new(window, cx)
+        RestazyApp::new(window, cx)
     });
     let fixture = writable_structure_fixture("rename-open-tab");
-    let workspace = probe_opencollection::load_workspace(&fixture).unwrap();
+    let workspace = restazy_opencollection::load_workspace(&fixture).unwrap();
     let request = workspace.request_key("items/0").unwrap();
     window
         .update(cx, |view, window, cx| {
@@ -2108,7 +2121,7 @@ fn structural_rename_keeps_open_tab_and_dirty_draft(cx: &mut TestAppContext) {
                 cx,
             );
             view.apply_structure(
-                probe_opencollection::StructureOperation::Rename {
+                restazy_opencollection::StructureOperation::Rename {
                     target: ItemLocator::new(ItemKind::Request, "items/0"),
                     name: "Renamed Alpha".to_owned(),
                 },
@@ -2140,10 +2153,10 @@ fn structural_rename_keeps_open_tab_and_dirty_draft(cx: &mut TestAppContext) {
 fn structural_move_remaps_tabs_and_preserves_dirty_drafts(cx: &mut TestAppContext) {
     cx.update(Theme::init);
     let window = cx.open_window(size(px(900.0), px(640.0)), |window, cx| {
-        ProbeApp::new(window, cx)
+        RestazyApp::new(window, cx)
     });
     let fixture = writable_structure_fixture("move");
-    let workspace = probe_opencollection::load_workspace(&fixture).unwrap();
+    let workspace = restazy_opencollection::load_workspace(&fixture).unwrap();
     let request = workspace.request_key("items/0").unwrap();
     let folder = workspace.folder_key("items/1").unwrap();
     window
@@ -2162,7 +2175,7 @@ fn structural_move_remaps_tabs_and_preserves_dirty_drafts(cx: &mut TestAppContex
                 cx,
             );
             view.apply_structure(
-                probe_opencollection::StructureOperation::Move {
+                restazy_opencollection::StructureOperation::Move {
                     target: ItemLocator::new(ItemKind::Request, "items/0"),
                     parent: Some("items/1".to_owned()),
                     index: Some(1),
@@ -2196,7 +2209,7 @@ fn structural_move_remaps_tabs_and_preserves_dirty_drafts(cx: &mut TestAppContex
         })
         .unwrap();
 
-    let disk = probe_opencollection::load_workspace(&fixture).unwrap();
+    let disk = restazy_opencollection::load_workspace(&fixture).unwrap();
     let persisted = disk
         .workspace()
         .request(disk.request_key("items/0/items/1").unwrap())
@@ -2213,24 +2226,24 @@ fn structural_move_remaps_tabs_and_preserves_dirty_drafts(cx: &mut TestAppContex
 fn creating_root_request_without_selection_selects_opens_and_reveals_it(cx: &mut TestAppContext) {
     cx.update(Theme::init);
     let window = cx.open_window(size(px(900.0), px(640.0)), |window, cx| {
-        ProbeApp::new(window, cx)
+        RestazyApp::new(window, cx)
     });
     let fixture = writable_large_fixture("create-root-request-selection");
-    let workspace = probe_opencollection::load_workspace(&fixture).unwrap();
+    let workspace = restazy_opencollection::load_workspace(&fixture).unwrap();
     window
         .update(cx, |view, window, cx| {
             view.session_store = None;
             view.set_workspace(fixture.clone(), workspace);
             view.selected_tree_item = None;
             view.apply_structure(
-                probe_opencollection::StructureOperation::CreateRequest {
+                restazy_opencollection::StructureOperation::CreateRequest {
                     parent: None,
                     index: None,
                     name: "Created Root".to_owned(),
                     method: Some("GET".to_owned()),
                     url: None,
                     settings: None,
-                    protocol: probe_core::RequestProtocol::Http,
+                    protocol: restazy_core::RequestProtocol::Http,
                     graphql: None,
                     update: None,
                 },
@@ -2275,10 +2288,10 @@ fn creating_root_request_without_selection_selects_opens_and_reveals_it(cx: &mut
 fn creating_request_in_selected_folder_selects_child_and_expands_parent(cx: &mut TestAppContext) {
     cx.update(Theme::init);
     let window = cx.open_window(size(px(900.0), px(640.0)), |window, cx| {
-        ProbeApp::new(window, cx)
+        RestazyApp::new(window, cx)
     });
     let fixture = writable_bundled_fixture("create-folder-child-selection");
-    let workspace = probe_opencollection::load_workspace(&fixture).unwrap();
+    let workspace = restazy_opencollection::load_workspace(&fixture).unwrap();
     let folder = workspace.folder_key("items/0").unwrap();
     window
         .update(cx, |view, window, cx| {
@@ -2288,14 +2301,14 @@ fn creating_request_in_selected_folder_selects_child_and_expands_parent(cx: &mut
             view.shell.collapse_folder(folder);
             view.rebuild_visible_tree_rows();
             view.apply_structure(
-                probe_opencollection::StructureOperation::CreateRequest {
+                restazy_opencollection::StructureOperation::CreateRequest {
                     parent: Some("items/0".to_owned()),
                     index: None,
                     name: "Created Child".to_owned(),
                     method: Some("GET".to_owned()),
                     url: None,
                     settings: None,
-                    protocol: probe_core::RequestProtocol::Http,
+                    protocol: restazy_core::RequestProtocol::Http,
                     graphql: None,
                     update: None,
                 },
@@ -2348,13 +2361,13 @@ fn simulate_tree_drag(
 fn tree_drag_window(
     cx: &mut TestAppContext,
     name: &str,
-) -> (gpui_kit::WindowHandle<ProbeApp>, PathBuf) {
+) -> (gpui_kit::WindowHandle<RestazyApp>, PathBuf) {
     cx.update(Theme::init);
     let window = cx.open_window(size(px(900.0), px(640.0)), |window, cx| {
-        ProbeApp::new(window, cx)
+        RestazyApp::new(window, cx)
     });
     let fixture = writable_structure_fixture(name);
-    let workspace = probe_opencollection::load_workspace(&fixture).unwrap();
+    let workspace = restazy_opencollection::load_workspace(&fixture).unwrap();
     window
         .update(cx, |view, _, cx| {
             view.session_store = None;
@@ -2392,7 +2405,7 @@ fn tree_drag_moves_a_request_into_a_folder(cx: &mut TestAppContext) {
         })
         .unwrap();
 
-    let disk = probe_opencollection::load_workspace(&fixture).unwrap();
+    let disk = restazy_opencollection::load_workspace(&fixture).unwrap();
     assert!(disk.request_key("items/0/items/1").is_some());
     assert!(disk.folder_key("items/0").is_some());
     fs::remove_file(fixture).unwrap();
@@ -2422,12 +2435,15 @@ fn tree_drag_reorders_a_folder_before_its_sibling(cx: &mut TestAppContext) {
             assert!(view.structure_task.is_none(), "{:?}", toast_debug(view));
             let loaded = view.loaded_workspace.as_ref().unwrap();
             let root = loaded.workspace().root_items();
-            assert!(matches!(root[0], probe_core::WorkspaceItemRef::Folder(_)));
-            assert!(matches!(root[1], probe_core::WorkspaceItemRef::Request(_)));
+            assert!(matches!(root[0], restazy_core::WorkspaceItemRef::Folder(_)));
+            assert!(matches!(
+                root[1],
+                restazy_core::WorkspaceItemRef::Request(_)
+            ));
         })
         .unwrap();
 
-    let disk = probe_opencollection::load_workspace(&fixture).unwrap();
+    let disk = restazy_opencollection::load_workspace(&fixture).unwrap();
     assert!(disk.folder_key("items/0").is_some());
     assert!(disk.request_key("items/1").is_some());
     fs::remove_file(fixture).unwrap();
@@ -2455,7 +2471,10 @@ fn tree_drag_moves_a_nested_request_to_root_end(cx: &mut TestAppContext) {
             let loaded = view.loaded_workspace.as_ref().unwrap();
             let root = loaded.workspace().root_items();
             assert_eq!(root.len(), 3);
-            assert!(matches!(root[2], probe_core::WorkspaceItemRef::Request(_)));
+            assert!(matches!(
+                root[2],
+                restazy_core::WorkspaceItemRef::Request(_)
+            ));
             assert!(loaded.request_key("items/2").is_some());
             let folder = loaded.folder_key("items/1").unwrap();
             assert!(
@@ -2469,7 +2488,7 @@ fn tree_drag_moves_a_nested_request_to_root_end(cx: &mut TestAppContext) {
         })
         .unwrap();
 
-    let disk = probe_opencollection::load_workspace(&fixture).unwrap();
+    let disk = restazy_opencollection::load_workspace(&fixture).unwrap();
     assert!(disk.request_key("items/2").is_some());
     fs::remove_file(fixture).unwrap();
 }
@@ -2502,10 +2521,10 @@ fn tree_drag_rejects_dropping_a_folder_into_itself(cx: &mut TestAppContext) {
 fn failed_structure_edit_keeps_the_previous_workspace(cx: &mut TestAppContext) {
     cx.update(Theme::init);
     let window = cx.open_window(size(px(900.0), px(640.0)), |window, cx| {
-        ProbeApp::new(window, cx)
+        RestazyApp::new(window, cx)
     });
     let fixture = writable_structure_fixture("tree-drag-conflict");
-    let workspace = probe_opencollection::load_workspace(&fixture).unwrap();
+    let workspace = restazy_opencollection::load_workspace(&fixture).unwrap();
     window
         .update(cx, |view, _, cx| {
             view.session_store = None;
@@ -2560,10 +2579,10 @@ fn failed_structure_edit_keeps_the_previous_workspace(cx: &mut TestAppContext) {
 fn request_save_runs_in_background_and_clears_dirty_state(cx: &mut TestAppContext) {
     cx.update(Theme::init);
     let window = cx.open_window(size(px(900.0), px(640.0)), |window, cx| {
-        ProbeApp::new(window, cx)
+        RestazyApp::new(window, cx)
     });
     let fixture = writable_bundled_fixture("save");
-    let workspace = probe_opencollection::load_workspace(&fixture).unwrap();
+    let workspace = restazy_opencollection::load_workspace(&fixture).unwrap();
     let key = workspace.requests()[0].key();
     window
         .update(cx, |view, _, cx| {
@@ -2628,7 +2647,7 @@ fn request_save_runs_in_background_and_clears_dirty_state(cx: &mut TestAppContex
         })
         .unwrap();
     assert!(!dirty, "save failed: {message:?}");
-    let reloaded = probe_opencollection::load_workspace(&fixture).unwrap();
+    let reloaded = restazy_opencollection::load_workspace(&fixture).unwrap();
     assert_eq!(
         reloaded
             .workspace()
@@ -2646,10 +2665,10 @@ fn websocket_url_edits_stay_raw_and_save(cx: &mut TestAppContext) {
     cx.update(Theme::init);
     cx.update(bind_platform_hotkeys);
     let window = cx.open_window(size(px(900.0), px(640.0)), |window, cx| {
-        ProbeApp::new(window, cx)
+        RestazyApp::new(window, cx)
     });
     let fixture = std::env::temp_dir().join(format!(
-        "probe-desktop-websocket-{}-{}.yml",
+        "restazy-desktop-websocket-{}-{}.yml",
         std::process::id(),
         SystemTime::now()
             .duration_since(UNIX_EPOCH)
@@ -2671,7 +2690,7 @@ items:
 ",
     )
     .unwrap();
-    let workspace = probe_opencollection::load_workspace(&fixture).unwrap();
+    let workspace = restazy_opencollection::load_workspace(&fixture).unwrap();
     let key = workspace.requests()[0].key();
     window
         .update(cx, |view, _, cx| {
@@ -2740,7 +2759,7 @@ items:
         })
         .unwrap();
     assert!(!dirty, "save failed: {message:?}");
-    let reloaded = probe_opencollection::load_workspace(&fixture).unwrap();
+    let reloaded = restazy_opencollection::load_workspace(&fixture).unwrap();
     let saved = reloaded
         .workspace()
         .request(reloaded.requests()[0].key())
@@ -2790,10 +2809,10 @@ fn save_shortcut_after_clicking_remove_header_row_persists_removal(cx: &mut Test
 fn workspace_reload_preserves_running_request_execution(cx: &mut TestAppContext) {
     cx.update(Theme::init);
     let window = cx.open_window(size(px(900.0), px(640.0)), |window, cx| {
-        ProbeApp::new(window, cx)
+        RestazyApp::new(window, cx)
     });
     let fixture = writable_environment_fixture("reload-running-execution");
-    let workspace = probe_opencollection::load_workspace(&fixture).unwrap();
+    let workspace = restazy_opencollection::load_workspace(&fixture).unwrap();
     window
         .update(cx, |view, _, cx| {
             view.session_store = None;
@@ -2824,10 +2843,10 @@ fn saving_after_removing_empty_query_parameter_during_in_flight_save_clears_dirt
 ) {
     cx.update(Theme::init);
     let window = cx.open_window(size(px(900.0), px(640.0)), |window, cx| {
-        ProbeApp::new(window, cx)
+        RestazyApp::new(window, cx)
     });
     let fixture = writable_bundled_fixture("save-empty-query-removal");
-    let workspace = probe_opencollection::load_workspace(&fixture).unwrap();
+    let workspace = restazy_opencollection::load_workspace(&fixture).unwrap();
     let key = workspace.requests()[0].key();
     window
         .update(cx, |view, window, cx| {
@@ -2885,7 +2904,7 @@ fn saving_after_removing_empty_query_parameter_during_in_flight_save_clears_dirt
         })
         .unwrap();
     assert!(!dirty, "save failed: {message:?}");
-    let reloaded = probe_opencollection::load_workspace(&fixture).unwrap();
+    let reloaded = restazy_opencollection::load_workspace(&fixture).unwrap();
     let request = reloaded
         .workspace()
         .request(reloaded.requests()[0].key())
@@ -2899,12 +2918,12 @@ fn saving_after_removing_empty_query_parameter_during_in_flight_save_clears_dirt
 fn discarding_a_dirty_tab_restores_the_workspace_request(cx: &mut TestAppContext) {
     cx.update(Theme::init);
     let window = cx.open_window(size(px(900.0), px(640.0)), |window, cx| {
-        ProbeApp::new(window, cx)
+        RestazyApp::new(window, cx)
     });
     let fixture = bundled_fixture()
         .canonicalize()
         .expect("fixture should exist");
-    let workspace = probe_opencollection::load_workspace(&fixture).expect("fixture should load");
+    let workspace = restazy_opencollection::load_workspace(&fixture).expect("fixture should load");
     let key = workspace.requests()[0].key();
     let original_url = workspace
         .workspace()
@@ -2973,10 +2992,10 @@ fn discarding_a_dirty_tab_restores_the_workspace_request(cx: &mut TestAppContext
 fn unsaved_changes_use_the_custom_dialog_and_cancel_preserves_the_tab(cx: &mut TestAppContext) {
     cx.update(Theme::init);
     let window = cx.open_window(size(px(900.0), px(640.0)), |window, cx| {
-        ProbeApp::new(window, cx)
+        RestazyApp::new(window, cx)
     });
     let fixture = writable_bundled_fixture("enter-create-environment");
-    let workspace = probe_opencollection::load_workspace(&fixture).unwrap();
+    let workspace = restazy_opencollection::load_workspace(&fixture).unwrap();
     let key = workspace.requests()[0].key();
     window
         .update(cx, |view, window, cx| {
@@ -3019,7 +3038,7 @@ fn enter_triggers_application_dialog_primary_action(cx: &mut TestAppContext) {
     cx.update(Theme::init);
     cx.update(bind_platform_hotkeys);
     let window = cx.open_window(size(px(900.0), px(640.0)), |window, cx| {
-        ProbeApp::new(window, cx)
+        RestazyApp::new(window, cx)
     });
 
     window
@@ -3048,10 +3067,10 @@ fn enter_triggers_create_environment_dialog_primary_action(cx: &mut TestAppConte
     cx.update(Theme::init);
     cx.update(bind_platform_hotkeys);
     let window = cx.open_window(size(px(900.0), px(640.0)), |window, cx| {
-        ProbeApp::new(window, cx)
+        RestazyApp::new(window, cx)
     });
     let fixture = writable_bundled_fixture("enter-create-environment");
-    let workspace = probe_opencollection::load_workspace(&fixture).unwrap();
+    let workspace = restazy_opencollection::load_workspace(&fixture).unwrap();
 
     window
         .update(cx, |view, window, cx| {
@@ -3095,10 +3114,10 @@ fn destructive_shortcut_triggers_application_dialog_destructive_action(cx: &mut 
     cx.update(Theme::init);
     cx.update(bind_platform_hotkeys);
     let window = cx.open_window(size(px(900.0), px(640.0)), |window, cx| {
-        ProbeApp::new(window, cx)
+        RestazyApp::new(window, cx)
     });
     let fixture = writable_bundled_fixture("destructive-shortcut");
-    let workspace = probe_opencollection::load_workspace(&fixture).unwrap();
+    let workspace = restazy_opencollection::load_workspace(&fixture).unwrap();
     let key = workspace.requests()[0].key();
 
     window
@@ -3138,7 +3157,7 @@ fn application_dialogs_queue_without_repeating_the_same_filesystem_conflict(
 ) {
     cx.update(Theme::init);
     let window = cx.open_window(size(px(900.0), px(640.0)), |window, cx| {
-        ProbeApp::new(window, cx)
+        RestazyApp::new(window, cx)
     });
     let conflict_path = PathBuf::from("collection.yml");
 
@@ -3187,7 +3206,7 @@ fn filesystem_reload_merges_against_disk_baselines_and_use_disk_discards_edits(
     cx: &mut TestAppContext,
 ) {
     cx.update(Theme::init);
-    let window = cx.open_window(size(px(900.0), px(640.0)), ProbeApp::new);
+    let window = cx.open_window(size(px(900.0), px(640.0)), RestazyApp::new);
     let fixture = writable_bundled_fixture("filesystem-reload");
     // Keep the GraphQL body unchanged on disk, so Use Disk must reset a
     // rejected variables draft even though its model value never changed.
@@ -3199,7 +3218,7 @@ fn filesystem_reload_merges_against_disk_baselines_and_use_disk_discards_edits(
             .replacen("http:", "graphql:", 1),
     )
     .unwrap();
-    let workspace = probe_opencollection::load_workspace(&fixture).unwrap();
+    let workspace = restazy_opencollection::load_workspace(&fixture).unwrap();
     let selector = workspace.requests()[0].selector().to_owned();
     let key = workspace.requests()[0].key();
     window
@@ -3231,7 +3250,7 @@ fn filesystem_reload_merges_against_disk_baselines_and_use_disk_discards_edits(
     cx.run_until_parked();
     let source = fs::read_to_string(&fixture).unwrap();
     fs::write(&fixture, source.replacen("method: GET", "method: PATCH", 1)).unwrap();
-    let fresh = probe_opencollection::load_workspace(&fixture).unwrap();
+    let fresh = restazy_opencollection::load_workspace(&fixture).unwrap();
     window
         .update(cx, |view, window, cx| {
             view.reconcile_filesystem_workspace(fresh, BTreeMap::new(), window, cx);
@@ -3253,7 +3272,7 @@ fn filesystem_reload_merges_against_disk_baselines_and_use_disk_discards_edits(
 
     let source = fs::read_to_string(&fixture).unwrap();
     fs::write(&fixture, source.replacen("method: PATCH", "method: PUT", 1)).unwrap();
-    let fresh = probe_opencollection::load_workspace(&fixture).unwrap();
+    let fresh = restazy_opencollection::load_workspace(&fixture).unwrap();
     window
         .update(cx, |view, window, cx| {
             view.reconcile_filesystem_workspace(fresh, BTreeMap::new(), window, cx);
@@ -3294,10 +3313,10 @@ fn filesystem_reload_merges_against_disk_baselines_and_use_disk_discards_edits(
 fn save_conflict_keeps_the_request_dirty_and_visible(cx: &mut TestAppContext) {
     cx.update(Theme::init);
     let window = cx.open_window(size(px(900.0), px(640.0)), |window, cx| {
-        ProbeApp::new(window, cx)
+        RestazyApp::new(window, cx)
     });
     let fixture = writable_bundled_fixture("conflict");
-    let workspace = probe_opencollection::load_workspace(&fixture).unwrap();
+    let workspace = restazy_opencollection::load_workspace(&fixture).unwrap();
     let key = workspace.requests()[0].key();
     window
         .update(cx, |view, window, cx| {
@@ -3340,7 +3359,7 @@ fn save_conflict_keeps_the_request_dirty_and_visible(cx: &mut TestAppContext) {
 fn recent_collection_in_sidebar_loads_the_workspace(cx: &mut TestAppContext) {
     cx.update(Theme::init);
     let window = cx.open_window(size(px(900.0), px(640.0)), |window, cx| {
-        ProbeApp::new(window, cx)
+        RestazyApp::new(window, cx)
     });
     let fixture = bundled_fixture();
     window
@@ -3377,7 +3396,7 @@ fn recent_collection_in_sidebar_loads_the_workspace(cx: &mut TestAppContext) {
 fn recent_collection_can_be_removed_from_the_sidebar(cx: &mut TestAppContext) {
     cx.update(Theme::init);
     let window = cx.open_window(size(px(900.0), px(640.0)), |window, cx| {
-        ProbeApp::new(window, cx)
+        RestazyApp::new(window, cx)
     });
     let fixture = bundled_fixture();
     let next = PathBuf::from("/tmp/next-collection.yml");
@@ -3422,7 +3441,7 @@ fn recent_collection_can_be_removed_from_the_sidebar(cx: &mut TestAppContext) {
 fn removing_the_last_recent_collection_restores_sidebar_focus(cx: &mut TestAppContext) {
     cx.update(Theme::init);
     let window = cx.open_window(size(px(900.0), px(640.0)), |window, cx| {
-        ProbeApp::new(window, cx)
+        RestazyApp::new(window, cx)
     });
     window
         .update(cx, |view, _, cx| {
@@ -3456,7 +3475,7 @@ fn removing_the_last_recent_collection_restores_sidebar_focus(cx: &mut TestAppCo
 fn recent_collection_focus_handles_are_pruned(cx: &mut TestAppContext) {
     cx.update(Theme::init);
     let window = cx.open_window(size(px(900.0), px(640.0)), |window, cx| {
-        ProbeApp::new(window, cx)
+        RestazyApp::new(window, cx)
     });
     let stale = bundled_fixture();
     let current = PathBuf::from("/tmp/current-collection.yml");
@@ -3495,7 +3514,7 @@ fn recent_collection_focus_handles_are_pruned(cx: &mut TestAppContext) {
 fn empty_sidebar_new_collection_creates_and_loads_a_workspace(cx: &mut TestAppContext) {
     cx.update(Theme::init);
     let window = cx.open_window(size(px(900.0), px(640.0)), |window, cx| {
-        ProbeApp::new(window, cx)
+        RestazyApp::new(window, cx)
     });
     window
         .update(cx, |view, _, cx| {
@@ -3506,7 +3525,7 @@ fn empty_sidebar_new_collection_creates_and_loads_a_workspace(cx: &mut TestAppCo
     cx.run_until_parked();
 
     let destination_dir = std::env::temp_dir().join(format!(
-        "probe-desktop-new-{}-{}",
+        "restazy-desktop-new-{}-{}",
         std::process::id(),
         SystemTime::now()
             .duration_since(UNIX_EPOCH)
@@ -3586,7 +3605,7 @@ fn empty_sidebar_new_collection_creates_and_loads_a_workspace(cx: &mut TestAppCo
 fn empty_sidebar_import_menu_lists_postman_and_yaak(cx: &mut TestAppContext) {
     cx.update(Theme::init);
     let window = cx.open_window(size(px(900.0), px(640.0)), |window, cx| {
-        ProbeApp::new(window, cx)
+        RestazyApp::new(window, cx)
     });
     window
         .update(cx, |view, _, cx| {
@@ -3616,7 +3635,7 @@ fn empty_sidebar_import_menu_lists_postman_and_yaak(cx: &mut TestAppContext) {
 fn workspace_switcher_includes_new_collection(cx: &mut TestAppContext) {
     cx.update(Theme::init);
     let window = cx.open_window(size(px(900.0), px(640.0)), |window, cx| {
-        ProbeApp::new(window, cx)
+        RestazyApp::new(window, cx)
     });
     window
         .update(cx, |view, _, cx| {
@@ -3676,13 +3695,13 @@ fn workspace_switcher_includes_new_collection(cx: &mut TestAppContext) {
 fn large_sidebar_virtualizes_rows_and_reveals_the_restored_request(cx: &mut TestAppContext) {
     cx.update(Theme::init);
     let window = cx.open_window(size(px(900.0), px(640.0)), |window, cx| {
-        ProbeApp::new(window, cx)
+        RestazyApp::new(window, cx)
     });
     let fixture = large_fixture()
         .canonicalize()
         .expect("fixture should exist");
     let workspace =
-        probe_opencollection::load_workspace(&fixture).expect("large fixture should load");
+        restazy_opencollection::load_workspace(&fixture).expect("large fixture should load");
     let first = workspace
         .requests()
         .first()
@@ -3766,12 +3785,12 @@ fn large_sidebar_virtualizes_rows_and_reveals_the_restored_request(cx: &mut Test
 fn sidebar_folder_selection_and_search_reveal_behavior(cx: &mut TestAppContext) {
     cx.update(Theme::init);
     let window = cx.open_window(size(px(900.0), px(640.0)), |window, cx| {
-        ProbeApp::new(window, cx)
+        RestazyApp::new(window, cx)
     });
     let fixture = nested_fixture()
         .canonicalize()
         .expect("fixture should exist");
-    let workspace = probe_opencollection::load_workspace(&fixture).expect("fixture should load");
+    let workspace = restazy_opencollection::load_workspace(&fixture).expect("fixture should load");
     let folder = workspace
         .folder_key("items/1")
         .expect("folder should exist");
@@ -3963,12 +3982,12 @@ fn sidebar_folder_selection_and_search_reveal_behavior(cx: &mut TestAppContext) 
 fn restored_active_tab_highlights_matching_sidebar_request(cx: &mut TestAppContext) {
     cx.update(Theme::init);
     let window = cx.open_window(size(px(900.0), px(640.0)), |window, cx| {
-        ProbeApp::new(window, cx)
+        RestazyApp::new(window, cx)
     });
     let fixture = bundled_fixture()
         .canonicalize()
         .expect("fixture should exist");
-    let workspace = probe_opencollection::load_workspace(&fixture).expect("fixture should load");
+    let workspace = restazy_opencollection::load_workspace(&fixture).expect("fixture should load");
     let first = workspace.requests()[0].key();
     let second = workspace.requests()[1].key();
     let first_selector = workspace
@@ -4018,9 +4037,9 @@ fn workspace_reload_preserves_request_section_scroll_after_multiple_remaps(
     cx: &mut TestAppContext,
 ) {
     cx.update(Theme::init);
-    let window = cx.open_window(size(px(900.0), px(640.0)), ProbeApp::new);
+    let window = cx.open_window(size(px(900.0), px(640.0)), RestazyApp::new);
     let fixture = writable_bundled_fixture("reload-scroll-owner-multi");
-    let workspace = probe_opencollection::load_workspace(&fixture).unwrap();
+    let workspace = restazy_opencollection::load_workspace(&fixture).unwrap();
     window
         .update(cx, |view, _, cx| {
             view.session_store = None;
@@ -4060,11 +4079,11 @@ fn workspace_reload_preserves_request_section_scroll_after_multiple_remaps(
 /// Reloads `fixture` as an unchanged disk copy, which assigns every request a
 /// new runtime key, and returns the old-to-new key mapping.
 fn reload_unchanged_fixture(
-    view: &mut ProbeApp,
+    view: &mut RestazyApp,
     fixture: &std::path::Path,
-) -> BTreeMap<probe_core::RequestKey, probe_core::RequestKey> {
+) -> BTreeMap<restazy_core::RequestKey, restazy_core::RequestKey> {
     let old = view.loaded_workspace.as_ref().unwrap();
-    let fresh = probe_opencollection::load_workspace(fixture).unwrap();
+    let fresh = restazy_opencollection::load_workspace(fixture).unwrap();
     let selector_remaps = old
         .requests()
         .iter()
@@ -4091,9 +4110,9 @@ fn http_completion_after_reload_shows_the_response_for_the_remapped_request(
     cx: &mut TestAppContext,
 ) {
     cx.update(Theme::init);
-    let window = cx.open_window(size(px(900.0), px(640.0)), ProbeApp::new);
+    let window = cx.open_window(size(px(900.0), px(640.0)), RestazyApp::new);
     let fixture = writable_bundled_fixture("reload-http-completion");
-    let workspace = probe_opencollection::load_workspace(&fixture).unwrap();
+    let workspace = restazy_opencollection::load_workspace(&fixture).unwrap();
     let old_key = workspace.requests()[0].key();
     window
         .update(cx, |view, _, cx| {
@@ -4127,9 +4146,9 @@ fn http_completion_after_reload_shows_the_response_for_the_remapped_request(
 #[gpui_kit::test]
 fn response_jobs_running_across_reloads_finish_on_the_remapped_request(cx: &mut TestAppContext) {
     cx.update(Theme::init);
-    let window = cx.open_window(size(px(900.0), px(640.0)), ProbeApp::new);
+    let window = cx.open_window(size(px(900.0), px(640.0)), RestazyApp::new);
     let fixture = writable_bundled_fixture("reload-response-jobs");
-    let workspace = probe_opencollection::load_workspace(&fixture).unwrap();
+    let workspace = restazy_opencollection::load_workspace(&fixture).unwrap();
     let first_key = workspace.requests()[0].key();
     let mut response = tab_response();
     response.body = format!(
@@ -4193,9 +4212,9 @@ fn response_jobs_running_across_reloads_finish_on_the_remapped_request(cx: &mut 
 #[gpui_kit::test]
 fn send_and_save_picker_follows_the_request_across_reloads(cx: &mut TestAppContext) {
     cx.update(Theme::init);
-    let window = cx.open_window(size(px(900.0), px(640.0)), ProbeApp::new);
+    let window = cx.open_window(size(px(900.0), px(640.0)), RestazyApp::new);
     let fixture = writable_bundled_fixture("reload-send-and-save");
-    let workspace = probe_opencollection::load_workspace(&fixture).unwrap();
+    let workspace = restazy_opencollection::load_workspace(&fixture).unwrap();
     let old_key = workspace.requests()[0].key();
     window
         .update(cx, |view, window, cx| {
@@ -4234,7 +4253,7 @@ fn send_and_save_sends_the_remapped_request_when_a_path_is_chosen_after_reload(
     cx: &mut TestAppContext,
 ) {
     cx.update(Theme::init);
-    let window = cx.open_window(size(px(900.0), px(640.0)), ProbeApp::new);
+    let window = cx.open_window(size(px(900.0), px(640.0)), RestazyApp::new);
     let fixture = writable_bundled_fixture("reload-send-and-save-chosen");
     // The address refuses connections, so the send fails without network I/O
     // and nothing is written to the destination.
@@ -4245,7 +4264,7 @@ fn send_and_save_sends_the_remapped_request_when_a_path_is_chosen_after_reload(
             .replace("https://api.example.com/pets", "http://127.0.0.1:1/pets"),
     )
     .unwrap();
-    let workspace = probe_opencollection::load_workspace(&fixture).unwrap();
+    let workspace = restazy_opencollection::load_workspace(&fixture).unwrap();
     let old_key = workspace.requests()[0].key();
     assert_eq!(
         workspace
@@ -4257,7 +4276,7 @@ fn send_and_save_sends_the_remapped_request_when_a_path_is_chosen_after_reload(
         Some("http://127.0.0.1:1/pets")
     );
     let destination = std::env::temp_dir().join(format!(
-        "probe-reload-send-and-save-{}.bin",
+        "restazy-reload-send-and-save-{}.bin",
         std::process::id()
     ));
     // The execution runtime wakes GPUI tasks from Tokio threads.
@@ -4317,9 +4336,9 @@ fn send_and_save_sends_the_remapped_request_when_a_path_is_chosen_after_reload(
 #[gpui_kit::test]
 fn switching_collections_discards_open_send_and_save_targets(cx: &mut TestAppContext) {
     cx.update(Theme::init);
-    let window = cx.open_window(size(px(900.0), px(640.0)), ProbeApp::new);
+    let window = cx.open_window(size(px(900.0), px(640.0)), RestazyApp::new);
     let fixture = bundled_fixture().canonicalize().unwrap();
-    let workspace = probe_opencollection::load_workspace(&fixture).unwrap();
+    let workspace = restazy_opencollection::load_workspace(&fixture).unwrap();
     let key = workspace.requests()[0].key();
     window
         .update(cx, |view, window, cx| {
@@ -4327,12 +4346,12 @@ fn switching_collections_discards_open_send_and_save_targets(cx: &mut TestAppCon
             view.set_workspace(fixture.clone(), workspace);
             view.choose_send_and_save(key, window, cx);
             assert!(!view.send_and_save_targets.is_empty());
-            let other = probe_opencollection::load_workspace(&fixture).unwrap();
+            let other = restazy_opencollection::load_workspace(&fixture).unwrap();
             view.set_workspace(fixture, other);
             assert!(view.send_and_save_targets.is_empty());
         })
         .unwrap();
-    cx.simulate_new_path_selection(|_| Some(std::env::temp_dir().join("probe-unused.bin")));
+    cx.simulate_new_path_selection(|_| Some(std::env::temp_dir().join("restazy-unused.bin")));
     cx.run_until_parked();
     window
         .update(cx, |view, _, _| assert!(view.execution_service.is_none()))
@@ -4342,9 +4361,9 @@ fn switching_collections_discards_open_send_and_save_targets(cx: &mut TestAppCon
 #[gpui_kit::test]
 fn send_and_save_does_not_send_a_request_removed_by_reload(cx: &mut TestAppContext) {
     cx.update(Theme::init);
-    let window = cx.open_window(size(px(900.0), px(640.0)), ProbeApp::new);
+    let window = cx.open_window(size(px(900.0), px(640.0)), RestazyApp::new);
     let fixture = writable_bundled_fixture("reload-send-and-save-removed");
-    let workspace = probe_opencollection::load_workspace(&fixture).unwrap();
+    let workspace = restazy_opencollection::load_workspace(&fixture).unwrap();
     let key = workspace.requests()[0].key();
     window
         .update(cx, |view, window, cx| {
@@ -4352,13 +4371,13 @@ fn send_and_save_does_not_send_a_request_removed_by_reload(cx: &mut TestAppConte
             view.set_workspace(fixture.clone(), workspace);
             view.select_request(key, cx);
             view.choose_send_and_save(key, window, cx);
-            let fresh = probe_opencollection::load_workspace(&fixture).unwrap();
+            let fresh = restazy_opencollection::load_workspace(&fixture).unwrap();
             view.install_reloaded_workspace(fresh, Vec::new(), &BTreeMap::new(), &BTreeMap::new());
             assert!(view.send_and_save_targets.is_empty());
         })
         .unwrap();
     assert!(cx.did_prompt_for_new_path());
-    cx.simulate_new_path_selection(|_| Some(std::env::temp_dir().join("probe-unused.bin")));
+    cx.simulate_new_path_selection(|_| Some(std::env::temp_dir().join("restazy-unused.bin")));
     cx.run_until_parked();
 
     window
@@ -4395,8 +4414,8 @@ fn committed_documentation_save_keeps_drafts_until_recovery_integrates(cx: &mut 
         let path = writable_documentation_fixture(&format!(
             "documentation-recovery-{folder}-{reload_fails}-{later_edit}"
         ));
-        let workspace = probe_opencollection::load_workspace(&path).unwrap();
-        let replacement = probe_opencollection::load_workspace(&path).unwrap();
+        let workspace = restazy_opencollection::load_workspace(&path).unwrap();
+        let replacement = restazy_opencollection::load_workspace(&path).unwrap();
         let target = if folder {
             OverviewTarget::Folder("items/0".to_owned())
         } else {
@@ -4408,7 +4427,7 @@ fn committed_documentation_save_keeps_drafts_until_recovery_integrates(cx: &mut 
             path.clone()
         };
         let window = cx.open_window(size(px(900.0), px(640.0)), |window, cx| {
-            ProbeApp::new(window, cx)
+            RestazyApp::new(window, cx)
         });
         let (previous, original) = window
             .update(cx, |view, window, cx| {
@@ -4441,7 +4460,7 @@ fn committed_documentation_save_keeps_drafts_until_recovery_integrates(cx: &mut 
             })
             .unwrap();
         cx.run_until_parked();
-        let disk = probe_opencollection::load_workspace(&path).unwrap();
+        let disk = restazy_opencollection::load_workspace(&path).unwrap();
         let disk_docs = if folder {
             disk.workspace()
                 .folder(disk.folder_key("items/0").unwrap())
@@ -4519,11 +4538,11 @@ fn documentation_editors_save_preserve_media_types_and_keep_later_edits_dirty(
 ) {
     cx.update(Theme::init);
     let window = cx.open_window(size(px(1000.0), px(1000.0)), |window, cx| {
-        ProbeApp::new(window, cx)
+        RestazyApp::new(window, cx)
     });
     cx.update(bind_platform_hotkeys);
     let path = writable_documentation_fixture("documentation-editors");
-    let workspace = probe_opencollection::load_workspace(&path).unwrap();
+    let workspace = restazy_opencollection::load_workspace(&path).unwrap();
     let folder = workspace.folder_key("items/0").unwrap();
     let request = workspace.request_key("items/0/items/0").unwrap();
     let original_source = fs::read_to_string(&path).unwrap();
@@ -4588,10 +4607,10 @@ fn documentation_editors_save_preserve_media_types_and_keep_later_edits_dirty(
         })
         .unwrap();
     visual.run_until_parked();
-    let saved = probe_opencollection::load_workspace(&path).unwrap();
+    let saved = restazy_opencollection::load_workspace(&path).unwrap();
     assert_eq!(
         saved.workspace().metadata().docs,
-        Some(probe_core::Documentation::Content {
+        Some(restazy_core::Documentation::Content {
             content: "Edited collection guide".into(),
             media_type: "text/markdown".into()
         })
@@ -4677,10 +4696,10 @@ fn documentation_editors_save_preserve_media_types_and_keep_later_edits_dirty(
 fn documentation_close_prompts_and_save_failures_preserve_drafts(cx: &mut TestAppContext) {
     cx.update(Theme::init);
     let window = cx.open_window(size(px(900.0), px(640.0)), |window, cx| {
-        ProbeApp::new(window, cx)
+        RestazyApp::new(window, cx)
     });
     let path = writable_documentation_fixture("documentation-close");
-    let workspace = probe_opencollection::load_workspace(&path).unwrap();
+    let workspace = restazy_opencollection::load_workspace(&path).unwrap();
     window
         .update(cx, |view, window, cx| {
             view.session_store = None;
@@ -4732,7 +4751,7 @@ fn documentation_close_prompts_and_save_failures_preserve_drafts(cx: &mut TestAp
                 .unwrap()
                 .replace("content: Collection guide", "content: External guide");
             fs::write(&path, &external).unwrap();
-            let fresh = probe_opencollection::load_workspace(&path).unwrap();
+            let fresh = restazy_opencollection::load_workspace(&path).unwrap();
             view.reconcile_filesystem_workspace(fresh, BTreeMap::new(), window, cx);
             view.save_active_editor(window, cx);
             assert!(
@@ -4767,8 +4786,8 @@ fn documentation_close_prompts_and_save_failures_preserve_drafts(cx: &mut TestAp
 }
 
 fn wait_for_shortcut_request(
-    window: gpui_kit::WindowHandle<ProbeApp>,
-    key: probe_core::RequestKey,
+    window: gpui_kit::WindowHandle<RestazyApp>,
+    key: restazy_core::RequestKey,
     cx: &mut TestAppContext,
 ) {
     let deadline = std::time::Instant::now() + Duration::from_secs(5);
@@ -5004,8 +5023,8 @@ fn send_request_shortcut_does_not_duplicate_when_already_running(cx: &mut TestAp
 
 #[gpui_kit::test]
 fn send_request_shortcut_from_body_editor_preserves_multiline_body(cx: &mut TestAppContext) {
-    let body_text = |view: &ProbeApp| {
-        let Some(probe_core::RequestBody::Single(probe_core::Body::Raw(raw))) =
+    let body_text = |view: &RestazyApp| {
+        let Some(restazy_core::RequestBody::Single(restazy_core::Body::Raw(raw))) =
             view.active_request().unwrap().http_body()
         else {
             panic!("expected a raw body");
@@ -5016,9 +5035,9 @@ fn send_request_shortcut_from_body_editor_preserves_multiline_body(cx: &mut Test
     cx.executor().allow_parking();
     cx.update(Theme::init);
     cx.update(bind_platform_hotkeys);
-    let window = cx.open_window(size(px(900.0), px(640.0)), ProbeApp::new);
+    let window = cx.open_window(size(px(900.0), px(640.0)), RestazyApp::new);
     let fixture = bundled_fixture().canonicalize().unwrap();
-    let workspace = probe_opencollection::load_workspace(&fixture).unwrap();
+    let workspace = restazy_opencollection::load_workspace(&fixture).unwrap();
     let request_key = workspace.requests()[0].key();
     window
         .update(cx, |view, _, cx| {
@@ -5078,11 +5097,11 @@ fn send_request_shortcut_from_body_editor_preserves_multiline_body(cx: &mut Test
 fn certificate_overrides_follow_reloaded_tabs_without_persistence_or_dirty_state(
     cx: &mut TestAppContext,
 ) {
-    use probe_application::CertificateOverride;
+    use restazy_application::CertificateOverride;
     cx.update(Theme::init);
-    let window = cx.open_window(size(px(900.0), px(640.0)), ProbeApp::new);
+    let window = cx.open_window(size(px(900.0), px(640.0)), RestazyApp::new);
     let fixture = writable_environment_fixture("reload-certificate-override");
-    let workspace = probe_opencollection::load_workspace(&fixture).unwrap();
+    let workspace = restazy_opencollection::load_workspace(&fixture).unwrap();
     let original = fs::read(&fixture).unwrap();
     window
         .update(cx, |view, _, cx| {
@@ -5137,14 +5156,14 @@ fn destination_dialogs_select_with_enter_and_submit_with_modified_enter(cx: &mut
     cx.update(bind_platform_hotkeys);
     for mode in ["http", "graphql", "folder", "save"] {
         for focus_tree in [false, true] {
-            let window = cx.open_window(size(px(900.0), px(640.0)), ProbeApp::new);
+            let window = cx.open_window(size(px(900.0), px(640.0)), RestazyApp::new);
             let fixture = writable_structure_fixture(&format!("destination-{mode}-{focus_tree}"));
             let mut source = fs::read_to_string(&fixture).unwrap();
             source.push_str(
                 "      - info:\n          name: Child\n          type: folder\n        items: []\n",
             );
             fs::write(&fixture, source).unwrap();
-            let workspace = probe_opencollection::load_workspace(&fixture).unwrap();
+            let workspace = restazy_opencollection::load_workspace(&fixture).unwrap();
             let child_selector = "items/1/items/1";
             let child = workspace.folder_key(child_selector).unwrap();
             window
@@ -5154,19 +5173,19 @@ fn destination_dialogs_select_with_enter_and_submit_with_modified_enter(cx: &mut
                     view.select_tree_item(WorkspaceItemRef::Folder(child), cx);
                     match mode {
                         "http" => view.open_create_request_dialog(
-                            probe_core::RequestProtocol::Http,
+                            restazy_core::RequestProtocol::Http,
                             window,
                             cx,
                         ),
                         "graphql" => view.open_create_request_dialog(
-                            probe_core::RequestProtocol::Graphql,
+                            restazy_core::RequestProtocol::Graphql,
                             window,
                             cx,
                         ),
                         "folder" => view.open_create_folder_dialog(window, cx),
                         "save" => {
                             view.new_detached_request(
-                                probe_core::RequestProtocol::Http,
+                                restazy_core::RequestProtocol::Http,
                                 window,
                                 cx,
                             );
@@ -5274,7 +5293,7 @@ fn destination_dialogs_select_with_enter_and_submit_with_modified_enter(cx: &mut
                     );
                 })
                 .unwrap();
-            let loaded = probe_opencollection::load_workspace(&fixture).unwrap();
+            let loaded = restazy_opencollection::load_workspace(&fixture).unwrap();
             let child = loaded.folder_key(child_selector).unwrap();
             let children = &loaded.workspace().folder(child).unwrap().children;
             assert_eq!(children.len(), 1, "{mode}: created in the selected folder");
@@ -5295,8 +5314,8 @@ fn destination_dialogs_select_with_enter_and_submit_with_modified_enter(cx: &mut
 fn removed_move_shortcut_does_not_open_a_dialog(cx: &mut TestAppContext) {
     cx.update(Theme::init);
     cx.update(bind_platform_hotkeys);
-    let window = cx.open_window(size(px(900.0), px(640.0)), ProbeApp::new);
-    let workspace = probe_opencollection::load_workspace(nested_fixture()).unwrap();
+    let window = cx.open_window(size(px(900.0), px(640.0)), RestazyApp::new);
+    let workspace = restazy_opencollection::load_workspace(nested_fixture()).unwrap();
     let request = workspace.request_key("items/0").unwrap();
     window
         .update(cx, |view, window, cx| {
@@ -5319,7 +5338,7 @@ fn removed_move_shortcut_does_not_open_a_dialog(cx: &mut TestAppContext) {
 fn application_dialog_buttons_display_their_submit_shortcuts(cx: &mut TestAppContext) {
     cx.update(Theme::init);
     cx.update(bind_platform_hotkeys);
-    let window = cx.open_window(size(px(900.0), px(640.0)), ProbeApp::new);
+    let window = cx.open_window(size(px(900.0), px(640.0)), RestazyApp::new);
     let preview = inspect_postman_source(postman_fixture("collection-lossy.json")).unwrap();
     for (dialog, selector) in [
         (
@@ -5390,9 +5409,9 @@ fn application_dialog_buttons_display_their_submit_shortcuts(cx: &mut TestAppCon
 fn rename_keeps_plain_enter_submission_without_a_destination_tree(cx: &mut TestAppContext) {
     cx.update(Theme::init);
     cx.update(bind_platform_hotkeys);
-    let window = cx.open_window(size(px(900.0), px(640.0)), ProbeApp::new);
+    let window = cx.open_window(size(px(900.0), px(640.0)), RestazyApp::new);
     let fixture = writable_structure_fixture("rename-enter-no-tree");
-    let loaded = probe_opencollection::load_workspace(&fixture).unwrap();
+    let loaded = restazy_opencollection::load_workspace(&fixture).unwrap();
     let request = loaded.request_key("items/0").unwrap();
     window
         .update(cx, |view, window, cx| {
@@ -5411,7 +5430,7 @@ fn rename_keeps_plain_enter_submission_without_a_destination_tree(cx: &mut TestA
     visual.simulate_keystrokes("enter");
     visual.run_until_parked();
     cx.run_until_parked();
-    let loaded = probe_opencollection::load_workspace(&fixture).unwrap();
+    let loaded = restazy_opencollection::load_workspace(&fixture).unwrap();
     let request = loaded.request_key("items/0").unwrap();
     assert_eq!(
         loaded
@@ -5427,7 +5446,7 @@ fn rename_keeps_plain_enter_submission_without_a_destination_tree(cx: &mut TestA
 
 #[test]
 fn destination_root_does_not_add_depth_to_top_level_folders() {
-    let loaded = probe_opencollection::load_workspace(nested_fixture()).unwrap();
+    let loaded = restazy_opencollection::load_workspace(nested_fixture()).unwrap();
     let workspace = loaded.workspace();
     let folder = loaded.folder_key("items/1").unwrap();
     let mut sidebar_rows = Vec::new();
@@ -5496,9 +5515,9 @@ fn destination_dialogs_reveal_selection_and_reset_scroll(cx: &mut TestAppContext
             directory.path().to_path_buf()
         };
         for mode in ["http", "graphql", "folder", "save", "curl"] {
-            let workspace = probe_opencollection::load_workspace(&workspace_path).unwrap();
+            let workspace = restazy_opencollection::load_workspace(&workspace_path).unwrap();
             let selected = workspace.folder_key(&selector).unwrap();
-            let window = cx.open_window(size(px(900.0), px(800.0)), ProbeApp::new);
+            let window = cx.open_window(size(px(900.0), px(800.0)), RestazyApp::new);
             window
                 .update(cx, |view, window, cx| {
                     view.session_store = None;
@@ -5506,12 +5525,12 @@ fn destination_dialogs_reveal_selection_and_reset_scroll(cx: &mut TestAppContext
                     view.select_tree_item(WorkspaceItemRef::Folder(selected), cx);
                     match mode {
                         "http" => view.open_create_request_dialog(
-                            probe_core::RequestProtocol::Http,
+                            restazy_core::RequestProtocol::Http,
                             window,
                             cx,
                         ),
                         "graphql" => view.open_create_request_dialog(
-                            probe_core::RequestProtocol::Graphql,
+                            restazy_core::RequestProtocol::Graphql,
                             window,
                             cx,
                         ),
@@ -5519,7 +5538,7 @@ fn destination_dialogs_reveal_selection_and_reset_scroll(cx: &mut TestAppContext
                         "curl" => view.open_curl_import_dialog(window, cx),
                         "save" => {
                             view.new_detached_request(
-                                probe_core::RequestProtocol::Http,
+                                restazy_core::RequestProtocol::Http,
                                 window,
                                 cx,
                             );
@@ -5631,9 +5650,9 @@ fn destination_dialogs_reveal_selection_and_reset_scroll(cx: &mut TestAppContext
 #[gpui_kit::test]
 fn filesystem_reload_detaches_stale_folder_state(cx: &mut TestAppContext) {
     cx.update(Theme::init);
-    let window = cx.open_window(size(px(900.0), px(640.0)), ProbeApp::new);
+    let window = cx.open_window(size(px(900.0), px(640.0)), RestazyApp::new);
     let path = writable_documentation_fixture("stale-folder-state");
-    let workspace = probe_opencollection::load_workspace(&path).unwrap();
+    let workspace = restazy_opencollection::load_workspace(&path).unwrap();
     window.update(cx, |view, window, cx| {
         view.session_store = None;
         let folder = workspace.folder_key("items/0").unwrap();
@@ -5651,14 +5670,14 @@ fn filesystem_reload_detaches_stale_folder_state(cx: &mut TestAppContext) {
         // Identical documentation deliberately defeats content-only conflict checks.
         let inserted = source.replacen("items:\n", "items:\n  - info:\n      name: Inserted\n      type: folder\n    docs: folder docs text\n", 1);
         fs::write(&path, &inserted).unwrap();
-        let fresh = probe_opencollection::load_workspace(&path).unwrap();
+        let fresh = restazy_opencollection::load_workspace(&path).unwrap();
         assert!(view.reconcile_filesystem_workspace(fresh, BTreeMap::new(), window, cx));
         assert!(view.structure_dialog.is_none());
         assert!(view.shell.overview_tabs().next().is_none());
         assert!(view.shell.collapsed_folders().next().is_none());
         let (target, draft) = view.overview_drafts.iter().next().unwrap();
         assert!(matches!(target, OverviewTarget::DetachedFolder(_)));
-        assert_eq!(draft.current.docs, Some(probe_core::Documentation::Text("Keep my unsaved text".into())));
+        assert_eq!(draft.current.docs, Some(restazy_core::Documentation::Text("Keep my unsaved text".into())));
         assert!(draft.is_dirty());
         assert!(matches!(view.pending_close, Some(PendingClose::Overview(OverviewTarget::DetachedFolder(_)))));
         assert!(view.start_documentation_save(window, cx).is_break());
@@ -5672,20 +5691,20 @@ fn filesystem_reload_detaches_stale_folder_state(cx: &mut TestAppContext) {
 #[gpui_kit::test]
 fn filesystem_reload_checks_folder_destination_identity(cx: &mut TestAppContext) {
     cx.update(Theme::init);
-    let window = cx.open_window(size(px(900.0), px(640.0)), ProbeApp::new);
+    let window = cx.open_window(size(px(900.0), px(640.0)), RestazyApp::new);
     let path = writable_documentation_fixture("stale-folder-destination");
     window
         .update(cx, |view, window, cx| {
             view.session_store = None;
             view.set_workspace(
                 path.clone(),
-                probe_opencollection::load_workspace(&path).unwrap(),
+                restazy_opencollection::load_workspace(&path).unwrap(),
             );
-            view.new_detached_request(probe_core::RequestProtocol::Http, window, cx);
+            view.new_detached_request(restazy_core::RequestProtocol::Http, window, cx);
             let key = view.shell.active_tab().unwrap();
             view.open_save_detached_request_dialog(key, window, cx);
             view.structure_dialog.as_mut().unwrap().parent = "items/0".into();
-            let fresh = probe_opencollection::load_workspace(&path).unwrap();
+            let fresh = restazy_opencollection::load_workspace(&path).unwrap();
             assert!(view.reconcile_filesystem_workspace(fresh, BTreeMap::new(), window, cx));
             assert_eq!(view.structure_dialog.as_ref().unwrap().parent, "items/0");
             let source = fs::read_to_string(&path).unwrap().replace("\r\n", "\n");
@@ -5695,7 +5714,7 @@ fn filesystem_reload_checks_folder_destination_identity(cx: &mut TestAppContext)
                 1,
             );
             fs::write(&path, inserted).unwrap();
-            let fresh = probe_opencollection::load_workspace(&path).unwrap();
+            let fresh = restazy_opencollection::load_workspace(&path).unwrap();
             assert!(view.reconcile_filesystem_workspace(fresh, BTreeMap::new(), window, cx));
             assert!(view.structure_dialog.is_none());
             assert!(
@@ -5710,9 +5729,9 @@ fn filesystem_reload_checks_folder_destination_identity(cx: &mut TestAppContext)
 #[gpui_kit::test]
 fn filesystem_echo_reload_keeps_request_rename_dialog(cx: &mut TestAppContext) {
     cx.update(Theme::init);
-    let window = cx.open_window(size(px(900.0), px(640.0)), ProbeApp::new);
+    let window = cx.open_window(size(px(900.0), px(640.0)), RestazyApp::new);
     let path = bundled_fixture().canonicalize().unwrap();
-    let workspace = probe_opencollection::load_workspace(&path).unwrap();
+    let workspace = restazy_opencollection::load_workspace(&path).unwrap();
     let key = workspace.requests()[0].key();
     let selector = workspace.request_selector(key).unwrap().to_owned();
     window
@@ -5722,11 +5741,11 @@ fn filesystem_echo_reload_keeps_request_rename_dialog(cx: &mut TestAppContext) {
             view.selected_tree_item = Some(WorkspaceItemRef::Request(key));
             view.open_rename_dialog(window, cx);
             view.structure_dialog.as_mut().unwrap().name = "Pending rename".into();
-            let fresh = probe_opencollection::load_workspace(&path).unwrap();
+            let fresh = restazy_opencollection::load_workspace(&path).unwrap();
             assert!(view.reconcile_filesystem_workspace(fresh, BTreeMap::new(), window, cx));
             // Also cover installation with no selector remaps at all: normal
             // reconciliation may supply identity mappings for unchanged requests.
-            let fresh = probe_opencollection::load_workspace(&path).unwrap();
+            let fresh = restazy_opencollection::load_workspace(&path).unwrap();
             view.install_reloaded_workspace(fresh, Vec::new(), &BTreeMap::new(), &BTreeMap::new());
             view.remap_structure_dialog(&BTreeMap::new());
             let dialog = view.structure_dialog.as_ref().expect("request Rename survives an echo reload");
@@ -5739,7 +5758,7 @@ fn filesystem_echo_reload_keeps_request_rename_dialog(cx: &mut TestAppContext) {
 #[gpui_kit::test]
 fn filesystem_reload_cancels_request_rename_when_selector_is_reused(cx: &mut TestAppContext) {
     cx.update(Theme::init);
-    let window = cx.open_window(size(px(900.0), px(640.0)), ProbeApp::new);
+    let window = cx.open_window(size(px(900.0), px(640.0)), RestazyApp::new);
     let directory = tempfile::tempdir().unwrap();
     let path = directory.path().join("collection.yml");
     let header = "opencollection: 1.0.0\ninfo: {name: Rename}\nbundled: true\nitems:\n";
@@ -5747,7 +5766,7 @@ fn filesystem_reload_cancels_request_rename_when_selector_is_reused(cx: &mut Tes
         "  - info: {name: First, type: http}\n    http: {method: GET, url: 'https://first.test'}\n";
     let second = "  - info: {name: Second, type: http}\n    http: {method: GET, url: 'https://second.test'}\n";
     fs::write(&path, format!("{header}{first}{second}")).unwrap();
-    let workspace = probe_opencollection::load_workspace(&path).unwrap();
+    let workspace = restazy_opencollection::load_workspace(&path).unwrap();
     let key = workspace.request_key("items/0").unwrap();
     window
         .update(cx, |view, window, cx| {
@@ -5757,7 +5776,7 @@ fn filesystem_reload_cancels_request_rename_when_selector_is_reused(cx: &mut Tes
             view.open_rename_dialog(window, cx);
             assert!(view.structure_dialog.is_some());
             fs::write(&path, format!("{header}{second}")).unwrap();
-            let fresh = probe_opencollection::load_workspace(&path).unwrap();
+            let fresh = restazy_opencollection::load_workspace(&path).unwrap();
             assert_eq!(
                 fresh
                     .workspace()
@@ -5780,13 +5799,13 @@ fn filesystem_reload_cancels_request_rename_when_selector_is_reused(cx: &mut Tes
 #[gpui_kit::test]
 fn filesystem_reload_remaps_active_and_queued_unsaved_folder_prompts(cx: &mut TestAppContext) {
     cx.update(Theme::init);
-    let window = cx.open_window(size(px(900.0), px(640.0)), ProbeApp::new);
+    let window = cx.open_window(size(px(900.0), px(640.0)), RestazyApp::new);
     let directory = tempfile::tempdir().unwrap();
     let path = directory.path().join("collection.yml");
     let source = include_str!("../../../../../tests/fixtures/opencollection/documentation.yml")
         .replace("\r\n", "\n");
     fs::write(&path, &source).unwrap();
-    let workspace = probe_opencollection::load_workspace(&path).unwrap();
+    let workspace = restazy_opencollection::load_workspace(&path).unwrap();
     window
         .update(cx, |view, window, cx| {
             view.session_store = None;
@@ -5810,7 +5829,7 @@ fn filesystem_reload_remaps_active_and_queued_unsaved_folder_prompts(cx: &mut Te
                 1,
             );
             fs::write(&path, &external).unwrap();
-            let fresh = probe_opencollection::load_workspace(&path).unwrap();
+            let fresh = restazy_opencollection::load_workspace(&path).unwrap();
             assert!(view.reconcile_filesystem_workspace(fresh, BTreeMap::new(), window, cx));
             for dialog in view
                 .application_dialog

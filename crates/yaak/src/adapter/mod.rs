@@ -5,7 +5,7 @@ use std::{
     path::{Path, PathBuf},
 };
 
-use probe_core::{Collection, ImportDiagnostic, lossy_import_diagnostic_count};
+use restazy_core::{Collection, ImportDiagnostic, lossy_import_diagnostic_count};
 use serde::Deserialize;
 use serde_json::{Map, Value};
 
@@ -68,7 +68,7 @@ impl YaakImportPreview {
             .collect()
     }
 
-    /// Converts one workspace into Probe's domain model.
+    /// Converts one workspace into Restazy's domain model.
     ///
     /// When `allow_partial` is false, any lossy diagnostic rejects the conversion.
     pub fn convert(

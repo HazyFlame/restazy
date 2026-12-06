@@ -1,4 +1,4 @@
-use probe_core::client_certificate_domain_matches;
+use restazy_core::client_certificate_domain_matches;
 
 #[test]
 fn hostname_globs_are_literal_anchored_case_insensitive_and_port_aware() {

@@ -10,7 +10,7 @@ use serde_json::json;
 
 use crate::{CONFIGURATION_EXIT_CODE, CliError, CommandOutput, PERSISTENCE_EXIT_CODE, version};
 
-const SKILL: &str = include_str!("../../../.agents/skills/probe/SKILL.md");
+const SKILL: &str = include_str!("../../../.agents/skills/restazy/SKILL.md");
 const CLI_REFERENCE: &str = include_str!("../../../docs/CLI.md");
 
 pub(crate) fn install(force: bool) -> Result<CommandOutput, CliError> {
@@ -30,7 +30,7 @@ fn install_at(home: Option<&Path>, force: bool) -> Result<CommandOutput, CliErro
         })?;
     let agents = home.join(".agents");
     let skills = agents.join("skills");
-    let destination = skills.join("probe");
+    let destination = skills.join("restazy");
     for directory in [&agents, &skills] {
         ensure_directory(directory)?;
     }
@@ -186,7 +186,7 @@ mod tests {
         fn new() -> Self {
             static NEXT: AtomicU64 = AtomicU64::new(0);
             let path = std::env::temp_dir().join(format!(
-                "probe-agent-test-{}-{}",
+                "restazy-agent-test-{}-{}",
                 std::process::id(),
                 NEXT.fetch_add(1, Ordering::Relaxed)
             ));
@@ -195,7 +195,7 @@ mod tests {
         }
 
         fn skill(&self) -> PathBuf {
-            self.0.join(".agents").join("skills").join("probe")
+            self.0.join(".agents").join("skills").join("restazy")
         }
 
         fn install(&self, force: bool) -> Result<CommandOutput, CliError> {
@@ -241,7 +241,7 @@ mod tests {
         let repository = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
         assert_eq!(
             fs::read(home.skill().join("SKILL.md")).unwrap(),
-            fs::read(repository.join(".agents/skills/probe/SKILL.md")).unwrap()
+            fs::read(repository.join(".agents/skills/restazy/SKILL.md")).unwrap()
         );
         assert_eq!(
             fs::read(home.skill().join("references/cli.md")).unwrap(),

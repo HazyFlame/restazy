@@ -96,7 +96,7 @@ fn create_recovery_snapshots(
             "ordering transaction paths do not share a recovery directory".to_owned(),
         )
     })?;
-    let directory = common.join(format!(".probe-recovery-{suffix}"));
+    let directory = common.join(format!(".restazy-recovery-{suffix}"));
     fs::create_dir(&directory).map_err(|source| io_error(&directory, source))?;
     let mut snapshots = RecoverySnapshots {
         directory: Some(directory.clone()),

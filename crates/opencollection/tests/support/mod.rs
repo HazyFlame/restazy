@@ -47,7 +47,7 @@ pub fn temporary_path(suffix: &str) -> TemporaryPath {
         .expect("system clock should be after the Unix epoch")
         .as_nanos();
     TemporaryPath(std::env::temp_dir().join(format!(
-        "probe-persistence-{}-{unique}-{sequence}-{suffix}",
+        "restazy-persistence-{}-{unique}-{sequence}-{suffix}",
         std::process::id()
     )))
 }

@@ -1,6 +1,6 @@
 use std::{io::Read, path::PathBuf};
 
-use probe_opencollection::{LoadedWorkspace, load_workspace, load_workspace_from_str};
+use restazy_opencollection::{LoadedWorkspace, load_workspace, load_workspace_from_str};
 
 use crate::CliError;
 

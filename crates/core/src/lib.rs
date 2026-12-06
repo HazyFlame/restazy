@@ -1,7 +1,7 @@
-//! Shared domain models and business rules for Probe.
+//! Shared domain models and business rules for Restazy.
 //!
 //! These models describe domain concepts and deliberately contain no YAML or
-//! serialization concerns. Use-case coordination lives in `probe-application`.
+//! serialization concerns. Use-case coordination lives in `restazy-application`.
 
 #![forbid(unsafe_code)]
 

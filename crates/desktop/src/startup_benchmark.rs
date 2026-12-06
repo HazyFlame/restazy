@@ -13,7 +13,7 @@ pub(crate) struct StartupBenchmark {
 impl Global for StartupBenchmark {}
 
 pub(crate) fn directory() -> Option<PathBuf> {
-    std::env::var_os("PROBE_STARTUP_BENCHMARK_DIR").map(PathBuf::from)
+    std::env::var_os("RESTAZY_STARTUP_BENCHMARK_DIR").map(PathBuf::from)
 }
 
 impl StartupBenchmark {
@@ -35,7 +35,7 @@ pub(crate) fn restored(cx: &mut App) {
 
 pub(crate) fn failed(error: &str, cx: &mut App) {
     if cx.has_global::<StartupBenchmark>() {
-        println!("PROBE_STARTUP {}", serde_json::json!({"error": error}));
+        println!("RESTAZY_STARTUP {}", serde_json::json!({"error": error}));
         let _ = std::io::stdout().flush();
         cx.quit();
     }
@@ -65,7 +65,7 @@ pub(crate) fn render_frame(settled: bool, window: &mut Window, cx: &mut App) {
         for (enabled, milestone) in [(first, "first_frame"), (ready, "session_ready")] {
             if enabled {
                 println!(
-                    "PROBE_STARTUP {}",
+                    "RESTAZY_STARTUP {}",
                     serde_json::json!({"milestone": milestone, "main_ms": elapsed})
                 );
             }

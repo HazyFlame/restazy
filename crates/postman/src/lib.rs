@@ -1,14 +1,14 @@
 //! Postman collection and standalone environment JSON import adapter.
 //!
 //! This crate validates exported Postman collections and environments and projects
-//! them into Probe's serialization-independent domain model. Persistence is owned by
+//! them into Restazy's serialization-independent domain model. Persistence is owned by
 //! the `OpenCollection` repository.
 
 #![forbid(unsafe_code)]
 
 use std::{fs, path::Path};
 
-use probe_core::{Collection, ImportDiagnostic};
+use restazy_core::{Collection, ImportDiagnostic};
 use serde_json::Value;
 
 mod conversion;
@@ -85,7 +85,7 @@ impl PostmanImportPreview {
         }
     }
 
-    /// Converts the source into Probe's domain collection.
+    /// Converts the source into Restazy's domain collection.
     ///
     /// # Errors
     ///

@@ -1,5 +1,5 @@
 #![cfg_attr(target_os = "windows", windows_subsystem = "windows")]
 
 fn main() {
-    probe_desktop::run();
+    restazy_desktop::run();
 }

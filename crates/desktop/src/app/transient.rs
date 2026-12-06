@@ -1,9 +1,9 @@
 use std::{cell::RefCell, collections::BTreeMap, path::PathBuf};
 
 use gpui_kit::{Context, FocusHandle, Task};
-use probe_core::WorkspaceItemRef;
+use restazy_core::WorkspaceItemRef;
 
-use super::{DesktopMenu, DesktopSubmenu, PositionedContextMenu, ProbeApp, TabTooltip};
+use super::{DesktopMenu, DesktopSubmenu, PositionedContextMenu, RestazyApp, TabTooltip};
 
 /// Ephemeral menus, popovers, and their focus restoration targets.
 ///
@@ -31,7 +31,7 @@ pub(super) struct TransientSurfaces {
 }
 
 impl TransientSurfaces {
-    pub(super) fn new(cx: &mut Context<ProbeApp>) -> Self {
+    pub(super) fn new(cx: &mut Context<RestazyApp>) -> Self {
         Self {
             desktop_menu_open: None,
             desktop_submenu_open: None,

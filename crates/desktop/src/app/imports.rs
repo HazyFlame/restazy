@@ -1,4 +1,4 @@
-pub(crate) use probe_application::imports::{
+pub(crate) use restazy_application::imports::{
     CollectionImport, ImportConversion, ImportSource, inspect_import,
 };
 
@@ -58,7 +58,7 @@ fn is_yaml_file(path: &Path) -> bool {
     )
 }
 
-impl ProbeApp {
+impl RestazyApp {
     pub(super) fn choose_workspace(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let receiver = cx.prompt_for_paths(PathPromptOptions {
             files: cfg!(target_os = "macos"),
@@ -192,7 +192,7 @@ impl ProbeApp {
                             ImportConversion::Yaak { preview, .. } => preview.workspaces(),
                             _ => Vec::new(),
                         };
-                        Ok::<_, probe_application::imports::ImportError>((conversion, workspaces))
+                        Ok::<_, restazy_application::imports::ImportError>((conversion, workspaces))
                     })
                     .await;
                 let _ = view.update_in(cx, |view, window, cx| match inspected {

@@ -17,7 +17,7 @@ fn structural_cli_commands_share_repository_operations() {
     assert_eq!(folders["folders"][0]["selector"], "items/1");
     assert_eq!(folders["folders"][1]["selector"], "items/2");
     assert!(folders["folders"][1]["parent"].is_null());
-    let human = probe().args(["folder", "list", path]).output().unwrap();
+    let human = restazy().args(["folder", "list", path]).output().unwrap();
     assert!(human.status.success());
     assert_eq!(
         String::from_utf8(human.stdout).unwrap(),
@@ -123,7 +123,7 @@ fn creates_native_graphql_requests() {
 fn create_rejects_graphql_fields_on_http_type() {
     let workspace = temporary_path("graphql-create-http.yml");
     fs::copy(fixture("phase16-bundled.yml"), &workspace).unwrap();
-    let output = probe()
+    let output = restazy()
         .args(["request", "create"])
         .arg(&workspace)
         .args([
@@ -151,7 +151,7 @@ fn create_rejects_graphql_fields_on_http_type() {
 fn structural_cli_errors_have_stable_categories() {
     let workspace = temporary_path("phase16-cli-errors");
     copy_directory(&fixture("phase16-unbundled"), &workspace);
-    let output = probe()
+    let output = restazy()
         .args(["request", "create"])
         .arg(&workspace)
         .args(["--name", "Alpha", "--json"])
@@ -161,7 +161,7 @@ fn structural_cli_errors_have_stable_categories() {
     let value: Value = serde_json::from_slice(&output.stdout).unwrap();
     assert_eq!(value["error"]["category"], "duplicate_destination");
 
-    let missing = probe()
+    let missing = restazy()
         .args(["folder", "move"])
         .arg(&workspace)
         .args(["missing", "--json"])
@@ -171,7 +171,7 @@ fn structural_cli_errors_have_stable_categories() {
     let value: Value = serde_json::from_slice(&missing.stdout).unwrap();
     assert_eq!(value["error"]["category"], "folder_not_found");
 
-    let missing_parent = probe()
+    let missing_parent = restazy()
         .args(["request", "create"])
         .arg(&workspace)
         .args(["--name", "Child", "--parent", "missing", "--json"])
@@ -181,7 +181,7 @@ fn structural_cli_errors_have_stable_categories() {
     let value: Value = serde_json::from_slice(&missing_parent.stdout).unwrap();
     assert_eq!(value["error"]["category"], "destination_not_found");
 
-    let invalid_destination = probe()
+    let invalid_destination = restazy()
         .args(["folder", "move"])
         .arg(&workspace)
         .args(["group", "--parent", "group", "--json"])

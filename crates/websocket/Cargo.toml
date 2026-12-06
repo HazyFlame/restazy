@@ -1,12 +1,12 @@
 [package]
-name = "probe-websocket"
+name = "restazy-websocket"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
 rust-version.workspace = true
 
 [dependencies]
-probe-core = { path = "../core" }
+restazy-core = { path = "../core" }
 base64 = "0.22"
 futures-util = { version = "0.3", features = ["sink"] }
 tokio = { version = "1.53.1", features = ["rt", "macros", "time", "net", "sync"] }

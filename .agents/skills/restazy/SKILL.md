@@ -1,5 +1,5 @@
 ---
-name: probe
+name: restazy
 description: Use restazy CLI to inspect, edit, validate, and execute OpenCollection API collections. Prefer restazy commands over manually editing OpenCollection YAML when restazy supports the operation.
 ---
 
@@ -13,10 +13,10 @@ restazy is designed to be scriptable and agent-friendly. Prefer structured CLI c
 
 When modifying an existing request:
 
-1. Discover the request with `probe request list <path> --json`.
-2. Inspect it with `probe request get <path> <selector> --json`.
-3. Modify it using `probe request set`, `unset`, `rename`, `move`, or `reorder`.
-4. Run `probe collection validate <path> --json`.
+1. Discover the request with `restazy-cli request list <path> --json`.
+2. Inspect it with `restazy-cli request get <path> <selector> --json`.
+3. Modify it using `restazy-cli request set`, `unset`, `rename`, `move`, or `reorder`.
+4. Run `restazy-cli collection validate <path> --json`.
 5. When runtime resolution matters, run the request with `--dry-run --json`.
 6. Execute the request only when execution is appropriate.
 7. Consult the [CLI reference](references/cli.md) for response assertions and bounded WebSocket execution.
@@ -48,17 +48,17 @@ Do not guess request or folder selectors.
 Use:
 
 ```bash
-probe request list <path> --json
-probe folder list <path> --json
-probe environment list <path> --json
+restazy-cli request list <path> --json
+restazy-cli folder list <path> --json
+restazy-cli environment list <path> --json
 ```
 
 Inspect existing state before modifying it:
 
 ```bash
-probe request get <path> <selector> --json
-probe folder get <path> <selector> --json
-probe collection get <path> --json
+restazy-cli request get <path> <selector> --json
+restazy-cli folder get <path> <selector> --json
+restazy-cli collection get <path> --json
 ```
 
 ## Requests
@@ -66,11 +66,11 @@ probe collection get <path> --json
 Create requests with:
 
 ```bash
-probe request create <path> --name <name> ...
+restazy-cli request create <path> --name <name> ...
 ```
 
 To import a pasted cURL command into an existing workspace, use
-`probe request import curl <path> --name <name>` with stdin, or `--file <path>`.
+`restazy-cli request import curl <path> --name <name>` with stdin, or `--file <path>`.
 Choose an exact folder selector with `--parent` and a zero-based insertion position
 with `--index` when needed. Import does not execute the request. Literal authorization
 headers, cookies, credentials, and bodies may be saved in plaintext OpenCollection
@@ -80,13 +80,13 @@ supported cURL subset and error/output contracts.
 Modify requests with:
 
 ```bash
-probe request set <path> <selector> ...
+restazy-cli request set <path> <selector> ...
 ```
 
 Remove optional fields with:
 
 ```bash
-probe request unset <path> <selector> ...
+restazy-cli request unset <path> <selector> ...
 ```
 
 Do not assume `set` and `unset` are interchangeable. Use `unset` when a field should be removed from the OpenCollection document rather than assigned a null-like value.
@@ -94,10 +94,10 @@ Do not assume `set` and `unset` are interchangeable. Use `unset` when a field sh
 Structural operations are available through:
 
 ```bash
-probe request rename
-probe request move
-probe request reorder
-probe request delete
+restazy-cli request rename
+restazy-cli request move
+restazy-cli request reorder
+restazy-cli request delete
 ```
 
 Prefer these commands over direct YAML restructuring.
@@ -107,13 +107,13 @@ Prefer these commands over direct YAML restructuring.
 Before diagnosing variable-resolution problems, inspect variable usage:
 
 ```bash
-probe request variables <path> <selector> --json
+restazy-cli request variables <path> <selector> --json
 ```
 
 When an environment matters:
 
 ```bash
-probe request get <path> <selector> \
+restazy-cli request get <path> <selector> \
   --environment <environment> \
   --json
 ```
@@ -121,7 +121,7 @@ probe request get <path> <selector> \
 Use runtime variables for invocation-specific values:
 
 ```bash
-probe request run <path> <selector> \
+restazy-cli request run <path> <selector> \
   --var name=value
 ```
 
@@ -130,12 +130,12 @@ Runtime `--var` values must not be persisted unless the user explicitly asks to 
 Use environment commands to persist environment state:
 
 ```bash
-probe environment list
-probe environment create
-probe environment set
-probe environment unset
-probe environment rename
-probe environment delete
+restazy-cli environment list
+restazy-cli environment create
+restazy-cli environment set
+restazy-cli environment unset
+restazy-cli environment rename
+restazy-cli environment delete
 ```
 
 ## Validation
@@ -143,7 +143,7 @@ probe environment delete
 After modifying collection structure or persisted request data, run:
 
 ```bash
-probe collection validate <path> --json
+restazy-cli collection validate <path> --json
 ```
 
 Treat validation failures as errors that should be resolved before finishing the task.
@@ -155,7 +155,7 @@ Validation checks the OpenCollection workspace itself. It is not a substitute fo
 Use a dry run when you need to verify how a request resolves without making a network request:
 
 ```bash
-probe request run <path> <selector> \
+restazy-cli request run <path> <selector> \
   --environment <environment> \
   --dry-run \
   --json
@@ -164,7 +164,7 @@ probe request run <path> <selector> \
 Add `--strict-variables` when unresolved variables should cause failure:
 
 ```bash
-probe request run <path> <selector> \
+restazy-cli request run <path> <selector> \
   --environment <environment> \
   --strict-variables \
   --dry-run \
@@ -186,7 +186,7 @@ Prefer dry runs before live execution when:
 Execute with:
 
 ```bash
-probe request run <path> <selector> --json
+restazy-cli request run <path> <selector> --json
 ```
 
 For response assertions, protocol restrictions, output contracts, exit codes, and
@@ -249,13 +249,13 @@ Do not convert an existing HTTP request into GraphQL, or GraphQL into HTTP, usin
 Use restazy commands to modify collection and folder metadata rather than editing YAML directly:
 
 ```bash
-probe collection get
-probe collection set
-probe collection unset
+restazy-cli collection get
+restazy-cli collection set
+restazy-cli collection unset
 
-probe folder get
-probe folder set
-probe folder unset
+restazy-cli folder get
+restazy-cli folder set
+restazy-cli folder unset
 ```
 
 Respect the distinction between setting a value, setting JSON null where supported, and removing a field with `unset`.
@@ -267,8 +267,8 @@ restazy can import supported external API-client formats.
 Use the dedicated import commands instead of manually converting files:
 
 ```bash
-probe collection import postman <source> <destination>
-probe collection import yaak <source> <destination>
+restazy-cli collection import postman <source> <destination>
+restazy-cli collection import yaak <source> <destination>
 ```
 
 Imports are strict by default. Only use partial import when data loss or unsupported fields are explicitly acceptable.

@@ -3,7 +3,7 @@ use crate::app::dialogs::{EnvironmentFieldKind, EnvironmentVariableRowId};
 
 const ENABLED_COLUMN_WIDTH: f32 = 44.0;
 
-impl ProbeApp {
+impl RestazyApp {
     pub(super) fn render_environment_manager_sidebar(
         &self,
         theme: Theme,
@@ -242,7 +242,7 @@ impl ProbeApp {
         &self,
         theme: Theme,
         dialog: &EnvironmentManagerDialog,
-        row: probe_core::EffectiveEnvironmentVariable,
+        row: restazy_core::EffectiveEnvironmentVariable,
         busy: bool,
         dirty: bool,
         cx: &mut Context<Self>,

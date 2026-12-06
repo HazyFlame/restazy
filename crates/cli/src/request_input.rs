@@ -2,7 +2,7 @@
 
 use std::collections::BTreeMap;
 
-use probe_core::{
+use restazy_core::{
     Authentication, AuthenticationKind, AuthenticationValue, Body, FieldPatch, FileReference,
     FormField, Header, MultipartPart, MultipartPartKind, MultipartValue, QueryParameter, RawBody,
     RawBodyKind,
@@ -514,7 +514,7 @@ mod tests {
         HttpBodyWrite, english_list, parse_authentication, parse_headers, parse_http_body,
         parse_path_parameters, parse_query_parameters,
     };
-    use probe_core::{
+    use restazy_core::{
         AuthenticationKind, Body, FieldPatch, MultipartPartKind, MultipartValue, RawBodyKind,
     };
 

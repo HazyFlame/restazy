@@ -2,7 +2,7 @@
 
 use std::{collections::BTreeMap, error::Error, fmt};
 
-use probe_core::{Environment, EnvironmentVariable, ImportDiagnostic, Variable};
+use restazy_core::{Environment, EnvironmentVariable, ImportDiagnostic, Variable};
 use serde::Deserialize;
 use serde_json::Value;
 
@@ -164,7 +164,7 @@ pub fn import_postman_environment(
                 "environment_variable",
                 Some(&resource_id),
                 Some("description"),
-                "Postman variable descriptions cannot be represented by the current Probe domain",
+                "Postman variable descriptions cannot be represented by the current Restazy domain",
             ));
         }
         if entry.kind.as_deref() == Some("secret") {

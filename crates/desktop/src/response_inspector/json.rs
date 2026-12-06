@@ -7,7 +7,7 @@ use serde::de::{DeserializeSeed, Error as _, MapAccess, SeqAccess, Visitor};
 use super::findings::{inspect_jwt, inspect_jwt_text, inspect_timestamp, inspect_timestamp_text};
 use super::{INSPECT_MAX_VALUES, InspectionRange, InspectionTargets, ResponseInspection};
 
-const INSPECTION_LIMIT_REACHED: &str = "probe inspection value limit reached";
+const INSPECTION_LIMIT_REACHED: &str = "restazy inspection value limit reached";
 
 /// Inspects a complete JSON response without retaining its document tree.
 pub(crate) fn inspect_json_file(path: &Path) -> ResponseInspection {

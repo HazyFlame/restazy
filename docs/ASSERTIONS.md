@@ -58,7 +58,7 @@ or `errors` field in the path, for example `response.body.data.users.length`.
 
 Expressions are paths, not JavaScript: enter `response.status`, choose `equals`,
 and enter `200` in separate controls. Do not enter `response.status === 200`.
-See [supported expressions](#upstream-contract-and-probes-subset) for path limits
+See [supported expressions](#upstream-contract-and-restazys-subset) for path limits
 and [values and operators](#values-and-operators) for all eight operators.
 
 Enter ordinary text such as `Alice` directly. Numbers, `true`, `false`, and `null`
@@ -93,7 +93,7 @@ and exit codes, see the [CLI assertion guide](CLI.md#response-assertions).
 
 ## Shared assertion evaluator
 
-`probe_application::evaluate_assertions(&[probe_core::Assertion], &HttpResponse,
+`restazy_application::evaluate_assertions(&[restazy_core::Assertion], &HttpResponse,
 &RequestResolution, &dyn SecretProvider) -> Vec<AssertionResult>` is a standalone
 operation. HTTP and GraphQL use the same completed transport response; GraphQL's
 `data` and `errors` remain ordinary JSON properties. CLI and desktop sends invoke the shared

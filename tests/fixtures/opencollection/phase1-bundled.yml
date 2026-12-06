@@ -4,9 +4,9 @@ info:
   summary: Requests for the example pet service
   version: 2.1.0
   authors:
-    - name: Probe Team
-      email: probe@example.com
-      url: https://example.com/probe
+    - name: Restazy Team
+      email: restazy@example.com
+      url: https://example.com/restazy
 bundled: true
 items:
   - info:

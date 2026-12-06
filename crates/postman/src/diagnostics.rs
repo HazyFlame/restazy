@@ -1,7 +1,7 @@
 use std::collections::BTreeMap;
 
-use probe_core::ImportDiagnostic;
-pub(super) use probe_core::{
+use restazy_core::ImportDiagnostic;
+pub(super) use restazy_core::{
     lossy_import_diagnostic as lossy, nonempty_string as nonempty,
     warning_import_diagnostic as warning,
 };
@@ -20,7 +20,7 @@ pub(super) fn convert_string(
             resource_type,
             Some(resource_id),
             Some(field),
-            "Postman dynamic variables are preserved literally but Probe cannot resolve them",
+            "Postman dynamic variables are preserved literally but Restazy cannot resolve them",
         ));
     }
     value.to_owned()
@@ -38,7 +38,7 @@ pub(super) fn events(
             resource_type,
             resource_id,
             Some("event"),
-            "Postman pre-request and test scripts cannot be represented by the current Probe domain",
+            "Postman pre-request and test scripts cannot be represented by the current Restazy domain",
         ));
     }
 }
@@ -55,7 +55,7 @@ pub(super) fn nonempty_description(
             resource_type,
             Some(resource_id),
             Some("description"),
-            "this Postman description cannot be represented by the current Probe domain",
+            "this Postman description cannot be represented by the current Restazy domain",
         ));
     }
 }

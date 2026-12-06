@@ -3,7 +3,7 @@ use std::{
     collections::{BTreeMap, HashMap},
 };
 
-use probe_core::{
+use restazy_core::{
     Authentication, AuthenticationKind, AuthenticationValue, Body, QueryParameter, RawBody,
     RawBodyKind, Request, RequestBody, RequestKey, RequestKind, synchronize_path_parameters,
 };
@@ -55,7 +55,7 @@ impl AssertionEdit {
                 .runtime
                 .assertions
                 .get_or_insert_default()
-                .push(probe_core::Assertion {
+                .push(restazy_core::Assertion {
                     expression: "response.status".into(),
                     operator: "equals".into(),
                     value: Some("200".into()),
@@ -94,10 +94,12 @@ impl AssertionEdit {
                         }
                     }
                     AssertionField::Description => match &mut row.description {
-                        Some(probe_core::Documentation::Content { content, .. }) => *content = text,
-                        Some(probe_core::Documentation::Text(value)) => *value = text,
+                        Some(restazy_core::Documentation::Content { content, .. }) => {
+                            *content = text
+                        }
+                        Some(restazy_core::Documentation::Text(value)) => *value = text,
                         _ if !text.is_empty() => {
-                            row.description = Some(probe_core::Documentation::Text(text))
+                            row.description = Some(restazy_core::Documentation::Text(text))
                         }
                         _ => {}
                     },
@@ -182,15 +184,15 @@ impl EditorSection {
         )
     }
 
-    pub(crate) fn available_for(self, protocol: probe_core::RequestProtocol) -> bool {
+    pub(crate) fn available_for(self, protocol: restazy_core::RequestProtocol) -> bool {
         Self::for_protocol(protocol).contains(&self)
     }
 
-    pub(crate) fn for_protocol(protocol: probe_core::RequestProtocol) -> &'static [Self] {
+    pub(crate) fn for_protocol(protocol: restazy_core::RequestProtocol) -> &'static [Self] {
         match protocol {
-            probe_core::RequestProtocol::Graphql => &Self::ALL_GRAPHQL,
-            probe_core::RequestProtocol::Http => &Self::ALL_HTTP,
-            probe_core::RequestProtocol::WebSocket => &Self::ALL_WEBSOCKET,
+            restazy_core::RequestProtocol::Graphql => &Self::ALL_GRAPHQL,
+            restazy_core::RequestProtocol::Http => &Self::ALL_HTTP,
+            restazy_core::RequestProtocol::WebSocket => &Self::ALL_WEBSOCKET,
         }
     }
 }
@@ -403,7 +405,7 @@ impl RequestEditorState {
     pub(crate) fn ensure_available_section(
         &mut self,
         key: RequestKey,
-        protocol: probe_core::RequestProtocol,
+        protocol: restazy_core::RequestProtocol,
     ) {
         if self.section(key).available_for(protocol) {
             return;
@@ -411,9 +413,9 @@ impl RequestEditorState {
         self.set_section(
             key,
             match protocol {
-                probe_core::RequestProtocol::Graphql => EditorSection::GraphqlQuery,
-                probe_core::RequestProtocol::Http => EditorSection::Body,
-                probe_core::RequestProtocol::WebSocket => EditorSection::WebSocketMessage,
+                restazy_core::RequestProtocol::Graphql => EditorSection::GraphqlQuery,
+                restazy_core::RequestProtocol::Http => EditorSection::Body,
+                restazy_core::RequestProtocol::WebSocket => EditorSection::WebSocketMessage,
             },
         );
     }
@@ -578,10 +580,10 @@ pub(crate) fn body_kind(request: &Request) -> &'static str {
 
 pub(crate) fn set_websocket_message(
     request: &mut Request,
-    kind: Option<probe_core::WebSocketMessageKind>,
+    kind: Option<restazy_core::WebSocketMessageKind>,
     data: Option<String>,
 ) {
-    use probe_core::{WebSocketMessage, WebSocketMessageSet};
+    use restazy_core::{WebSocketMessage, WebSocketMessageSet};
     let RequestKind::WebSocket { message } = &mut request.kind else {
         return;
     };
@@ -683,7 +685,9 @@ pub(crate) fn auth_value(value: &AuthenticationValue) -> String {
 mod tests {
     use std::collections::BTreeMap;
 
-    use probe_core::{AuthenticationKind, Body, QueryParameter, RawBodyKind, Request, RequestBody};
+    use restazy_core::{
+        AuthenticationKind, Body, QueryParameter, RawBodyKind, Request, RequestBody,
+    };
 
     use super::{
         BodyEditorKind, EditorSection, RequestEditorState, apply_url_bar_value, raw_body_mut,
@@ -801,7 +805,7 @@ mod tests {
 
     #[test]
     fn authentication_defaults_apply_only_when_switching_types() {
-        use probe_core::AuthenticationValue::String as Text;
+        use restazy_core::AuthenticationValue::String as Text;
 
         let mut request = Request::default();
         set_authentication(&mut request, Some(AuthenticationKind::ApiKey));
@@ -823,7 +827,7 @@ mod tests {
         set_authentication(&mut request, None);
         assert!(request.authentication.is_none());
         // Existing configurations without placement must not acquire a default.
-        request.authentication = Some(probe_core::Authentication {
+        request.authentication = Some(restazy_core::Authentication {
             kind: AuthenticationKind::ApiKey,
             properties: BTreeMap::new(),
         });
@@ -833,7 +837,7 @@ mod tests {
 
     #[test]
     fn untouched_authentication_is_rejected_but_basic_allows_an_empty_password() {
-        use probe_http::{ExecutionOptions, HttpEngine, HttpError};
+        use restazy_http::{ExecutionOptions, HttpEngine, HttpError};
 
         let engine = HttpEngine::new().unwrap();
         let options = ExecutionOptions::default();
@@ -896,7 +900,7 @@ mod tests {
         else {
             panic!("expected form body");
         };
-        fields.push(probe_core::FormField {
+        fields.push(restazy_core::FormField {
             name: "name".to_owned(),
             value: "value".to_owned(),
             disabled: false,
@@ -952,7 +956,7 @@ mod tests {
         let key = request_key();
         let mut editor = RequestEditorState::default();
         editor.set_section(key, EditorSection::Body);
-        editor.ensure_available_section(key, probe_core::RequestProtocol::Graphql);
+        editor.ensure_available_section(key, restazy_core::RequestProtocol::Graphql);
         assert_eq!(editor.section(key), EditorSection::GraphqlQuery);
     }
 
@@ -961,7 +965,7 @@ mod tests {
         let key = request_key();
         let mut editor = RequestEditorState::default();
         editor.set_section(key, EditorSection::GraphqlVariables);
-        editor.ensure_available_section(key, probe_core::RequestProtocol::Http);
+        editor.ensure_available_section(key, restazy_core::RequestProtocol::Http);
         assert_eq!(editor.section(key), EditorSection::Body);
     }
 
@@ -975,15 +979,15 @@ mod tests {
             EditorSection::Path,
         ] {
             editor.set_section(key, section);
-            editor.ensure_available_section(key, probe_core::RequestProtocol::WebSocket);
+            editor.ensure_available_section(key, restazy_core::RequestProtocol::WebSocket);
             assert_eq!(editor.section(key), EditorSection::WebSocketMessage);
         }
         editor.set_section(key, EditorSection::Authentication);
-        editor.ensure_available_section(key, probe_core::RequestProtocol::WebSocket);
+        editor.ensure_available_section(key, restazy_core::RequestProtocol::WebSocket);
         assert_eq!(editor.section(key), EditorSection::Authentication);
 
         let mut request = Request {
-            kind: probe_core::RequestKind::WebSocket { message: None },
+            kind: restazy_core::RequestKind::WebSocket { message: None },
             ..Request::default()
         };
         let url = "wss://{{host}}/rooms/:room?token={{token}}#live";
@@ -999,13 +1003,13 @@ mod tests {
         let key = request_key();
         let mut editor = RequestEditorState::default();
         editor.set_section(key, EditorSection::Headers);
-        editor.ensure_available_section(key, probe_core::RequestProtocol::Graphql);
+        editor.ensure_available_section(key, restazy_core::RequestProtocol::Graphql);
         assert_eq!(editor.section(key), EditorSection::Headers);
-        editor.ensure_available_section(key, probe_core::RequestProtocol::Http);
+        editor.ensure_available_section(key, restazy_core::RequestProtocol::Http);
         assert_eq!(editor.section(key), EditorSection::Headers);
         editor.set_section(key, EditorSection::Docs);
-        editor.ensure_available_section(key, probe_core::RequestProtocol::Graphql);
-        editor.ensure_available_section(key, probe_core::RequestProtocol::Http);
+        editor.ensure_available_section(key, restazy_core::RequestProtocol::Graphql);
+        editor.ensure_available_section(key, restazy_core::RequestProtocol::Http);
         assert_eq!(editor.section(key), EditorSection::Docs);
     }
 
@@ -1027,7 +1031,7 @@ mod tests {
 
     #[test]
     fn websocket_message_edits_preserve_variants_and_invalid_selection() {
-        use probe_core::{
+        use restazy_core::{
             RequestKind, WebSocketMessage, WebSocketMessageKind as Kind, WebSocketMessageSet,
             WebSocketMessageVariant,
         };
@@ -1076,7 +1080,7 @@ mod tests {
         };
         let saved = request.clone();
         super::set_websocket_message(&mut request, Some(Kind::Json), Some("{}".into()));
-        let patch = probe_core::RequestUpdate::between(Some(&saved), &request).unwrap();
+        let patch = restazy_core::RequestUpdate::between(Some(&saved), &request).unwrap();
         let mut persisted = saved.clone();
         patch.apply(&mut persisted).unwrap();
         assert_eq!(persisted, request);
@@ -1102,20 +1106,20 @@ mod tests {
         let directory = tempfile::TempDir::new().unwrap();
         let path = directory.path().join("collection.yml");
         std::fs::copy(fixture, &path).unwrap();
-        let mut loaded = probe_opencollection::load_workspace(&path).unwrap();
+        let mut loaded = restazy_opencollection::load_workspace(&path).unwrap();
         let selector = loaded.requests()[1].selector().to_owned();
         let key = loaded.requests()[1].key();
         let saved = loaded.workspace().request(key).unwrap().clone();
         let mut edited = saved.clone();
         super::set_websocket_message(
             &mut edited,
-            Some(probe_core::WebSocketMessageKind::Json),
+            Some(restazy_core::WebSocketMessageKind::Json),
             Some("{\"changed\":true}".into()),
         );
-        let patch = probe_core::RequestUpdate::between(Some(&saved), &edited).unwrap();
+        let patch = restazy_core::RequestUpdate::between(Some(&saved), &edited).unwrap();
         assert!(!patch.is_empty());
         loaded.update_request(&selector, &patch).unwrap();
-        let reloaded = probe_opencollection::load_workspace(&path).unwrap();
+        let reloaded = restazy_opencollection::load_workspace(&path).unwrap();
         assert_eq!(
             reloaded
                 .workspace()
@@ -1134,7 +1138,7 @@ mod tests {
     #[test]
     fn assertion_edits_preserve_absence_optional_values_and_description_structure() {
         use super::{AssertionEdit as Edit, AssertionField as Field};
-        use probe_core::{Assertion, Documentation};
+        use restazy_core::{Assertion, Documentation};
         let mut request = Request::default();
         Edit::Text(0, Field::Value, String::new()).apply(&mut request);
         Edit::Remove(0).apply(&mut request);
@@ -1169,13 +1173,14 @@ mod tests {
         assert!(
             matches!(&row.description, Some(Documentation::Content { content, media_type }) if content == "changed" && media_type == "text/markdown")
         );
-        request.kind = probe_core::RequestKind::WebSocket { message: None };
+        request.kind = restazy_core::RequestKind::WebSocket { message: None };
         let websocket = request.clone();
         Edit::Add.apply(&mut request);
         Edit::Remove(0).apply(&mut request);
         assert_eq!(request, websocket);
         assert!(
-            !super::EditorSection::Assertions.available_for(probe_core::RequestProtocol::WebSocket)
+            !super::EditorSection::Assertions
+                .available_for(restazy_core::RequestProtocol::WebSocket)
         );
     }
 
@@ -1207,12 +1212,12 @@ mod tests {
         let mut request = Request::default();
         Edit::Add.apply(&mut request);
         request.runtime.assertions.as_mut().unwrap()[0].description =
-            Some(probe_core::Documentation::Text("original".into()));
+            Some(restazy_core::Documentation::Text("original".into()));
         for text in ["edited {{ordinaryText}}", ""] {
             Edit::Text(0, Field::Description, text.into()).apply(&mut request);
             assert_eq!(
                 request.runtime.assertions.as_ref().unwrap()[0].description,
-                Some(probe_core::Documentation::Text(text.into()))
+                Some(restazy_core::Documentation::Text(text.into()))
             );
         }
     }
@@ -1220,7 +1225,7 @@ mod tests {
     #[test]
     fn blank_assertion_descriptions_preserve_absence_until_text_is_entered() {
         use super::{AssertionEdit as Edit, AssertionField as Field};
-        use probe_core::Documentation;
+        use restazy_core::Documentation;
 
         for original in [None, Some(Documentation::Null)] {
             let mut request = Request::default();
@@ -1244,8 +1249,8 @@ mod tests {
         let key = request_key();
         let mut editor = RequestEditorState::default();
         for protocol in [
-            probe_core::RequestProtocol::Http,
-            probe_core::RequestProtocol::Graphql,
+            restazy_core::RequestProtocol::Http,
+            restazy_core::RequestProtocol::Graphql,
         ] {
             editor.set_section(key, EditorSection::Assertions);
             editor.ensure_available_section(key, protocol);
@@ -1273,23 +1278,23 @@ mod tests {
         assert!(!state.take_assertion_focus(new, 0));
     }
 
-    fn request_key() -> probe_core::RequestKey {
-        let workspace = probe_core::Workspace::from_collection(probe_core::Collection {
-            items: vec![probe_core::CollectionItem::Request(Request::default())],
-            ..probe_core::Collection::default()
+    fn request_key() -> restazy_core::RequestKey {
+        let workspace = restazy_core::Workspace::from_collection(restazy_core::Collection {
+            items: vec![restazy_core::CollectionItem::Request(Request::default())],
+            ..restazy_core::Collection::default()
         });
-        let [probe_core::WorkspaceItemRef::Request(key)] = workspace.root_items() else {
+        let [restazy_core::WorkspaceItemRef::Request(key)] = workspace.root_items() else {
             panic!("fixture should contain one request");
         };
         *key
     }
 
-    fn replacement_request_key() -> probe_core::RequestKey {
-        let mut workspace = probe_core::Workspace::from_collection(probe_core::Collection {
-            items: vec![probe_core::CollectionItem::Request(Request::default())],
-            ..probe_core::Collection::default()
+    fn replacement_request_key() -> restazy_core::RequestKey {
+        let mut workspace = restazy_core::Workspace::from_collection(restazy_core::Collection {
+            items: vec![restazy_core::CollectionItem::Request(Request::default())],
+            ..restazy_core::Collection::default()
         });
-        let [probe_core::WorkspaceItemRef::Request(old_key)] = workspace.root_items() else {
+        let [restazy_core::WorkspaceItemRef::Request(old_key)] = workspace.root_items() else {
             panic!("fixture should contain one request");
         };
         let old_key = *old_key;

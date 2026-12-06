@@ -2,7 +2,7 @@
 //!
 //! The Editor paints syntax from [`InputHighlighter`] plus a
 //! [`HighlightStyleResolver`]. gpui-base does not ship a parser or colors;
-//! Probe supplies Syntect (same adapter as the gpui-base gallery) and maps
+//! Restazy supplies Syntect (same adapter as the gpui-base gallery) and maps
 //! semantic names onto [`crate::theme::SyntaxColors`].
 
 use std::{collections::HashMap, ops::Range, rc::Rc, sync::LazyLock};
@@ -33,9 +33,9 @@ fn within_highlight_budget(len: usize) -> bool {
     len <= MAX_HIGHLIGHT_BYTES
 }
 
-/// Editing rules are independent of Probe's Syntect presentation adapter.
+/// Editing rules are independent of Restazy's Syntect presentation adapter.
 pub(crate) fn init_language_config(cx: &mut gpui_kit::App) {
-    set_language_provider(Rc::new(ProbeLanguages), cx);
+    set_language_provider(Rc::new(RestazyLanguages), cx);
     let defaults = LanguageConfig::default();
     set_language_config(
         "json",
@@ -58,9 +58,9 @@ pub(crate) fn init_language_config(cx: &mut gpui_kit::App) {
     }
 }
 
-struct ProbeLanguages;
+struct RestazyLanguages;
 
-impl LanguageProvider for ProbeLanguages {
+impl LanguageProvider for RestazyLanguages {
     fn syntax_context_provider(&self, name: &str) -> Option<Rc<dyn SyntaxContextProvider>> {
         (self.language_name(name) == "json")
             .then(|| Rc::new(JsonSyntaxContext) as Rc<dyn SyntaxContextProvider>)
@@ -103,11 +103,11 @@ pub(crate) fn factory() -> InputHighlighterFactory {
     })
 }
 
-pub(crate) struct ProbeHighlightStyles {
+pub(crate) struct RestazyHighlightStyles {
     colors: SyntaxColors,
 }
 
-impl ProbeHighlightStyles {
+impl RestazyHighlightStyles {
     pub(crate) fn new(theme: Theme) -> Self {
         Self {
             colors: theme.colors.syntax,
@@ -115,7 +115,7 @@ impl ProbeHighlightStyles {
     }
 }
 
-impl HighlightStyleResolver for ProbeHighlightStyles {
+impl HighlightStyleResolver for RestazyHighlightStyles {
     fn style(&self, name: &str) -> Option<HighlightStyle> {
         let color = match name {
             "property" => self.colors.property,
@@ -407,7 +407,7 @@ mod tests {
     }
 
     #[test]
-    #[ignore = "manual highlighter performance probe"]
+    #[ignore = "manual highlighter performance restazy"]
     fn highlight_scan_timings() {
         let _ = &*SYNTAX_SET;
         highlight("json", "{}");
@@ -502,7 +502,7 @@ mod tests {
     }
 
     #[test]
-    fn xml_tags_attributes_and_comments_map_to_probe_roles() {
+    fn xml_tags_attributes_and_comments_map_to_restazy_roles() {
         let source = r#"<?xml version="1.0"?><root id="1"><!-- n --><item/></root>"#;
         let highlights = highlight("xml", source);
         let properties = lexemes(source, &highlights, "property");
@@ -532,7 +532,7 @@ mod tests {
 
     #[test]
     fn resolved_styles_cover_the_requested_range_without_gaps() {
-        let theme = ProbeHighlightStyles::new(Theme::light());
+        let theme = RestazyHighlightStyles::new(Theme::light());
         let runs = resolve_styles(&[(2..4, "keyword"), (6..8, "string")], &(0..10), &theme);
         let ranges: Vec<_> = runs.into_iter().map(|(range, _)| range).collect();
         assert_eq!(ranges, vec![0..2, 2..4, 4..6, 6..8, 8..10]);
@@ -540,7 +540,7 @@ mod tests {
 
     #[test]
     fn unknown_highlight_roles_have_no_style() {
-        let styles = ProbeHighlightStyles::new(Theme::light());
+        let styles = RestazyHighlightStyles::new(Theme::light());
         assert!(styles.style("unknown").is_none());
     }
 }

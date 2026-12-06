@@ -2,8 +2,8 @@ use super::*;
 use crate::websocket::{
     ConnectionState, DisconnectLine, disconnect_severity, disconnect_severity_color,
 };
-use probe_application::{SessionEvent, WebSocketInputFormat};
-impl ProbeApp {
+use restazy_application::{SessionEvent, WebSocketInputFormat};
+impl RestazyApp {
     pub(in crate::app) fn render_websocket_panel(
         &self,
         theme: Theme,

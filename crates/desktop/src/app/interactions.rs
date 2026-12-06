@@ -1,6 +1,6 @@
 use super::*;
 
-impl ProbeApp {
+impl RestazyApp {
     pub(super) fn on_mouse_move(
         &mut self,
         event: &MouseMoveEvent,
@@ -543,8 +543,8 @@ impl ProbeApp {
         key: (String, String),
         save_workspace_path: Option<PathBuf>,
         result: Result<
-            probe_opencollection::CompletedEnvironmentSave,
-            probe_opencollection::SaveError,
+            restazy_opencollection::CompletedEnvironmentSave,
+            restazy_opencollection::SaveError,
         >,
         window: &mut Window,
         cx: &mut Context<Self>,
@@ -553,16 +553,16 @@ impl ProbeApp {
         self.environment_save_workspace_path = None;
         let result = result.and_then(|saved| {
             if save_workspace_path != self.workspace_path {
-                return Err(probe_opencollection::SaveError::CommittedButNotIntegrated);
+                return Err(restazy_opencollection::SaveError::CommittedButNotIntegrated);
             }
             self.loaded_workspace
                 .as_mut()
-                .ok_or(probe_opencollection::SaveError::CommittedButNotIntegrated)?
+                .ok_or(restazy_opencollection::SaveError::CommittedButNotIntegrated)?
                 .complete_environment_save(saved)
         });
         match result {
             Ok(()) => self.pump_workspace_writes(window, cx),
-            Err(probe_opencollection::SaveError::CommittedButNotIntegrated) => {
+            Err(restazy_opencollection::SaveError::CommittedButNotIntegrated) => {
                 self.pending_close = None;
                 self.recover_committed_save(save_workspace_path, None, window, cx);
             }
@@ -576,8 +576,8 @@ impl ProbeApp {
                 if self.workspace_path == save_workspace_path {
                     let conflict = matches!(
                         error,
-                        probe_opencollection::SaveError::ConcurrentModification(_)
-                            | probe_opencollection::SaveError::StaleCompletion
+                        restazy_opencollection::SaveError::ConcurrentModification(_)
+                            | restazy_opencollection::SaveError::StaleCompletion
                     );
                     // If a newer edit of this variable is already queued, it
                     // may run once after a non-conflict failure; never

@@ -64,7 +64,7 @@ fn workspace(url: &str, protocol: &str, assertions: &str, bundled: bool) -> Path
 }
 
 fn run(path: &std::path::Path, bundled: bool, flags: &[&str]) -> std::process::Output {
-    probe()
+    restazy()
         .args(["request", "run"])
         .arg(path)
         .arg(if bundled { "items/0" } else { "users.yml" })
@@ -295,7 +295,7 @@ fn legacy_expect_migration_also_applies_to_non_run_commands() {
             vec!["--expect", "sensitive-value"],
             vec!["--expect=sensitive-value"],
         ] {
-            let output = probe()
+            let output = restazy()
                 .args(&command)
                 .args(legacy)
                 .arg("--json")
@@ -373,7 +373,7 @@ fn assertions_use_original_secret_response_but_all_display_modes_stay_redacted()
                 let source = source.replace("    runtime:", "      headers:\n        - name: X-Token\n          value: '{{alias}}'\n    runtime:");
                 fs::write(&path, source).unwrap();
             }
-            let output = probe()
+            let output = restazy()
                 .args(["request", "run"])
                 .arg(&path)
                 .arg("items/0")
@@ -418,7 +418,7 @@ fn output_file_is_preserved_and_incomplete_body_cannot_false_pass() {
         let (url, server) = serve_once(body.clone(), "application/json");
         let path = workspace(&url, "http", "", true);
         let output_path = temporary_path("assert-response.json");
-        let mut command = probe();
+        let mut command = restazy();
         command
             .args(["request", "run"])
             .arg(&path)
@@ -576,7 +576,7 @@ fn configuration_and_transport_errors_keep_precedence_over_assertions() {
     let value: Value = serde_json::from_slice(&output.stdout).unwrap();
     assert_eq!(value["error"]["category"], "network_execution");
     assert!(value["error"]["details"].get("assertions").is_none());
-    let output = probe()
+    let output = restazy()
         .args(["request", "run"])
         .arg(&path)
         .arg("items/0")
@@ -669,7 +669,7 @@ fn overlapping_assertion_and_request_secrets_never_leave_echoed_fragments_in_out
                     source.push_str(&format!("        - expression: response.body.echo\n          operator: contains\n          value: '{{{{{name}}}}}'\n"));
                 }
                 fs::write(&path, source).unwrap();
-                let mut command = probe();
+                let mut command = restazy();
                 command
                     .args(["request", "run"])
                     .arg(&path)
@@ -835,7 +835,7 @@ fn failed_human_actuals_use_secrets_disclosed_by_later_assertions() {
         "application/json",
     );
     let path = workspace(&url, "http", assertions, true);
-    let output = probe()
+    let output = restazy()
         .args(["request", "run"])
         .arg(&path)
         .arg("items/0")
@@ -884,7 +884,7 @@ fn human_checks_preserve_safe_source_and_redact_literals_using_later_disclosure(
         ));
     }
     let path = workspace(&url, "http", &assertions, true);
-    let output = probe()
+    let output = restazy()
         .args(["request", "run"])
         .arg(&path)
         .arg("items/0")

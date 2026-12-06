@@ -1,7 +1,7 @@
 use super::support::TemporaryPath;
 use super::*;
-use probe_core::ItemKind;
-use probe_opencollection::ItemLocator;
+use restazy_core::ItemKind;
+use restazy_opencollection::ItemLocator;
 use serde_yaml_ng::Value;
 use std::path::Path;
 
@@ -55,13 +55,13 @@ fn bundled_create_writes_complete_request_in_one_operation() {
             settings: None,
             protocol: RequestProtocol::Http,
             graphql: None,
-            update: Some(probe_core::RequestUpdate {
-                headers: Some(vec![probe_core::Header {
+            update: Some(restazy_core::RequestUpdate {
+                headers: Some(vec![restazy_core::Header {
                     name: "X-Test".to_owned(),
                     value: "yes".to_owned(),
                     disabled: false,
                 }]),
-                ..probe_core::RequestUpdate::default()
+                ..restazy_core::RequestUpdate::default()
             }),
         })
         .unwrap();
@@ -91,9 +91,9 @@ fn invalid_create_update_leaves_bundled_source_untouched() {
         settings: None,
         protocol: RequestProtocol::Graphql,
         graphql: None,
-        update: Some(probe_core::RequestUpdate {
+        update: Some(restazy_core::RequestUpdate {
             body: FieldPatch::Clear,
-            ..probe_core::RequestUpdate::default()
+            ..restazy_core::RequestUpdate::default()
         }),
     });
     assert!(result.is_err());
@@ -116,13 +116,13 @@ fn unbundled_create_writes_complete_request_before_publishing_file() {
             settings: None,
             protocol: RequestProtocol::Http,
             graphql: None,
-            update: Some(probe_core::RequestUpdate {
-                headers: Some(vec![probe_core::Header {
+            update: Some(restazy_core::RequestUpdate {
+                headers: Some(vec![restazy_core::Header {
                     name: "X-Test".to_owned(),
                     value: "yes".to_owned(),
                     disabled: false,
                 }]),
-                ..probe_core::RequestUpdate::default()
+                ..restazy_core::RequestUpdate::default()
             }),
         })
         .unwrap();
@@ -687,7 +687,7 @@ fn prepared_structure_edit_returns_disk_state_and_checks_the_prepared_baseline()
     fs::copy(fixture("phase16-bundled.yml"), &path).unwrap();
     let mut loaded = load_workspace(&path).unwrap();
     let key = loaded.request_key("items/0").unwrap();
-    let item = probe_core::WorkspaceItemRef::Request(key);
+    let item = restazy_core::WorkspaceItemRef::Request(key);
     assert_eq!(loaded.item_selector(item), Some("items/0"));
     assert_eq!(loaded.item_key(item.kind(), "items/0"), Some(item));
     assert!(loaded.item_key(ItemKind::Folder, "items/0").is_none());
@@ -889,10 +889,12 @@ fn bundled_create_can_write_native_graphql_requests() {
             url: Some("https://example.com/graphql".to_owned()),
             settings: None,
             protocol: RequestProtocol::Graphql,
-            graphql: Some(probe_core::GraphqlUpdate {
-                query: probe_core::FieldPatch::Set("query Viewer { viewer { login } }".to_owned()),
+            graphql: Some(restazy_core::GraphqlUpdate {
+                query: restazy_core::FieldPatch::Set(
+                    "query Viewer { viewer { login } }".to_owned(),
+                ),
                 operation_name: FieldPatch::Set("Viewer".to_owned()),
-                ..probe_core::GraphqlUpdate::default()
+                ..restazy_core::GraphqlUpdate::default()
             }),
             update: None,
         })

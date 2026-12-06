@@ -254,7 +254,7 @@ pub(super) fn deletion_tombstone(root: &Path) -> Result<PathBuf, StructureError>
             "workspace root has no parent for recoverable deletion".to_owned(),
         )
     })?;
-    let tombstone = parent.join(format!(".probe-delete-{}", unique_suffix()));
+    let tombstone = parent.join(format!(".restazy-delete-{}", unique_suffix()));
     if tombstone.exists() {
         Err(StructureError::DuplicateDestination(
             tombstone.display().to_string(),

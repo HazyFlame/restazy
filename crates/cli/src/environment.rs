@@ -1,6 +1,6 @@
 use std::io::Read;
 
-use probe_core::{Documentation, EnvironmentResolutionError, FieldPatch};
+use restazy_core::{Documentation, EnvironmentResolutionError, FieldPatch};
 use serde_json::json;
 
 use crate::{

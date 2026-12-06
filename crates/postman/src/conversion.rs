@@ -4,7 +4,7 @@ mod graphql;
 mod url;
 pub(crate) mod variables;
 
-use probe_core::{
+use restazy_core::{
     Collection, CollectionItem, CollectionMetadata, Folder, Header, ImportDiagnostic, ItemMetadata,
     Request, RequestSettings, lossy_import_diagnostic_count, sort_import_diagnostics,
 };
@@ -46,7 +46,7 @@ pub(super) fn convert_preview(
         summary.id.as_deref(),
         "protocolProfileBehavior",
         &document.protocol_profile_behavior,
-        "Postman protocol profile behavior cannot be represented by the current Probe domain",
+        "Postman protocol profile behavior cannot be represented by the current Restazy domain",
         &mut diagnostics,
     );
 
@@ -114,7 +114,7 @@ fn convert_items(
                 Some(resource_id),
                 "protocolProfileBehavior",
                 &item.protocol_profile_behavior,
-                "Postman protocol profile behavior cannot be represented by the current Probe domain",
+                "Postman protocol profile behavior cannot be represented by the current Restazy domain",
                 diagnostics,
             );
             if !item.variable.is_empty() {
@@ -149,7 +149,7 @@ fn convert_items(
                             "request",
                             Some(resource_id),
                             Some("response"),
-                            "saved Postman response examples cannot be represented by the current Probe domain",
+                            "saved Postman response examples cannot be represented by the current Restazy domain",
                         ));
                     }
                     convert_request(
@@ -217,7 +217,7 @@ fn convert_request(
                 Some(resource_id),
                 "proxy",
                 &request.proxy,
-                "Postman proxy configuration cannot be represented by the current Probe domain",
+                "Postman proxy configuration cannot be represented by the current Restazy domain",
                 diagnostics,
             );
             diagnose_meaningful_value(
@@ -226,7 +226,7 @@ fn convert_request(
                 Some(resource_id),
                 "certificate",
                 &request.certificate,
-                "Postman certificate configuration cannot be represented by the current Probe domain",
+                "Postman certificate configuration cannot be represented by the current Restazy domain",
                 diagnostics,
             );
             let (url, query_parameters, path_parameters) =

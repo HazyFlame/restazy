@@ -1,14 +1,14 @@
 use std::{path::Path, time::Duration};
 
-use probe_core::{
-    Authentication, AuthenticationKind, AuthenticationValue, Body, MultipartPart,
-    MultipartPartKind, MultipartValue, PreparedHttpRequest, RawBody, RawBodyKind, Request,
-    RequestBody,
-};
 use reqwest::{
     Client, Method, RequestBuilder,
     header::{CONTENT_TYPE, HeaderMap, HeaderName, HeaderValue},
     multipart::{Form, Part},
+};
+use restazy_core::{
+    Authentication, AuthenticationKind, AuthenticationValue, Body, MultipartPart,
+    MultipartPartKind, MultipartValue, PreparedHttpRequest, RawBody, RawBodyKind, Request,
+    RequestBody,
 };
 
 use crate::{ExecutionOptions, HttpError};
@@ -21,7 +21,7 @@ pub(crate) async fn build_request(
     let request = prepared.request();
     let method = supported_method(request.method.as_deref())?;
     let url = request.url.as_deref().ok_or(HttpError::MissingUrl)?;
-    let url = probe_core::apply_path_parameters(url, &request.path_parameters);
+    let url = restazy_core::apply_path_parameters(url, &request.path_parameters);
     let headers = request_headers(request)?;
     let has_content_type = headers.contains_key(CONTENT_TYPE);
     let mut builder = client.request(method, url).headers(headers);
@@ -122,7 +122,7 @@ pub(crate) fn curl_command(
 
 fn curl_url(request: &Request, api_key_query: Option<(&str, &str)>) -> Result<String, HttpError> {
     let mut url = request.url.clone().ok_or(HttpError::MissingUrl)?;
-    for span in probe_core::path_variable_spans(&url).into_iter().rev() {
+    for span in restazy_core::path_variable_spans(&url).into_iter().rev() {
         if let Some(parameter) = request
             .path_parameters
             .iter()

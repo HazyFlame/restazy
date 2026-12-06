@@ -39,7 +39,7 @@ pub(super) fn response_page_button(
         .child(label)
 }
 
-impl Render for ProbeApp {
+impl Render for RestazyApp {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         #[cfg(feature = "startup-benchmark")]
         crate::startup_benchmark::render_frame(!self.pending_tab_reveal, window, cx);
@@ -218,7 +218,7 @@ impl Render for ProbeApp {
                     );
                 }
             }))
-            .on_action(cx.listener(|view, _: &AboutProbe, window, cx| {
+            .on_action(cx.listener(|view, _: &AboutRestazy, window, cx| {
                 view.show_application_dialog(ApplicationDialog::About, window, cx);
             }))
             .on_action(cx.listener(|view, _: &CloseWindow, window, cx| {
@@ -258,10 +258,10 @@ impl Render for ProbeApp {
                 window.focus_prev(cx);
             }))
             .on_action(cx.listener(|view, _: &NewRequest, window, cx| {
-                view.open_create_request_dialog(probe_core::RequestProtocol::Http, window, cx);
+                view.open_create_request_dialog(restazy_core::RequestProtocol::Http, window, cx);
             }))
             .on_action(cx.listener(|view, _: &NewGraphqlRequest, window, cx| {
-                view.open_create_request_dialog(probe_core::RequestProtocol::Graphql, window, cx);
+                view.open_create_request_dialog(restazy_core::RequestProtocol::Graphql, window, cx);
             }))
             .on_action(cx.listener(|view, _: &NewFolder, window, cx| {
                 view.open_create_folder_dialog(window, cx);

@@ -27,7 +27,7 @@ pub(crate) enum TabLocator {
 impl TabLocator {
     pub(crate) fn capture(
         tab: crate::shell::OpenTab,
-        loaded: &probe_opencollection::LoadedWorkspace,
+        loaded: &restazy_opencollection::LoadedWorkspace,
     ) -> Option<Self> {
         match tab {
             crate::shell::OpenTab::Request(key) => loaded
@@ -44,7 +44,7 @@ impl TabLocator {
 
     pub(crate) fn resolve(
         &self,
-        loaded: &probe_opencollection::LoadedWorkspace,
+        loaded: &restazy_opencollection::LoadedWorkspace,
     ) -> Option<crate::shell::OpenTab> {
         match self {
             Self::Request(selector) => loaded.request_key(selector).map(Into::into),
@@ -179,7 +179,7 @@ impl SessionStore {
                 path: directory.join("desktop-session.json"),
             });
         }
-        ProjectDirs::from("dev", "Probe", "Probe").map(|directories| Self {
+        ProjectDirs::from("dev", "Restazy", "Restazy").map(|directories| Self {
             path: directories.data_local_dir().join("desktop-session.json"),
         })
     }
@@ -292,7 +292,7 @@ mod tests {
             .unwrap()
             .as_nanos();
         SessionStore::at(std::env::temp_dir().join(format!(
-            "probe-desktop-session-{}-{unique}/session.json",
+            "restazy-desktop-session-{}-{unique}/session.json",
             std::process::id()
         )))
     }

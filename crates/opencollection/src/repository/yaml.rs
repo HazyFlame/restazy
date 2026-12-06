@@ -1,4 +1,4 @@
-use probe_core::{
+use restazy_core::{
     Authentication, AuthenticationKind, AuthenticationValue, Body, Documentation, FieldPatch,
     FileReference, FormField, Header, MultipartPart, MultipartPartKind, MultipartValue,
     QueryParameter, RawBodyKind, RequestBody, WebSocketMessage, WebSocketMessageSet,
@@ -383,7 +383,7 @@ pub(super) fn auth_property_value(value: &AuthenticationValue) -> Value {
 }
 
 /// Serializes declarations without interpreting expressions, operators, or values.
-pub(super) fn assertions_value(assertions: &[probe_core::Assertion]) -> Value {
+pub(super) fn assertions_value(assertions: &[restazy_core::Assertion]) -> Value {
     Value::Sequence(
         assertions
             .iter()

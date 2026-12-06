@@ -10,7 +10,7 @@ use std::{
 };
 
 use atomic_write_file::AtomicWriteFile;
-use probe_core::{
+use restazy_core::{
     Body, CollectionItem, CollectionUpdate, Documentation, Environment, EnvironmentResolutionError,
     EnvironmentVariable, FieldPatch, FolderKey, FolderUpdate, RequestKey, RequestProtocol,
     RequestUpdate, Variable, VariableValue, VariableValueSet, VariableValueVariant,
@@ -215,7 +215,7 @@ impl LoadedWorkspace {
         &self.workspace
     }
 
-    /// Values retained in source YAML but unsupported by Probe's runtime.
+    /// Values retained in source YAML but unsupported by Restazy's runtime.
     #[must_use]
     pub fn diagnostics(&self) -> &[super::ProjectionDiagnostic] {
         &self.diagnostics
@@ -243,17 +243,17 @@ impl LoadedWorkspace {
     ///
     /// Desktop editors use this fast path to apply draft changes immediately. Saving
     /// remains an explicit, separate repository operation.
-    pub fn request_mut(&mut self, key: RequestKey) -> Option<&mut probe_core::Request> {
+    pub fn request_mut(&mut self, key: RequestKey) -> Option<&mut restazy_core::Request> {
         self.workspace.request_mut(key)
     }
 
     /// Adds an in-memory editor draft with no persistence locator.
-    pub fn add_detached_request(&mut self, request: probe_core::Request) -> RequestKey {
+    pub fn add_detached_request(&mut self, request: restazy_core::Request) -> RequestKey {
         self.workspace.add_detached_request(request)
     }
 
     /// Removes an in-memory editor draft after its tab closes.
-    pub fn remove_detached_request(&mut self, key: RequestKey) -> Option<probe_core::Request> {
+    pub fn remove_detached_request(&mut self, key: RequestKey) -> Option<restazy_core::Request> {
         if self.request_selector(key).is_some() {
             return None;
         }
@@ -613,7 +613,7 @@ impl LoadedWorkspace {
             })?;
         let replacement = validate_environment_replacement(&original, replacement)?;
         let mut candidate = self.workspace.environments().to_vec();
-        probe_core::replace_environment(&mut candidate, original_name, replacement.clone())
+        restazy_core::replace_environment(&mut candidate, original_name, replacement.clone())
             .map_err(SaveError::Environment)?;
         let persistence = self
             .environment_persistence
@@ -701,7 +701,7 @@ impl LoadedWorkspace {
         name: &str,
     ) -> Result<PreparedEnvironmentDelete, SaveError> {
         let mut candidate = self.workspace.environments().to_vec();
-        probe_core::delete_environment(&mut candidate, name).map_err(SaveError::Environment)?;
+        restazy_core::delete_environment(&mut candidate, name).map_err(SaveError::Environment)?;
         let persistence = self
             .environment_persistence
             .get(name)
@@ -870,12 +870,18 @@ impl LoadedWorkspace {
 
     /// Resolves a persistent selector with an expected kind to a session item.
     #[must_use]
-    pub fn item_key(&self, kind: probe_core::ItemKind, selector: &str) -> Option<WorkspaceItemRef> {
+    pub fn item_key(
+        &self,
+        kind: restazy_core::ItemKind,
+        selector: &str,
+    ) -> Option<WorkspaceItemRef> {
         match kind {
-            probe_core::ItemKind::Request => {
+            restazy_core::ItemKind::Request => {
                 self.request_key(selector).map(WorkspaceItemRef::Request)
             }
-            probe_core::ItemKind::Folder => self.folder_key(selector).map(WorkspaceItemRef::Folder),
+            restazy_core::ItemKind::Folder => {
+                self.folder_key(selector).map(WorkspaceItemRef::Folder)
+            }
         }
     }
 
@@ -1677,7 +1683,7 @@ pub(crate) fn apply_request_update(
             FieldPatch::Unchanged => {}
             _ if protocol == RequestProtocol::Graphql => {
                 return Err(SaveError::Protocol(
-                    probe_core::RequestProtocolError::NotHttp,
+                    restazy_core::RequestProtocolError::NotHttp,
                 ));
             }
             FieldPatch::Set(body) => apply_http_body_content(details, body)?,
@@ -1692,7 +1698,7 @@ pub(crate) fn apply_request_update(
         if let Some(graphql) = &update.graphql {
             if protocol != RequestProtocol::Graphql {
                 return Err(SaveError::Protocol(
-                    probe_core::RequestProtocolError::NotGraphql,
+                    restazy_core::RequestProtocolError::NotGraphql,
                 ));
             }
             apply_graphql_update(details, graphql)?;
@@ -1712,7 +1718,7 @@ fn validate_websocket_fields(websocket: bool, update: &RequestUpdate) -> Result<
             Ok(())
         } else {
             Err(SaveError::Protocol(
-                probe_core::RequestProtocolError::NotWebSocket,
+                restazy_core::RequestProtocolError::NotWebSocket,
             ))
         };
     }
@@ -1738,7 +1744,7 @@ fn validate_websocket_fields(websocket: bool, update: &RequestUpdate) -> Result<
         return Ok(());
     };
     Err(SaveError::Protocol(
-        probe_core::RequestProtocolError::UnsupportedField {
+        restazy_core::RequestProtocolError::UnsupportedField {
             protocol: RequestProtocol::WebSocket,
             field,
         },
@@ -1762,13 +1768,13 @@ fn apply_websocket_message(
             .unwrap_or(false)
     });
     let variant = selected.next().ok_or_else(|| {
-        SaveError::Protocol(probe_core::RequestProtocolError::InvalidBodySelection(
+        SaveError::Protocol(restazy_core::RequestProtocolError::InvalidBodySelection(
             "WebSocket message variants have no selected value".to_owned(),
         ))
     })?;
     if selected.next().is_some() {
         return Err(SaveError::Protocol(
-            probe_core::RequestProtocolError::InvalidBodySelection(
+            restazy_core::RequestProtocolError::InvalidBodySelection(
                 "WebSocket message variants have multiple selected values".to_owned(),
             ),
         ));
@@ -1808,13 +1814,13 @@ fn apply_http_body_content(
                     .unwrap_or(false)
             });
             let variant = selected.next().ok_or_else(|| {
-                SaveError::Protocol(probe_core::RequestProtocolError::InvalidBodySelection(
+                SaveError::Protocol(restazy_core::RequestProtocolError::InvalidBodySelection(
                     "request body variants have no selected value".to_owned(),
                 ))
             })?;
             if selected.next().is_some() {
                 return Err(SaveError::Protocol(
-                    probe_core::RequestProtocolError::InvalidBodySelection(
+                    restazy_core::RequestProtocolError::InvalidBodySelection(
                         "request body variants have multiple selected values".to_owned(),
                     ),
                 ));
@@ -1862,7 +1868,7 @@ fn apply_folder_update(document: &mut Value, update: &FolderUpdate) -> Result<()
 
 fn apply_graphql_update(
     graphql: &mut serde_yaml_ng::Mapping,
-    update: &probe_core::GraphqlUpdate,
+    update: &restazy_core::GraphqlUpdate,
 ) -> Result<(), SaveError> {
     if update.is_empty() {
         return Ok(());
@@ -2013,7 +2019,7 @@ mod tests {
 
     #[test]
     fn unchanged_patches_preserve_values_and_do_not_create_mappings() {
-        use probe_core::{CollectionUpdate, FolderUpdate, GraphqlUpdate, RequestUpdate};
+        use restazy_core::{CollectionUpdate, FolderUpdate, GraphqlUpdate, RequestUpdate};
         use serde_yaml_ng::Value;
 
         for details in [
@@ -2053,7 +2059,7 @@ mod tests {
 
     #[test]
     fn unchanged_graphql_fields_do_not_create_body_when_updating_url() {
-        use probe_core::{FieldPatch, GraphqlUpdate, RequestUpdate};
+        use restazy_core::{FieldPatch, GraphqlUpdate, RequestUpdate};
         use serde_yaml_ng::Value;
 
         let mut document: Value = serde_yaml_ng::from_str("info: {type: graphql}").unwrap();
@@ -2077,14 +2083,14 @@ mod tests {
         for protocol in ["http", "websocket"] {
             let mut document =
                 serde_yaml_ng::from_str(&format!("info: {{type: {protocol}}}")).unwrap();
-            let update = probe_core::RequestUpdate {
-                graphql: Some(probe_core::GraphqlUpdate::default()),
+            let update = restazy_core::RequestUpdate {
+                graphql: Some(restazy_core::GraphqlUpdate::default()),
                 ..Default::default()
             };
             assert!(matches!(
                 super::apply_request_update(&mut document, &update),
                 Err(SaveError::Protocol(
-                    probe_core::RequestProtocolError::NotGraphql
+                    restazy_core::RequestProtocolError::NotGraphql
                 ))
             ));
         }
@@ -2092,7 +2098,7 @@ mod tests {
 
     #[test]
     fn request_updates_reject_non_request_item_types_without_mutating_document() {
-        use probe_core::{Documentation, FieldPatch, RequestUpdate};
+        use restazy_core::{Documentation, FieldPatch, RequestUpdate};
         use serde_yaml_ng::Value;
 
         let update = RequestUpdate {
@@ -2132,7 +2138,7 @@ mod tests {
             .unwrap()
             .as_nanos();
         let path = std::env::temp_dir().join(format!(
-            "probe-stale-environment-create-{}-{unique}.yml",
+            "restazy-stale-environment-create-{}-{unique}.yml",
             process::id()
         ));
         let mut original = create_bundled_workspace(&path, Some("Stale create"), false).unwrap();
@@ -2162,7 +2168,7 @@ mod tests {
 
     #[test]
     fn graphql_requests_reject_http_body_content_updates_without_mutating_document() {
-        use probe_core::{
+        use restazy_core::{
             Body, FieldPatch, RawBody, RawBodyKind, RequestProtocolError, RequestUpdate,
         };
 
@@ -2192,7 +2198,7 @@ mod tests {
 
     #[test]
     fn http_body_content_rejects_unusable_variant_lists() {
-        use probe_core::{Body, RawBody, RawBodyKind};
+        use restazy_core::{Body, RawBody, RawBodyKind};
 
         let body = Body::Raw(RawBody {
             kind: RawBodyKind::Text,

@@ -18,7 +18,7 @@ pub struct Collection {
 /// Severity of a portable-import compatibility diagnostic.
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Ord, PartialOrd)]
 pub enum ImportDiagnosticSeverity {
-    /// Data was preserved, but Probe cannot use all of it.
+    /// Data was preserved, but Restazy cannot use all of it.
     Warning,
     /// Data would be omitted or changed without partial mode.
     Lossy,

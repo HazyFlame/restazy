@@ -347,11 +347,11 @@ mod tests {
             "https://api.example.com/users/:userId",
             &[QueryParameter {
                 name: "userId".to_owned(),
-                value: "probe/user".to_owned(),
+                value: "restazy/user".to_owned(),
                 disabled: false,
             }],
         );
-        assert_eq!(url, "https://api.example.com/users/probe%2Fuser");
+        assert_eq!(url, "https://api.example.com/users/restazy%2Fuser");
     }
 
     #[test]
@@ -380,11 +380,11 @@ mod tests {
             "https://api.example.com/café/:userId",
             &[QueryParameter {
                 name: "userId".to_owned(),
-                value: "probe".to_owned(),
+                value: "restazy".to_owned(),
                 disabled: false,
             }],
         );
-        assert_eq!(url, "https://api.example.com/café/probe");
+        assert_eq!(url, "https://api.example.com/café/restazy");
     }
 
     #[test]

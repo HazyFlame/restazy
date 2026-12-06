@@ -8,7 +8,7 @@ fn sets_and_unsets_environment_variables_as_json() {
     let workspace = temporary_path("phase-env-workspace.yml");
     fs::copy(fixture("phase4-environments.yml"), &workspace).unwrap();
 
-    let output = probe()
+    let output = restazy()
         .args(["environment", "set"])
         .arg(&workspace)
         .args([
@@ -31,7 +31,7 @@ fn sets_and_unsets_environment_variables_as_json() {
     assert_eq!(value["operation"], "set");
     assert_eq!(value["value"], "rotated");
 
-    let override_host = probe()
+    let override_host = restazy()
         .args(["environment", "set"])
         .arg(&workspace)
         .args([
@@ -47,7 +47,7 @@ fn sets_and_unsets_environment_variables_as_json() {
         .unwrap();
     assert!(override_host.status.success());
 
-    let unset = probe()
+    let unset = restazy()
         .args(["environment", "unset"])
         .arg(&workspace)
         .args(["--environment", "development", "--name", "host", "--json"])
@@ -61,7 +61,7 @@ fn sets_and_unsets_environment_variables_as_json() {
     assert_eq!(value["name"], "host");
     assert!(value.get("value").is_none());
 
-    let resolved = probe()
+    let resolved = restazy()
         .args(["request", "get"])
         .arg(&workspace)
         .args(["items/0", "--environment", "development", "--json"])
@@ -83,7 +83,7 @@ fn environment_values_may_start_with_a_dash() {
         let workspace = temporary_path(&format!("dash-value-{index}.yml"));
         fs::copy(fixture("phase4-environments.yml"), &workspace).unwrap();
 
-        let output = probe()
+        let output = restazy()
             .args(["environment", "set"])
             .arg(&workspace)
             .args([
@@ -125,7 +125,7 @@ fn option_errors_remain_stable_when_values_can_start_with_a_dash() {
             "--value requires a non-empty value",
         ),
     ] {
-        let output = probe()
+        let output = restazy()
             .args(["environment", "set"])
             .arg(fixture("phase4-environments.yml"))
             .args(["--environment", "development"])
@@ -139,7 +139,7 @@ fn option_errors_remain_stable_when_values_can_start_with_a_dash() {
         assert_eq!(value["error"]["message"], message);
     }
 
-    let unknown = probe()
+    let unknown = restazy()
         .args(["environment", "set"])
         .arg(fixture("phase4-environments.yml"))
         .args([
@@ -161,7 +161,7 @@ fn option_errors_remain_stable_when_values_can_start_with_a_dash() {
 
 #[test]
 fn environment_commands_have_stable_errors() {
-    let missing = probe()
+    let missing = restazy()
         .args(["environment", "set"])
         .arg(fixture("phase4-environments.yml"))
         .args([
@@ -180,7 +180,7 @@ fn environment_commands_have_stable_errors() {
     assert_eq!(value["error"]["category"], "environment_not_found");
     assert_eq!(value["error"]["exitCode"], 5);
 
-    let secret = probe()
+    let secret = restazy()
         .args(["environment", "set"])
         .arg(fixture("phase4-environments.yml"))
         .args([
@@ -198,7 +198,7 @@ fn environment_commands_have_stable_errors() {
     let value: Value = serde_json::from_slice(&secret.stdout).unwrap();
     assert_eq!(value["error"]["category"], "secret_variable_unavailable");
 
-    let unset_missing = probe()
+    let unset_missing = restazy()
         .args(["environment", "unset"])
         .arg(fixture("phase4-environments.yml"))
         .args([
@@ -214,7 +214,7 @@ fn environment_commands_have_stable_errors() {
     let value: Value = serde_json::from_slice(&unset_missing.stdout).unwrap();
     assert_eq!(value["error"]["category"], "variable_not_found");
 
-    let invalid = probe()
+    let invalid = restazy()
         .args(["environment", "set"])
         .arg(fixture("phase4-environments.yml"))
         .args(["--json"])
@@ -227,7 +227,7 @@ fn environment_commands_have_stable_errors() {
 
 #[test]
 fn lists_environments_as_json() {
-    let output = probe()
+    let output = restazy()
         .args(["environment", "list"])
         .arg(fixture("phase4-environments.yml"))
         .arg("--json")
@@ -249,7 +249,7 @@ fn creates_environment_as_json() {
     let workspace = temporary_path("phase-env-create.yml");
     fs::copy(fixture("phase4-environments.yml"), &workspace).unwrap();
 
-    let output = probe()
+    let output = restazy()
         .args(["environment", "create"])
         .arg(&workspace)
         .args(["--name", "staging", "--extends", "base", "--json"])
@@ -263,7 +263,7 @@ fn creates_environment_as_json() {
     assert_eq!(value["extends"], "base");
     assert_eq!(value["operation"], "create");
 
-    let list = probe()
+    let list = restazy()
         .args(["environment", "list"])
         .arg(&workspace)
         .arg("--json")
@@ -279,7 +279,7 @@ fn creates_environment_as_json() {
 
 #[test]
 fn environment_create_has_stable_errors() {
-    let duplicate = probe()
+    let duplicate = restazy()
         .args(["environment", "create"])
         .arg(fixture("phase4-environments.yml"))
         .args(["--name", "development", "--json"])
@@ -289,7 +289,7 @@ fn environment_create_has_stable_errors() {
     let value: Value = serde_json::from_slice(&duplicate.stdout).unwrap();
     assert_eq!(value["error"]["category"], "duplicate_environment");
 
-    let missing_parent = probe()
+    let missing_parent = restazy()
         .args(["environment", "create"])
         .arg(fixture("phase4-environments.yml"))
         .args(["--name", "staging", "--extends", "missing", "--json"])
@@ -299,7 +299,7 @@ fn environment_create_has_stable_errors() {
     let value: Value = serde_json::from_slice(&missing_parent.stdout).unwrap();
     assert_eq!(value["error"]["category"], "parent_environment_not_found");
 
-    let invalid = probe()
+    let invalid = restazy()
         .args(["environment", "create"])
         .arg(fixture("phase4-environments.yml"))
         .arg("--json")
@@ -315,7 +315,7 @@ fn deletes_environment_as_json() {
     let workspace = temporary_path("phase-env-delete.yml");
     fs::copy(fixture("phase4-environments.yml"), &workspace).unwrap();
 
-    let output = probe()
+    let output = restazy()
         .args(["environment", "delete"])
         .arg(&workspace)
         .args(["--environment", "development", "--json"])
@@ -328,7 +328,7 @@ fn deletes_environment_as_json() {
     assert_eq!(value["environment"], "development");
     assert_eq!(value["operation"], "delete");
 
-    let list = probe()
+    let list = restazy()
         .args(["environment", "list"])
         .arg(&workspace)
         .arg("--json")
@@ -346,7 +346,7 @@ fn renames_environment_as_json() {
     let workspace = temporary_path("phase-env-rename.yml");
     fs::copy(fixture("phase4-environments.yml"), &workspace).unwrap();
 
-    let output = probe()
+    let output = restazy()
         .args(["environment", "rename"])
         .arg(&workspace)
         .args([
@@ -366,7 +366,7 @@ fn renames_environment_as_json() {
     assert_eq!(value["previousEnvironment"], "development");
     assert_eq!(value["operation"], "rename");
 
-    let list = probe()
+    let list = restazy()
         .args(["environment", "list"])
         .arg(&workspace)
         .arg("--json")
@@ -386,7 +386,7 @@ fn deletes_unbundled_environment_leaf() {
     let workspace = temporary_path("phase-env-unbundled-delete");
     copy_directory(&fixture("unbundled"), &workspace);
 
-    let output = probe()
+    let output = restazy()
         .args(["environment", "delete"])
         .arg(&workspace)
         .args(["--environment", "development", "--json"])
@@ -400,7 +400,7 @@ fn deletes_unbundled_environment_leaf() {
     assert!(!workspace.join("environments/development.yml").exists());
     assert!(workspace.join("opencollection.yml").exists());
 
-    let list = probe()
+    let list = restazy()
         .args(["environment", "list"])
         .arg(&workspace)
         .arg("--json")
@@ -418,7 +418,7 @@ fn environment_delete_and_rename_have_stable_errors() {
     fs::copy(fixture("phase4-environments.yml"), &workspace).unwrap();
     let original = fs::read(&workspace).unwrap();
 
-    let missing = probe()
+    let missing = restazy()
         .args(["environment", "delete"])
         .arg(&workspace)
         .args(["--environment", "production", "--json"])
@@ -430,7 +430,7 @@ fn environment_delete_and_rename_have_stable_errors() {
     assert_eq!(value["error"]["category"], "environment_not_found");
     assert_eq!(value["error"]["exitCode"], 5);
 
-    let missing_rename = probe()
+    let missing_rename = restazy()
         .args(["environment", "rename"])
         .arg(&workspace)
         .args(["--environment", "production", "--name", "staging", "--json"])
@@ -442,7 +442,7 @@ fn environment_delete_and_rename_have_stable_errors() {
     assert_eq!(value["error"]["category"], "environment_not_found");
     assert_eq!(value["error"]["exitCode"], 5);
 
-    let duplicate = probe()
+    let duplicate = restazy()
         .args(["environment", "rename"])
         .arg(&workspace)
         .args(["--environment", "development", "--name", "base", "--json"])
@@ -455,7 +455,7 @@ fn environment_delete_and_rename_have_stable_errors() {
     assert_eq!(value["error"]["exitCode"], 5);
 
     for (action, extra) in [("delete", None), ("rename", Some(("--name", "shared")))] {
-        let mut command = probe();
+        let mut command = restazy();
         command.args(["environment", action]).arg(&workspace).args([
             "--environment",
             "base",
@@ -482,7 +482,7 @@ fn environment_delete_and_rename_have_stable_errors() {
         &["rename", "--environment", "development"][..],
         &["rename", "--name", "staging"][..],
     ] {
-        let output = probe()
+        let output = restazy()
             .arg("environment")
             .args(args)
             .arg(&workspace)
@@ -560,7 +560,7 @@ fn sets_and_unsets_environment_description() {
         listed["environments"][1]["description"],
         "Local development"
     );
-    let human_list = probe()
+    let human_list = restazy()
         .args(["environment", "list"])
         .arg(&workspace)
         .output()
@@ -628,7 +628,7 @@ fn sets_and_unsets_environment_description() {
     assert!(listed["environments"][0].get("description").is_none());
     assert!(listed["environments"][1].get("description").is_none());
 
-    let human = probe()
+    let human = restazy()
         .args(["environment", "set"])
         .arg(&workspace)
         .args([
@@ -643,7 +643,7 @@ fn sets_and_unsets_environment_description() {
     let stdout = String::from_utf8(human.stdout).unwrap();
     assert!(stdout.contains("Set environment development description"));
     assert!(stdout.contains("Description: Local development"));
-    let removed = probe()
+    let removed = restazy()
         .args(["environment", "unset"])
         .arg(&workspace)
         .args(["--environment", "development", "--description"])
@@ -658,7 +658,7 @@ fn sets_and_unsets_environment_description() {
             .is_none()
     );
 
-    let missing = probe()
+    let missing = restazy()
         .args(["environment", "set"])
         .arg(&workspace)
         .args([
@@ -688,7 +688,7 @@ fn sets_and_unsets_environment_description() {
         vec!["--environment", "development"],
         vec!["--environment", "development", "--description", ""],
     ] {
-        let rejected = probe()
+        let rejected = restazy()
             .args(["environment", "set"])
             .arg(&workspace)
             .args(&args)
@@ -704,7 +704,7 @@ fn sets_and_unsets_environment_description() {
         );
     }
 
-    let mixed = probe()
+    let mixed = restazy()
         .args(["environment", "unset"])
         .arg(&workspace)
         .args([
@@ -727,7 +727,7 @@ fn sets_and_unsets_environment_description() {
             .contains("either --name or --description")
     );
 
-    let json_null = probe()
+    let json_null = restazy()
         .args(["environment", "unset"])
         .arg(&workspace)
         .args([
@@ -757,7 +757,7 @@ fn sets_and_unsets_environment_description() {
 }
 
 fn run_environment(workspace: &std::path::Path, args: &[&str]) -> Value {
-    let output = probe()
+    let output = restazy()
         .args(["environment"])
         .args(args)
         .arg(workspace)
