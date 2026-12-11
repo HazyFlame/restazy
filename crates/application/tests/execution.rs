@@ -1667,3 +1667,112 @@ async fn manual_certificate_failures_never_fall_back_or_connect_and_keep_diagnos
         }
     }
 }
+
+fn raw_body_request(kind: restazy_core::RawBodyKind, data: &str) -> Request {
+    Request {
+        method: Some("POST".to_owned()),
+        url: Some("https://example.com/documents".to_owned()),
+        kind: restazy_core::RequestKind::Http {
+            body: Some(restazy_core::RequestBody::Single(restazy_core::Body::Raw(
+                restazy_core::RawBody {
+                    kind,
+                    data: data.to_owned(),
+                },
+            ))),
+        },
+        ..Request::default()
+    }
+}
+
+#[test]
+fn curl_export_sends_xml_bodies_as_binary_data() {
+    let engine = HttpEngine::new().unwrap();
+    let environments = environments();
+    let request = raw_body_request(
+        restazy_core::RawBodyKind::Xml,
+        "<?xml version=\"1.0\"?>\n<root>\n  <a>1</a>\n</root>",
+    );
+    let command = restazy_application::copy_as_curl(
+        &request,
+        &local(&environments),
+        &engine,
+        &ExecutionOptions::default(),
+    )
+    .unwrap();
+    assert!(
+        command.contains("--data-binary '<?xml version=\"1.0\"?>\n<root>\n  <a>1</a>\n</root>'"),
+        "an XML body should be exported with --data-binary, got: {command}"
+    );
+    assert!(
+        !command.contains("--data-raw"),
+        "an XML body should not be exported as form data: {command}"
+    );
+    assert!(command.contains("--header 'content-type: text/xml'"));
+}
+
+#[test]
+fn curl_export_keeps_data_raw_for_xml_that_starts_with_at() {
+    let engine = HttpEngine::new().unwrap();
+    let environments = environments();
+    // `--data-binary @...` would make curl read a file instead of sending the body.
+    let request = raw_body_request(restazy_core::RawBodyKind::Xml, "@payload.xml");
+    let command = restazy_application::copy_as_curl(
+        &request,
+        &local(&environments),
+        &engine,
+        &ExecutionOptions::default(),
+    )
+    .unwrap();
+    assert!(
+        command.contains("--data-raw '@payload.xml'"),
+        "got: {command}"
+    );
+}
+
+#[test]
+fn curl_export_keeps_data_raw_for_json_bodies() {
+    let engine = HttpEngine::new().unwrap();
+    let environments = environments();
+    let request = raw_body_request(restazy_core::RawBodyKind::Json, "{\"a\":1}");
+    let command = restazy_application::copy_as_curl(
+        &request,
+        &local(&environments),
+        &engine,
+        &ExecutionOptions::default(),
+    )
+    .unwrap();
+    assert!(command.contains("--data-raw '{\"a\":1}'"), "got: {command}");
+}
+
+#[test]
+fn exported_xml_body_round_trips_through_the_parser() {
+    let engine = HttpEngine::new().unwrap();
+    let environments = environments();
+    let data = "<?xml version=\"1.0\"?>\n<root>\n  <a>1</a>\n</root>";
+    let request = raw_body_request(restazy_core::RawBodyKind::Xml, data);
+    let exported = restazy_application::copy_as_curl(
+        &request,
+        &local(&environments),
+        &engine,
+        &ExecutionOptions::default(),
+    )
+    .unwrap();
+    let imported = restazy_application::parse_curl(&exported).unwrap();
+    assert_eq!(
+        imported.http_body().map(|body| match body {
+            restazy_core::RequestBody::Single(restazy_core::Body::Raw(raw)) => {
+                (raw.kind.clone(), raw.data.clone())
+            }
+            _ => panic!("exported command should import as a raw body"),
+        }),
+        Some((restazy_core::RawBodyKind::Xml, data.to_owned()))
+    );
+    let again = restazy_application::copy_as_curl(
+        &imported,
+        &local(&environments),
+        &engine,
+        &ExecutionOptions::default(),
+    )
+    .unwrap();
+    assert_eq!(exported, again);
+}

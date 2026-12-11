@@ -2,7 +2,11 @@ use super::*;
 
 impl RestazyApp {
     /// Formats the active JSON or XML request body in place.
-    pub(super) fn beautify_request_body(&mut self, key: RequestKey, cx: &mut Context<Self>) {
+    pub(in crate::app) fn beautify_request_body(
+        &mut self,
+        key: RequestKey,
+        cx: &mut Context<Self>,
+    ) {
         let Some(request) = self
             .loaded_workspace
             .as_ref()

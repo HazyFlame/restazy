@@ -47,4 +47,38 @@ mod tests {
         assert!(beautify_raw_body("<root><a></b></root>", RawBodyKind::Xml).is_err());
         assert!(beautify_raw_body("hello", RawBodyKind::Text).is_err());
     }
+
+    #[test]
+    fn beautify_reindents_xml_that_is_already_formatted() {
+        // Whitespace-only text nodes used to freeze the source layout, so a body
+        // that was indented with four spaces or tabs came back unchanged.
+        for source in [
+            "<root>\n    <item id=\"1\"/>\n</root>",
+            "<root>\r\n\t<item id=\"1\"/>\r\n</root>",
+            "<root>\n\n  <item id=\"1\"/>\n\n</root>",
+        ] {
+            assert_eq!(
+                beautify_raw_body(source, RawBodyKind::Xml).unwrap(),
+                "<root>\n  <item id=\"1\"/>\n</root>"
+            );
+        }
+    }
+
+    #[test]
+    fn beautify_keeps_inline_xml_text_spacing() {
+        assert_eq!(
+            beautify_raw_body("<root><a>one <b/> two</a></root>", RawBodyKind::Xml).unwrap(),
+            "<root>\n  <a>one <b/> two</a>\n</root>"
+        );
+    }
+
+    #[test]
+    fn beautify_is_idempotent_for_xml() {
+        let once = beautify_raw_body("<root><a>1</a></root>", RawBodyKind::Xml).unwrap();
+        assert_eq!(
+            beautify_raw_body(&once, RawBodyKind::Xml).unwrap(),
+            once,
+            "formatting a formatted body should not change it again"
+        );
+    }
 }

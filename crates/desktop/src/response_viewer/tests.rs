@@ -450,6 +450,22 @@ fn pretty_xml_indents_elements() {
 }
 
 #[test]
+fn pretty_xml_reindents_documents_that_are_already_formatted() {
+    let pretty = pretty_xml_body(b"<root>\n    <item id=\"1\"/>\n</root>");
+    assert_eq!(pretty.text, "<root>\n  <item id=\"1\"/>\n</root>");
+}
+
+#[test]
+fn pretty_xml_keeps_significant_inline_whitespace() {
+    let pretty = pretty_xml_body(b"<root><p>a <b/> c</p></root>");
+    assert!(
+        pretty.text.contains("a <b/> c"),
+        "inline text spacing should survive formatting: {}",
+        pretty.text
+    );
+}
+
+#[test]
 fn invalid_xml_keeps_raw_text_and_explains_pretty_failure() {
     let response = response(
         br#"<root createdAt="1787482800"><broken></root>"#,

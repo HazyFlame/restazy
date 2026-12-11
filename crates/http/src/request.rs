@@ -228,7 +228,18 @@ fn curl_body_arguments(
     match body {
         Some(Body::Raw(body)) => {
             curl_content_type(command, headers, raw_content_type(&body.kind));
-            curl_argument(command, "--data-raw", &raw_body_data(body));
+            let data = raw_body_data(body);
+            // `--data-raw` is an alias of `-d`, which tells curl the payload is form
+            // data. XML documents must reach the server byte-for-byte, so export them
+            // with `--data-binary`, the flag documented to send data exactly as given.
+            // A leading `@` is the one case that cannot use it: curl would read it as a
+            // filename, and `--data-raw` is the only data flag that never does.
+            let option = if body.kind == RawBodyKind::Xml && !data.starts_with('@') {
+                "--data-binary"
+            } else {
+                "--data-raw"
+            };
+            curl_argument(command, option, &data);
         }
         Some(Body::FormUrlEncoded(fields)) => {
             curl_content_type(command, headers, "application/x-www-form-urlencoded");

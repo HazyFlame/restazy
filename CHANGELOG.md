@@ -28,9 +28,13 @@ Release dates use Australia/Brisbane time (UTC+10).
 - The tab bar add button creates an HTTP request directly instead of asking for a
   protocol first.
 - New desktop windows open maximized by default.
+- Copying an XML request as a cURL command uses `--data-binary` so the payload is
+  sent exactly as written instead of as form data.
 
 ### Fixed
 
+- Beautify XML bodies that are already indented; the previous formatter kept the
+  existing whitespace and returned the body unchanged.
 - Import multiline cURL commands pasted into the address bar by reading them
   before the single-line field removes line continuations.
 - Save requests after pasting a cURL command into the address bar by preserving

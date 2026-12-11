@@ -248,6 +248,17 @@ pub(crate) fn pretty_xml_text(source: &str) -> Result<String, PrettyXmlError> {
         match reader.read_event_into(&mut buffer) {
             Ok(Event::Eof) => break,
             Ok(event) => {
+                // Indentation left over from an already formatted document is a
+                // whitespace-only text node. Keeping it would freeze the source
+                // layout and make formatting a no-op, so let the writer place its
+                // own indentation instead. Text without a line break stays, which
+                // keeps inline spacing such as `<p>a <b/> c</p>` intact.
+                if let Event::Text(text) = &event
+                    && is_indentation_only(text)
+                {
+                    buffer.clear();
+                    continue;
+                }
                 writer
                     .write_event(event.borrow())
                     .map_err(|_| PrettyXmlError::Write)?;
@@ -257,6 +268,11 @@ pub(crate) fn pretty_xml_text(source: &str) -> Result<String, PrettyXmlError> {
         buffer.clear();
     }
     String::from_utf8(writer.into_inner()).map_err(|_| PrettyXmlError::Write)
+}
+
+/// Reports whether a text event is only the whitespace that separates elements.
+fn is_indentation_only(text: &str) -> bool {
+    text.contains(['\n', '\r']) && text.chars().all(char::is_whitespace)
 }
 
 pub(crate) fn response_body_syntax(response: &HttpResponse) -> ResponseBodySyntax {
