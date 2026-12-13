@@ -499,25 +499,28 @@ can later adapt task or view cancellation to the same API.
 
 Completed responses contain status, reason, final URL, duration, size, deterministically
 sorted headers, and at most 16 MiB of in-memory body data. Once that bound is crossed, the
-engine keeps the leading 16 MiB as the first presentation page and, when requested by the caller,
+engine keeps the leading 16 MiB as a bounded preview and, when requested by the caller,
 streams the complete body to an automatically managed spool file. Cloned response handles share
 ownership of that file. The final owner queues its deletion on a cache worker, which removes it
 under the quota lock. Frontends that need the complete body provide a cache directory;
-callers such as the CLI can drain the remainder without retaining it. The desktop reads subsequent
-16 MiB pages off the UI thread, searches only the resident page, and renders those pages as
-unwrapped Raw text without retaining a duplicate Pretty representation. Pretty is hidden for
-file-backed responses because formatting an isolated page would not produce a valid document.
-Inspect remains available and scans file-backed JSON and XML through streaming parsers without
-constructing a complete document tree. `--output`
+callers such as the CLI can drain the remainder without retaining it. The desktop never presents
+such a body: any response above 3 MiB stays out of the viewer, which shows a large-response
+warning carrying the size and offers to open the spool file in the platform's default
+application, writing a temporary copy first when the body is still in memory. Nothing is
+formatted, encoded, inspected, or paged for those bodies, so the interface never builds a
+multi-megabyte document. `--output`
 remains distinct: it streams chunks to a temporary file and replaces the requested user-owned
 destination only after the complete response is written and synced.
 Response retention and history policies remain outside the frontend and can evolve without
 changing request construction.
 
-The desktop response cache has a 512 MiB global quota. Cache sessions hold filesystem leases so
+The desktop response cache has a 2 GiB global quota, sized so a 1 GiB response is still
+retained while a previous maximum-sized body stays open. Cache sessions hold filesystem leases so
 multiple restazy processes do not recover or delete one another's live responses. Initialization and
 subsequent reservations remove session directories whose lease was released by a crash. Quota
-accounting includes live response files from every active session. If a response cannot fit in the
+accounting includes live response files from every active session. A body without a
+`Content-Length` claims the remaining budget up front and shrinks to its real size when it
+completes. If a response cannot fit in the
 remaining quota, restazy deletes its partial spool, continues draining the network response, and
 returns the 16 MiB preview with a retention warning; existing retained responses are not evicted.
 

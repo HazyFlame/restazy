@@ -788,7 +788,24 @@ fn header_value<'a>(response: &'a HttpResponse, name: &str) -> Option<&'a str> {
         .map(|header| header.value.as_str())
 }
 
-pub(crate) const RESPONSE_CACHE_QUOTA_BYTES: u64 = 512 * 1024 * 1024;
+/// Largest complete response body the response cache is sized to retain.
+///
+/// Bodies above this bound are still drained from the network, but they are not
+/// written to disk, so the interface can only report that they were not kept.
+pub(crate) const MAX_RETAINED_RESPONSE_BYTES: u64 = 1024 * 1024 * 1024;
+
+/// Total budget for retained response bodies.
+///
+/// Two maximum-sized bodies fit, so a 1 GiB response is still accepted while a
+/// previous one stays open. A body without a `Content-Length` claims the
+/// remaining budget up front and shrinks to its real size when it completes, so
+/// concurrent transfers of unknown length compete for the same budget.
+pub(crate) const RESPONSE_CACHE_QUOTA_BYTES: u64 = 2 * MAX_RETAINED_RESPONSE_BYTES;
+
+// Retaining a 1 GiB response is a product requirement, so neither constant may
+// be lowered below it and the budget must always exceed a single maximum body.
+const _: () = assert!(MAX_RETAINED_RESPONSE_BYTES >= 1024 * 1024 * 1024);
+const _: () = assert!(RESPONSE_CACHE_QUOTA_BYTES > MAX_RETAINED_RESPONSE_BYTES);
 
 pub(crate) fn response_cache() -> ResponseCache {
     #[cfg(feature = "startup-benchmark")]

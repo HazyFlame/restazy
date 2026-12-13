@@ -315,12 +315,13 @@ frame after a large send pays nothing for formatting, pretty-printing, or Base64
 encoding. The pane shows a centered warning card with an oversized warning triangle, the
 formatted size, one sentence explaining that displaying it would stall the interface, and
 a single **Open Response File** action. Bodies beyond the in-memory bound are already
-spooled by the engine; smaller ones are written to a uniquely named file under the
-temporary directory, keeping the extension derived from the response, and then handed to
-the platform's default application. The toast reports the path. A body that was neither
-retained nor spooled explains that it is no longer available and offers no action. The
-header keeps the status pill, duration, size, URL, and save control while the response is
-held back, so a permanent copy stays one click away.
+spooled by the engine, up to 1 GiB per response and 2 GiB in total; smaller ones are
+written to a uniquely named file under the temporary directory, keeping the extension
+derived from the response, and then handed to the platform's default application. The
+toast reports the path. A body that was neither retained nor spooled explains that it is
+no longer available and offers no action. The header keeps the status pill, duration,
+size, URL, and save control while the response is held back, so a permanent copy stays
+one click away.
 
 ### Import from cURL
 

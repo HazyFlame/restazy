@@ -219,7 +219,10 @@ fn retention_failure(error: std::io::Error) -> String {
 
 fn quota_message(quota_bytes: u64) -> String {
     const MEBIBYTE: u64 = 1024 * 1024;
-    let quota = if quota_bytes.is_multiple_of(MEBIBYTE) {
+    const GIBIBYTE: u64 = 1024 * MEBIBYTE;
+    let quota = if quota_bytes.is_multiple_of(GIBIBYTE) {
+        format!("{} GiB", quota_bytes / GIBIBYTE)
+    } else if quota_bytes.is_multiple_of(MEBIBYTE) {
         format!("{} MiB", quota_bytes / MEBIBYTE)
     } else {
         format!("{quota_bytes} byte")
