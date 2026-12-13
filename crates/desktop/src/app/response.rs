@@ -1,5 +1,44 @@
 use super::*;
 
+/// Responses larger than this wait for an explicit load action.
+///
+/// Formatting, pretty-printing, and Base64/Hex encoding a multi-megabyte body
+/// costs far more than the interface should spend before the user asks for it.
+pub(crate) const LARGE_RESPONSE_WARNING_BYTES: usize = 3 * 1024 * 1024;
+
+/// Hands `path` to the platform's default application.
+fn open_in_system(path: &std::path::Path) -> std::io::Result<()> {
+    #[cfg(target_os = "windows")]
+    let mut command = std::process::Command::new("explorer");
+    #[cfg(target_os = "macos")]
+    let mut command = std::process::Command::new("open");
+    #[cfg(all(unix, not(target_os = "macos")))]
+    let mut command = std::process::Command::new("xdg-open");
+    command
+        .arg(path)
+        .stdin(std::process::Stdio::null())
+        .stdout(std::process::Stdio::null())
+        .stderr(std::process::Stdio::null())
+        .spawn()
+        .map(|_| ())
+}
+
+/// Writes a complete in-memory body to a uniquely named temporary file.
+///
+/// The name keeps the extension `suggested_response_filename` derived from the
+/// response, so the platform opens it with the right application.
+pub(crate) fn write_temporary_response(
+    name: &str,
+    body: &[u8],
+) -> std::io::Result<std::path::PathBuf> {
+    let directory = std::env::temp_dir().join("restazy-responses");
+    std::fs::create_dir_all(&directory)?;
+    let stamp = chrono::Local::now().format("%Y%m%d-%H%M%S-%3f");
+    let path = directory.join(format!("{stamp}-{name}"));
+    std::fs::write(&path, body)?;
+    Ok(path)
+}
+
 /// Builds a cURL command without the HTTP execution runtime.
 ///
 /// Variable resolution and command formatting do not send a request or read
@@ -196,6 +235,10 @@ impl RestazyApp {
             self.response_viewer.remove(key);
             return;
         };
+        if self.large_response_pending(response.size) {
+            self.response_viewer.remove(key);
+            return;
+        }
         let generation = self.response_viewer.allocate_generation();
         let (mut document, pretty_pending, inspection_pending) =
             prepare_document(response, generation);
@@ -253,6 +296,73 @@ impl RestazyApp {
                 });
             })
             .detach();
+        }
+    }
+
+    /// Whether a completed response is large enough to keep out of the viewer.
+    pub(super) fn large_response_pending(&self, size: usize) -> bool {
+        size > LARGE_RESPONSE_WARNING_BYTES
+    }
+
+    /// Opens the complete response body in the platform's default application.
+    ///
+    /// The body is never handed to the viewer: rendering a multi-megabyte body
+    /// stalls the interface, so it is opened from a file instead. Bodies beyond
+    /// the in-memory bound are already spooled by the engine; smaller ones are
+    /// written to a temporary file first.
+    pub(super) fn open_response_body_file(&mut self, key: RequestKey, cx: &mut Context<Self>) {
+        let Some(ResponseState::Complete { response, .. }) = self.execution.response(key) else {
+            return;
+        };
+        if let Some(file) = response.body_file.as_ref() {
+            let path = file.path().to_path_buf();
+            self.open_response_path(&path, cx);
+            return;
+        }
+        if !response.body_complete {
+            self.show_toast(
+                ToastIntent::Error,
+                "The complete response body is no longer available.".to_owned(),
+                cx,
+            );
+            return;
+        }
+        let name = temporary_response_filename(response);
+        let body = response.body.clone();
+        cx.spawn(async move |view, cx| {
+            let written = cx
+                .background_spawn(async move { write_temporary_response(&name, &body) })
+                .await;
+            let _ = view.update(cx, |view, cx| match written {
+                Ok(path) => view.open_response_path(&path, cx),
+                Err(error) => {
+                    view.show_toast(
+                        ToastIntent::Error,
+                        format!("Could not write the response to a file: {error}"),
+                        cx,
+                    );
+                }
+            });
+        })
+        .detach();
+    }
+
+    fn open_response_path(&mut self, path: &std::path::Path, cx: &mut Context<Self>) {
+        match open_in_system(path) {
+            Ok(()) => {
+                self.show_toast(
+                    ToastIntent::Success,
+                    format!("Opened the response from {}.", path.display()),
+                    cx,
+                );
+            }
+            Err(error) => {
+                self.show_toast(
+                    ToastIntent::Error,
+                    format!("Could not open {}: {error}", path.display()),
+                    cx,
+                );
+            }
         }
     }
 

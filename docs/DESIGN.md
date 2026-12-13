@@ -297,6 +297,31 @@ Response access remains available after assertion failures. Both surfaces use
 existing theme tokens and controls; text buttons and tabs retain an explicit
 `line_height(relative(1.25))`.
 
+### Response metadata
+
+The response header presents status, duration, size, and URL as separate elements
+instead of one delimited string. The status is a tinted pill carrying the numeric code
+and reason in the status-family colour, so the family stays the strongest cue. Duration
+and decoded body size follow as muted monospace values with no separators. The effective
+URL is monospace, right-aligned before the save control, capped in width, and truncated
+with an ellipsis; its tooltip reveals the full value, and after redirects it also names
+the originally requested URL. While a response streams, the same row shows the status
+pill, transfer progress, and elapsed time.
+
+### Large responses
+
+A completed response larger than 3 MiB is never prepared for the viewer, so the first
+frame after a large send pays nothing for formatting, pretty-printing, or Base64/Hex
+encoding. The pane shows a centered warning card with an oversized warning triangle, the
+formatted size, one sentence explaining that displaying it would stall the interface, and
+a single **Open Response File** action. Bodies beyond the in-memory bound are already
+spooled by the engine; smaller ones are written to a uniquely named file under the
+temporary directory, keeping the extension derived from the response, and then handed to
+the platform's default application. The toast reports the path. A body that was neither
+retained nor spooled explains that it is no longer available and offers no action. The
+header keeps the status pill, duration, size, URL, and save control while the response is
+held back, so a permanent copy stays one click away.
+
 ### Import from cURL
 
 The sidebar Add (+) menu offers **cURL** with a terminal outline

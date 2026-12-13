@@ -437,6 +437,16 @@ pub(crate) fn warning_icon(theme: Theme) -> gpui_kit::Div {
     .text_color(theme.colors.status.warning)
 }
 
+/// Oversized warning triangle for empty-state cards that explain a blocked action.
+pub(crate) fn large_warning_icon(theme: Theme) -> gpui_kit::Div {
+    library_icon(
+        "lucide-triangle-large",
+        &SEVERITY_TRIANGLE_SVG,
+        theme.metrics.icon_standard * 2.0,
+    )
+    .text_color(theme.colors.status.warning)
+}
+
 pub(crate) fn certificate_validation_icon(succeeded: bool) -> gpui_kit::Div {
     let (name, svg) = if succeeded {
         ("lucide-circle-check", &CIRCLE_CHECK_SVG)

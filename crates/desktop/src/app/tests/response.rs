@@ -410,6 +410,7 @@ fn completed_response_renders_pretty_raw_headers_and_search(cx: &mut TestAppCont
         assert!(visual.debug_bounds("response-status").is_some());
         assert!(visual.debug_bounds("response-status-code").is_some());
         assert!(visual.debug_bounds("response-metadata").is_some());
+        assert!(visual.debug_bounds("response-url").is_some());
         assert!(visual.debug_bounds("response-save-body").is_some());
         assert!(visual.debug_bounds("response-tab-pretty").is_some());
         assert!(visual.debug_bounds("response-tab-raw").is_some());
@@ -975,4 +976,89 @@ fn large_response_body_only_renders_visible_rows(cx: &mut TestAppContext) {
         rendered_rows < total_rows,
         "virtualized response viewer rendered all {total_rows} rows"
     );
+}
+
+#[gpui_kit::test]
+fn large_response_opens_from_a_file_instead_of_the_viewer(cx: &mut TestAppContext) {
+    cx.update(Theme::init);
+    let window = cx.open_window(size(px(1180.0), px(780.0)), |window, cx| {
+        RestazyApp::new(window, cx)
+    });
+    let fixture = bundled_fixture()
+        .canonicalize()
+        .expect("fixture should exist");
+    let workspace = restazy_opencollection::load_workspace(&fixture).expect("fixture should load");
+    let request_key = workspace.requests()[0].key();
+    window
+        .update(cx, |view, _, cx| {
+            view.session_store = None;
+            view.set_workspace(fixture, workspace);
+            view.select_request(request_key, cx);
+            let (cancellation, _) = tokio::sync::oneshot::channel();
+            let generation = view.execution.begin(request_key, cancellation);
+            let mut body = br#"{"data":""#.to_vec();
+            body.resize(
+                crate::app::response::LARGE_RESPONSE_WARNING_BYTES + 512 * 1024,
+                b'x',
+            );
+            body.extend_from_slice(br#""}"#);
+            view.complete_execution(
+                request_key,
+                generation,
+                Ok((
+                    HttpResponse {
+                        status: 200,
+                        reason: "OK".to_owned(),
+                        initial_url: "https://api.example.test/bulk".to_owned(),
+                        url: "https://api.example.test/bulk".to_owned(),
+                        url_changed: false,
+                        duration: Duration::from_millis(3110),
+                        size: body.len(),
+                        headers: vec![ResponseHeader {
+                            name: "content-type".to_owned(),
+                            value: "application/json".to_owned(),
+                        }],
+                        body,
+                        body_complete: true,
+                        body_file: None,
+                        body_retention_error: None,
+                    },
+                    Vec::new(),
+                )),
+                None,
+                cx,
+            );
+            cx.notify();
+        })
+        .expect("test window should be open");
+    cx.run_until_parked();
+
+    {
+        let mut visual = VisualTestContext::from_window(window.into(), cx);
+        assert!(visual.debug_bounds("large-response-warning").is_some());
+        assert!(visual.debug_bounds("response-status-code").is_some());
+        assert!(visual.debug_bounds("response-url").is_some());
+        assert!(
+            visual.debug_bounds("response-body").is_none(),
+            "an oversized response must never be rendered in the viewer"
+        );
+        assert!(visual.debug_bounds("response-tab-pretty").is_none());
+        assert!(
+            visual.debug_bounds("large-response-open").is_some(),
+            "the warning should offer opening the response from a file"
+        );
+    }
+}
+
+#[test]
+fn temporary_response_files_keep_the_suggested_name_and_bytes() {
+    let body = b"{\"ok\":true}".to_vec();
+    let path = crate::app::response::write_temporary_response("data.json", &body)
+        .expect("temporary response file");
+    assert_eq!(
+        path.extension().and_then(|extension| extension.to_str()),
+        Some("json")
+    );
+    assert_eq!(std::fs::read(&path).expect("read back"), body);
+    std::fs::remove_file(&path).expect("cleanup");
 }

@@ -85,8 +85,8 @@ pub(crate) use icons::{
     RequestIcon, add_menu_button, add_menu_button_with_id, assertion_status_icon,
     certificate_details_icon, certificate_icon, certificate_validation_icon, chevron_icon,
     clear_icon, close_icon, collection_icon, copy_icon, disconnect_severity_mark, download_icon,
-    edit_icon, eye_icon, field_copy_icon, home_button, hover_fill, locate_icon, lock_icon,
-    menu_curl_import_icon, menu_folder_icon, open_dialog_icon, plus_icon, reorder_icon,
+    edit_icon, eye_icon, field_copy_icon, home_button, hover_fill, large_warning_icon, locate_icon,
+    lock_icon, menu_curl_import_icon, menu_folder_icon, open_dialog_icon, plus_icon, reorder_icon,
     request_icon, save_icon, sidebar_toggle, trash_icon, tree_disclosure_icon, tree_folder_icon,
     tree_icon_slot, warning_icon,
 };

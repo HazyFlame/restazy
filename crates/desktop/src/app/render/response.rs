@@ -14,6 +14,24 @@ fn response_tab_badge(theme: Theme, color: gpui_kit::Rgba) -> gpui_kit::Div {
         .bg(color.opacity(0.1))
 }
 
+/// Renders the response status as a tinted pill so the code and reason read as a
+/// single, colour-coded unit next to the other response metadata.
+fn response_status_badge(theme: Theme, status: u16, reason: &str) -> gpui_kit::Div {
+    let color = response_status_color(theme, status);
+    let label = format!("{status} {}", reason.trim()).trim_end().to_owned();
+    div()
+        .flex_none()
+        .flex()
+        .items_center()
+        .px(px(theme.metrics.spacing_1))
+        .rounded(px(theme.metrics.radius_small / 2.0))
+        .line_height(relative(1.25))
+        .font_weight(FontWeight::SEMIBOLD)
+        .text_color(color)
+        .bg(color.opacity(0.12))
+        .child(label)
+}
+
 impl RestazyApp {
     pub(super) fn render_response_panel(
         &self,
@@ -40,7 +58,6 @@ impl RestazyApp {
                     ..
                 },
             ) => {
-                let status = format!("{} {}", progress.status, progress.reason);
                 let transfer =
                     format_transfer_progress(progress.received_bytes, progress.content_length);
                 (
@@ -53,26 +70,24 @@ impl RestazyApp {
                         .flex()
                         .items_center()
                         .justify_end()
-                        .gap(px(theme.metrics.spacing_1))
+                        .gap(px(theme.metrics.spacing_2))
                         .child(
-                            components::truncated_label(status.trim_end().to_owned())
+                            response_status_badge(theme, progress.status, &progress.reason)
                                 .id("response-status-code")
-                                .debug_selector(|| "response-status-code".into())
-                                .flex_none()
-                                .max_w(px(220.0))
-                                .text_color(response_status_color(theme, progress.status)),
+                                .debug_selector(|| "response-status-code".into()),
                         )
                         .child(
-                            components::truncated_label(format!(
-                                "• {} • {}",
-                                transfer,
-                                format_duration(state.elapsed().unwrap_or_default())
-                            ))
-                            .id("response-metadata")
-                            .debug_selector(|| "response-metadata".into())
-                            .flex_none()
-                            .font_family(theme.typography.monospace_family)
-                            .text_color(theme.colors.text.muted),
+                            div()
+                                .id("response-metadata")
+                                .debug_selector(|| "response-metadata".into())
+                                .flex_none()
+                                .flex()
+                                .items_center()
+                                .gap(px(theme.metrics.spacing_2))
+                                .font_family(theme.typography.monospace_family)
+                                .text_color(theme.colors.text.muted)
+                                .child(transfer)
+                                .child(format_duration(state.elapsed().unwrap_or_default())),
                         )
                         .into_any_element(),
                     div()
@@ -196,12 +211,14 @@ impl RestazyApp {
             Some(ResponseState::Complete {
                 response, saved_to, ..
             }) => {
-                let status = format!("{} {}", response.status, response.reason);
-                let metadata = format!(
-                    "• {} • {}",
-                    format_duration(response.duration),
-                    format_size(response.size as u64),
-                );
+                let url_tooltip = if response.url_changed {
+                    format!(
+                        "Final URL after redirects — originally {}",
+                        response.initial_url
+                    )
+                } else {
+                    response.url.clone()
+                };
                 let document = active_key.and_then(|key| self.response_viewer.document(key));
                 let can_save = response.size > 0
                     && (response.body_complete
@@ -223,22 +240,41 @@ impl RestazyApp {
                         .flex()
                         .items_center()
                         .justify_end()
-                        .gap(px(theme.metrics.spacing_1))
+                        .gap(px(theme.metrics.spacing_2))
                         .child(
-                            components::truncated_label(status.trim_end().to_owned())
+                            response_status_badge(theme, response.status, &response.reason)
                                 .id("response-status-code")
-                                .debug_selector(|| "response-status-code".into())
-                                .flex_none()
-                                .max_w(px(220.0))
-                                .text_color(response_status_color(theme, response.status)),
+                                .debug_selector(|| "response-status-code".into()),
                         )
                         .child(
                             div()
                                 .id("response-metadata")
                                 .debug_selector(|| "response-metadata".into())
                                 .flex_none()
+                                .flex()
+                                .items_center()
+                                .gap(px(theme.metrics.spacing_2))
+                                .font_family(theme.typography.monospace_family)
                                 .text_color(theme.colors.text.muted)
-                                .child(metadata),
+                                .child(format_duration(response.duration))
+                                .child(format_size(response.size as u64)),
+                        )
+                        .child(
+                            components::truncated_label(response.url.clone())
+                                .flex_1()
+                                .max_w(px(420.0))
+                                .font_family(theme.typography.monospace_family)
+                                .text_color(theme.colors.text.muted)
+                                .id("response-url")
+                                .debug_selector(|| "response-url".into())
+                                .tooltip(move |_, cx| {
+                                    cx.new(|_| components::ActionTooltip {
+                                        id: "response-url-tooltip",
+                                        theme,
+                                        label: url_tooltip.clone(),
+                                    })
+                                    .into()
+                                }),
                         )
                         .when(can_save, |header| {
                             header.child(components::icon_button(
@@ -256,7 +292,12 @@ impl RestazyApp {
                             ))
                         })
                         .into_any_element(),
-                    self.render_response_document(theme, document, cx),
+                    match active_key {
+                        Some(key) if self.large_response_pending(response.size) => {
+                            self.render_large_response_warning(theme, key, response, cx)
+                        }
+                        _ => self.render_response_document(theme, document, cx),
+                    },
                 )
             }
             None => (
@@ -769,6 +810,59 @@ impl RestazyApp {
             );
         }
         raw_views.into_any_element()
+    }
+
+    /// Explains that an oversized response is kept out of the viewer and offers
+    /// to open it from a file instead.
+    fn render_large_response_warning(
+        &self,
+        theme: Theme,
+        key: RequestKey,
+        response: &restazy_http::HttpResponse,
+        cx: &mut Context<Self>,
+    ) -> gpui_kit::AnyElement {
+        let retained = response.body_file.is_some() || response.body_complete;
+        let explanation = if retained {
+            "Displaying it here would stall the interface, so it is opened from a file in the default application."
+        } else {
+            "The complete response body could not be retained."
+        };
+        let view = cx.weak_entity();
+        let mut card = div()
+            .id("large-response-warning")
+            .debug_selector(|| "large-response-warning".into())
+            .flex_1()
+            .flex()
+            .flex_col()
+            .items_center()
+            .justify_center()
+            .gap(px(theme.metrics.spacing_2))
+            .p(px(theme.metrics.spacing_4))
+            .text_size(px(theme.typography.body_size))
+            .child(components::large_warning_icon(theme))
+            .child(
+                div()
+                    .font_weight(FontWeight::SEMIBOLD)
+                    .child("Large Response Warning"),
+            )
+            .child(div().text_color(theme.colors.text.secondary).child(format!(
+                "This response is {} in size.",
+                format_size(response.size as u64)
+            )))
+            .child(div().text_color(theme.colors.text.muted).child(explanation));
+        if retained {
+            card = card.child(components::secondary_button(
+                theme,
+                "large-response-open",
+                "Open Response File",
+                move |_, _, cx| {
+                    let _ = view.update(cx, |view, cx| {
+                        view.open_response_body_file(key, cx);
+                    });
+                },
+            ));
+        }
+        card.into_any_element()
     }
 
     pub(super) fn render_response_document(

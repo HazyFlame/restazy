@@ -650,6 +650,21 @@ pub(crate) fn suggested_response_filename(response: &HttpResponse) -> String {
     suggested_filename(Some(&response.url), disposition, content_type)
 }
 
+/// Names a temporary copy of a response so the platform opens it correctly.
+///
+/// The suggested name often comes from the URL without an extension, which would
+/// make the system ask which application to use, so the content type fills it in.
+pub(crate) fn temporary_response_filename(response: &HttpResponse) -> String {
+    let name = suggested_response_filename(response);
+    if Path::new(&name).extension().is_some() {
+        return name;
+    }
+    let extension = header_value(response, "content-type")
+        .and_then(content_type_extension)
+        .unwrap_or("bin");
+    format!("{name}.{extension}")
+}
+
 fn suggested_filename(
     url: Option<&str>,
     content_disposition: Option<&str>,
@@ -859,6 +874,7 @@ mod tests {
         ExecutionInput, ExecutionService, ExecutionState, ResponseState, SavedResponseBody,
         body_file_path_for_storage, format_duration, format_size, format_transfer_progress,
         save_response_body, suggested_request_filename, suggested_response_filename,
+        temporary_response_filename,
     };
 
     fn key() -> restazy_core::RequestKey {
@@ -1204,6 +1220,19 @@ mod tests {
             value: "application/zip; charset=binary".to_owned(),
         }];
         assert_eq!(suggested_response_filename(&response), "response.zip");
+
+        // Opening a response from a temporary file needs an extension the
+        // platform can associate, which the URL alone often does not provide.
+        response.url = "https://example.test/bulk".to_owned();
+        response.headers = vec![ResponseHeader {
+            name: "content-type".to_owned(),
+            value: "application/json".to_owned(),
+        }];
+        assert_eq!(suggested_response_filename(&response), "bulk");
+        assert_eq!(temporary_response_filename(&response), "bulk.json");
+
+        response.url = "https://example.test/report.csv".to_owned();
+        assert_eq!(temporary_response_filename(&response), "report.csv");
     }
 
     #[test]
