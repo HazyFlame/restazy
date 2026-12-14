@@ -563,7 +563,7 @@ fn curl_export_encodes_forms_and_references_files_without_reading_them() {
             &ExecutionOptions::default(),
         )
         .unwrap();
-    assert!(command.contains("--data-raw 'value=a+%26+b'"));
+    assert!(command.contains("--data 'value=a+%26+b'"));
     assert!(!command.contains("--location"));
     assert!(!command.contains("--max-time"));
     let options = ExecutionOptions {
@@ -716,7 +716,7 @@ fn curl_export_preserves_templates_without_decoding_real_url_escapes() {
         .curl_command(&request.into_http().unwrap(), &ExecutionOptions::default())
         .unwrap();
     assert!(command.contains("https://{{SecretHost}}/hello%20%C3%A9%3C%3E%22%60%7B%7D!~%7F/{{secret}}/~%2A%20%2F%C3%A9{{secret}}{{other}}%25?encoded=%7B%7Bsecret%7D%7D&literal=%E9%9B%AA%20space&{{secret}}=%7E*+%2F%C3%A9{{secret}}{{other}}%2B%25"), "{command}");
-    assert!(command.contains("--data-raw '{{secret}}=%7E*+%2F%C3%A9{{secret}}{{other}}%2B%25'"));
+    assert!(command.contains("--data '{{secret}}=%7E*+%2F%C3%A9{{secret}}{{other}}%2B%25'"));
     assert!(
         command.contains("#r%C3%A9sum%C3%A9%20{{secret}}'"),
         "{command}"

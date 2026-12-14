@@ -229,17 +229,7 @@ fn curl_body_arguments(
         Some(Body::Raw(body)) => {
             curl_content_type(command, headers, raw_content_type(&body.kind));
             let data = raw_body_data(body);
-            // `--data-raw` is an alias of `-d`, which tells curl the payload is form
-            // data. XML documents must reach the server byte-for-byte, so export them
-            // with `--data-binary`, the flag documented to send data exactly as given.
-            // A leading `@` is the one case that cannot use it: curl would read it as a
-            // filename, and `--data-raw` is the only data flag that never does.
-            let option = if body.kind == RawBodyKind::Xml && !data.starts_with('@') {
-                "--data-binary"
-            } else {
-                "--data-raw"
-            };
-            curl_argument(command, option, &data);
+            curl_argument(command, curl_data_option(&data), &data);
         }
         Some(Body::FormUrlEncoded(fields)) => {
             curl_content_type(command, headers, "application/x-www-form-urlencoded");
@@ -255,7 +245,7 @@ fn curl_body_arguments(
                 })
                 .collect::<Vec<_>>()
                 .join("&");
-            curl_argument(command, "--data-raw", &data);
+            curl_argument(command, curl_data_option(&data), &data);
         }
         Some(Body::File(files)) => {
             let mut selected = files.iter().filter(|file| file.selected);
@@ -268,6 +258,9 @@ fn curl_body_arguments(
                 ));
             }
             curl_content_type(command, headers, &file.content_type);
+            // The leading `@` is intentional here: the payload is a file on disk, and
+            // `--data` would strip newlines from it, so a file body keeps
+            // `--data-binary` while inline bodies use `--data`.
             curl_argument(
                 command,
                 "--data-binary",
@@ -355,6 +348,19 @@ fn has_reserved_curl_form_parameter(content_type: &str) -> bool {
         }
     }
     false
+}
+
+/// Picks the data flag used for an inline request body.
+///
+/// `--data` is the canonical spelling users expect in a copied command. It only
+/// needs a substitute when the payload starts with `@`, which curl would read as
+/// a filename; `--data-raw` is the one data flag that never does that.
+fn curl_data_option(data: &str) -> &'static str {
+    if data.starts_with('@') {
+        "--data-raw"
+    } else {
+        "--data"
+    }
 }
 
 fn curl_argument(command: &mut String, flag: &str, value: &str) {

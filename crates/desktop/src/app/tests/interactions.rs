@@ -1026,3 +1026,118 @@ fn overview_tab_tooltip_shows_its_name_and_icon_without_a_request_method(cx: &mu
         })
         .unwrap();
 }
+
+#[gpui_kit::test]
+fn tree_context_menu_copies_a_saved_request_as_curl(cx: &mut TestAppContext) {
+    cx.update(Theme::init);
+    cx.update(bind_platform_hotkeys);
+    let window = cx.open_window(size(px(900.0), px(640.0)), |window, cx| {
+        RestazyApp::new(window, cx)
+    });
+    let fixture = writable_structure_fixture("context-copy-curl");
+    let workspace = restazy_opencollection::load_workspace(&fixture).unwrap();
+    let request = workspace.request_key("items/0").unwrap();
+    window
+        .update(cx, |view, _, cx| {
+            view.session_store = None;
+            view.set_workspace(fixture.clone(), workspace);
+            view.select_tree_item(WorkspaceItemRef::Request(request), cx);
+            cx.write_to_clipboard(gpui_kit::ClipboardItem::new_string(String::new()));
+            cx.notify();
+        })
+        .expect("test window should be open");
+    cx.run_until_parked();
+
+    let row = {
+        let mut visual = VisualTestContext::from_window(window.into(), cx);
+        visual
+            .debug_bounds("tree-row-items/0")
+            .expect("request row should render")
+    };
+    window
+        .update(cx, |view, _, cx| {
+            view.open_tree_context_menu(WorkspaceItemRef::Request(request), row.center(), cx);
+        })
+        .expect("test window should remain open");
+    cx.run_until_parked();
+
+    {
+        let mut visual = VisualTestContext::from_window(window.into(), cx);
+        let copy = visual
+            .debug_bounds("tree-context-copy-curl-0")
+            .expect("saved requests should offer Copy as cURL");
+        visual.simulate_click(copy.center(), Modifiers::default());
+        visual.run_until_parked();
+    }
+    cx.run_until_parked();
+
+    let command = cx
+        .update(|cx| cx.read_from_clipboard().and_then(|item| item.text()))
+        .filter(|text| text.starts_with("curl "))
+        .unwrap_or_else(|| {
+            panic!(
+                "clipboard export did not finish: {:?}",
+                window.update(cx, |view, _, _| toast_debug(view)).unwrap()
+            )
+        });
+    assert!(command.contains("https://example.com/alpha"), "{command}");
+    window
+        .update(cx, |view, _, _| {
+            assert!(view.transient.tree_context_menu.is_none());
+        })
+        .expect("test window should remain open");
+    fs::remove_file(fixture).unwrap();
+}
+
+#[gpui_kit::test]
+fn folder_context_menu_has_no_copy_as_curl(cx: &mut TestAppContext) {
+    cx.update(Theme::init);
+    let window = cx.open_window(size(px(900.0), px(640.0)), |window, cx| {
+        RestazyApp::new(window, cx)
+    });
+    let fixture = writable_structure_fixture("context-copy-curl-folder");
+    let workspace = restazy_opencollection::load_workspace(&fixture).unwrap();
+    let folder = workspace.folder_key("items/1").unwrap();
+    window
+        .update(cx, |view, _, cx| {
+            view.session_store = None;
+            view.set_workspace(fixture.clone(), workspace);
+            view.select_tree_item(WorkspaceItemRef::Folder(folder), cx);
+            cx.notify();
+        })
+        .expect("test window should be open");
+    cx.run_until_parked();
+
+    window
+        .update(cx, |view, _, cx| {
+            view.open_tree_context_menu(
+                WorkspaceItemRef::Folder(folder),
+                point(px(250.0), px(150.0)),
+                cx,
+            );
+        })
+        .expect("test window should remain open");
+    cx.run_until_parked();
+
+    let mut visual = VisualTestContext::from_window(window.into(), cx);
+    // The fixture's only folder occupies the first arena slot, which proves the
+    // menu rendered before the absence of the copy action is asserted.
+    assert!(
+        visual.debug_bounds("tree-context-rename-0").is_some(),
+        "the folder menu should still render"
+    );
+    // Selectors are static strings, so probe every slot this fixture allocates:
+    // a folder must never gain a Copy as cURL entry.
+    for selector in [
+        "tree-context-copy-curl-0",
+        "tree-context-copy-curl-1",
+        "tree-context-copy-curl-2",
+    ] {
+        assert!(
+            visual.debug_bounds(selector).is_none(),
+            "folders have no request body to export: {selector}"
+        );
+    }
+    drop(visual);
+    fs::remove_file(fixture).unwrap();
+}

@@ -290,7 +290,7 @@ fn request_send_menu_offers_streaming_the_response_to_a_file(cx: &mut TestAppCon
             )
         });
     assert!(
-        graphql_command.contains("--data-raw '{}'"),
+        graphql_command.contains("--data '{}'"),
         "GraphQL clipboard export was {graphql_command:?}"
     );
     window

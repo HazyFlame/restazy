@@ -1301,7 +1301,7 @@ fn graphql_curl_export_preserves_selected_operation_resolution_and_http_semantic
         if method == "POST" {
             assert!(command.contains("--header 'content-type: application/json'"));
             let payload = command
-                .split_once("--data-raw '")
+                .split_once("--data '")
                 .unwrap()
                 .1
                 .strip_suffix("'")
@@ -1317,7 +1317,7 @@ fn graphql_curl_export_preserves_selected_operation_resolution_and_http_semantic
                 })
             );
         } else {
-            assert!(!command.contains("--data-raw"));
+            assert!(!command.contains("--data"));
             assert!(command.contains("query=query+Viewer%28%24login%3A+String%21%29+%7B+viewer%28login%3A+%24login%29+%7B+login+%7D+%7D"));
             assert!(command.contains("variables=%7B"));
             assert!(command.contains("%22login%22%3A%22octocat%22"));
@@ -1685,7 +1685,7 @@ fn raw_body_request(kind: restazy_core::RawBodyKind, data: &str) -> Request {
 }
 
 #[test]
-fn curl_export_sends_xml_bodies_as_binary_data() {
+fn curl_export_sends_xml_bodies_as_inline_data() {
     let engine = HttpEngine::new().unwrap();
     let environments = environments();
     let request = raw_body_request(
@@ -1700,12 +1700,12 @@ fn curl_export_sends_xml_bodies_as_binary_data() {
     )
     .unwrap();
     assert!(
-        command.contains("--data-binary '<?xml version=\"1.0\"?>\n<root>\n  <a>1</a>\n</root>'"),
-        "an XML body should be exported with --data-binary, got: {command}"
+        command.contains("--data '<?xml version=\"1.0\"?>\n<root>\n  <a>1</a>\n</root>'"),
+        "an XML body should be exported with --data, got: {command}"
     );
     assert!(
-        !command.contains("--data-raw"),
-        "an XML body should not be exported as form data: {command}"
+        !command.contains("--data-raw") && !command.contains("--data-binary"),
+        "an XML body should use the plain --data flag: {command}"
     );
     assert!(command.contains("--header 'content-type: text/xml'"));
 }
@@ -1714,7 +1714,7 @@ fn curl_export_sends_xml_bodies_as_binary_data() {
 fn curl_export_keeps_data_raw_for_xml_that_starts_with_at() {
     let engine = HttpEngine::new().unwrap();
     let environments = environments();
-    // `--data-binary @...` would make curl read a file instead of sending the body.
+    // `--data @payload.xml` would make curl read a file instead of sending the body.
     let request = raw_body_request(restazy_core::RawBodyKind::Xml, "@payload.xml");
     let command = restazy_application::copy_as_curl(
         &request,
@@ -1730,7 +1730,7 @@ fn curl_export_keeps_data_raw_for_xml_that_starts_with_at() {
 }
 
 #[test]
-fn curl_export_keeps_data_raw_for_json_bodies() {
+fn curl_export_uses_data_for_json_bodies() {
     let engine = HttpEngine::new().unwrap();
     let environments = environments();
     let request = raw_body_request(restazy_core::RawBodyKind::Json, "{\"a\":1}");
@@ -1741,7 +1741,8 @@ fn curl_export_keeps_data_raw_for_json_bodies() {
         &ExecutionOptions::default(),
     )
     .unwrap();
-    assert!(command.contains("--data-raw '{\"a\":1}'"), "got: {command}");
+    assert!(command.contains("--data '{\"a\":1}'"), "got: {command}");
+    assert!(!command.contains("--data-raw"), "got: {command}");
 }
 
 #[test]

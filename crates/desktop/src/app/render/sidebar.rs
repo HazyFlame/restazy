@@ -224,14 +224,35 @@ impl RestazyApp {
             WorkspaceItemRef::Request(key) => Some(("tree-context-duplicate", key.slot())),
             WorkspaceItemRef::Folder(_) => None,
         };
+        let copy_curl_id = match item {
+            WorkspaceItemRef::Request(key) => Some(("tree-context-copy-curl", key.slot())),
+            WorkspaceItemRef::Folder(_) => None,
+        };
         let rename_view = cx.weak_entity();
         let duplicate_view = cx.weak_entity();
+        let copy_curl_view = cx.weak_entity();
         let delete_view = cx.weak_entity();
         let dismiss_view = cx.weak_entity();
         let menu = components::context_menu_surface(theme, "tree-context-menu", 200.0, move |cx| {
             let _ = dismiss_view.update(cx, |view, cx| {
                 view.close_tree_context_menu(cx);
             });
+        })
+        .when_some(copy_curl_id, |menu, copy_curl_id| {
+            menu.child(components::menu_button(
+                theme,
+                copy_curl_id,
+                "Copy as cURL",
+                None,
+                move |_, cx| {
+                    let _ = copy_curl_view.update(cx, |view, cx| {
+                        view.transient.tree_context_menu = None;
+                        if let WorkspaceItemRef::Request(key) = item {
+                            view.copy_as_curl(key, cx);
+                        }
+                    });
+                },
+            ))
         })
         .child(components::menu_button(
             theme,

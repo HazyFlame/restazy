@@ -9,6 +9,7 @@ Release dates use Australia/Brisbane time (UTC+10).
 ### Added
 
 - Beautify JSON and XML request bodies from a button beside the body type tabs.
+- Copy a saved request as a cURL command from its sidebar context menu.
 - Import a pasted cURL command directly from the request address bar.
 - Detect JSON and XML bodies when importing cURL commands, selecting the matching
   raw body type and default `Content-Type`.
@@ -28,8 +29,8 @@ Release dates use Australia/Brisbane time (UTC+10).
 - The tab bar add button creates an HTTP request directly instead of asking for a
   protocol first.
 - New desktop windows open maximized by default.
-- Copying an XML request as a cURL command uses `--data-binary` so the payload is
-  sent exactly as written instead of as form data.
+- Copied cURL commands send inline bodies with `--data`, the canonical spelling,
+  instead of `--data-raw` or `--data-binary`.
 
 ### Fixed
 
