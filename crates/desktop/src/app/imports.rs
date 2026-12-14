@@ -463,4 +463,33 @@ impl RestazyApp {
             }
         });
     }
+
+    /// Appends a file part and immediately asks for the file to send.
+    pub(super) fn add_multipart_file_part(
+        &mut self,
+        key: RequestKey,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let mut added = None;
+        self.edit_request(
+            key,
+            |request| {
+                if let Some(RequestBody::Single(Body::Multipart(parts))) = request.http_body_mut() {
+                    parts.push(MultipartPart {
+                        name: String::new(),
+                        kind: MultipartPartKind::File,
+                        value: MultipartValue::Single(String::new()),
+                        content_type: None,
+                        disabled: false,
+                    });
+                    added = Some(parts.len() - 1);
+                }
+            },
+            cx,
+        );
+        if let Some(index) = added {
+            self.choose_multipart_file(key, index, window, cx);
+        }
+    }
 }

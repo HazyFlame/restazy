@@ -398,6 +398,52 @@ impl RestazyApp {
         self.persistence.edited(key);
         cx.notify();
     }
+
+    /// Rewrites a URL-encoded body as multipart form data so the request can
+    /// carry files. Existing fields become text parts with their state intact.
+    pub(in crate::app) fn convert_form_body_to_form_data(
+        &mut self,
+        key: RequestKey,
+        cx: &mut Context<Self>,
+    ) {
+        let previous = {
+            let Some(request) = self
+                .loaded_workspace
+                .as_mut()
+                .and_then(|loaded| loaded.request_mut(key))
+            else {
+                return;
+            };
+            let restazy_core::RequestKind::Http { body } = &mut request.kind else {
+                return;
+            };
+            let Some(RequestBody::Single(Body::FormUrlEncoded(fields))) = body.as_ref() else {
+                return;
+            };
+            let parts: Vec<MultipartPart> = fields
+                .iter()
+                .map(|field| MultipartPart {
+                    name: field.name.clone(),
+                    kind: MultipartPartKind::Text,
+                    value: MultipartValue::Single(field.value.clone()),
+                    content_type: None,
+                    disabled: field.disabled,
+                })
+                .collect();
+            let previous = RequestBody::Single(Body::FormUrlEncoded(fields.clone()));
+            *body = Some(RequestBody::Single(Body::Multipart(parts)));
+            sync_content_type_header(
+                request,
+                Some(BodyEditorKind::Form),
+                BodyEditorKind::Multipart,
+            );
+            previous
+        };
+        self.request_editor
+            .stash_body_draft(key, BodyEditorKind::Form, &previous);
+        self.persistence.edited(key);
+        cx.notify();
+    }
 }
 
 /// Keeps a single default `Content-Type` header aligned with the selected raw

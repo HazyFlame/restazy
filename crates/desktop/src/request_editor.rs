@@ -450,6 +450,16 @@ impl RequestEditorState {
             .collect();
     }
 
+    /// Keeps the body a kind had, so switching back to it restores the fields.
+    pub(crate) fn stash_body_draft(
+        &mut self,
+        key: RequestKey,
+        kind: BodyEditorKind,
+        body: &RequestBody,
+    ) {
+        self.body_drafts.insert((key, kind), body.clone());
+    }
+
     pub(crate) fn switch_body_kind(
         &mut self,
         key: RequestKey,
@@ -571,8 +581,8 @@ pub(crate) fn body_kind(request: &Request) -> &'static str {
             kind: RawBodyKind::Sparql,
             ..
         }))) => "SPARQL",
-        Some(RequestBody::Single(Body::FormUrlEncoded(_))) => "Form",
-        Some(RequestBody::Single(Body::Multipart(_))) => "Multipart",
+        Some(RequestBody::Single(Body::FormUrlEncoded(_))) => "URL Encoded",
+        Some(RequestBody::Single(Body::Multipart(_))) => "Form Data",
         Some(RequestBody::Single(Body::File(_))) => "File",
         Some(RequestBody::Variants(_)) => "Variants",
     }

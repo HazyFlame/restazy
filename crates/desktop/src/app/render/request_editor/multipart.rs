@@ -202,32 +202,49 @@ impl RestazyApp {
                 );
         }
         let add_view = cx.weak_entity();
-        rows.child(components::editor_add_button(
-            theme,
-            "add-multipart-part",
-            "Add part",
-            move |_, _, cx| {
-                let _ = add_view.update(cx, |view, cx| {
-                    view.edit_request(
-                        key,
-                        |request| {
-                            if let Some(RequestBody::Single(Body::Multipart(parts))) =
-                                request.http_body_mut()
-                            {
-                                parts.push(MultipartPart {
-                                    name: String::new(),
-                                    kind: MultipartPartKind::Text,
-                                    value: MultipartValue::Single(String::new()),
-                                    content_type: None,
-                                    disabled: false,
-                                });
-                            }
-                        },
-                        cx,
-                    );
-                });
-            },
-        ))
+        let add_file_view = cx.weak_entity();
+        rows.child(
+            div()
+                .flex()
+                .items_center()
+                .gap(px(theme.metrics.spacing_1))
+                .child(components::editor_add_button(
+                    theme,
+                    "add-multipart-part",
+                    "Add part",
+                    move |_, _, cx| {
+                        let _ = add_view.update(cx, |view, cx| {
+                            view.edit_request(
+                                key,
+                                |request| {
+                                    if let Some(RequestBody::Single(Body::Multipart(parts))) =
+                                        request.http_body_mut()
+                                    {
+                                        parts.push(MultipartPart {
+                                            name: String::new(),
+                                            kind: MultipartPartKind::Text,
+                                            value: MultipartValue::Single(String::new()),
+                                            content_type: None,
+                                            disabled: false,
+                                        });
+                                    }
+                                },
+                                cx,
+                            );
+                        });
+                    },
+                ))
+                .child(components::editor_add_button(
+                    theme,
+                    "add-multipart-file",
+                    "Add file",
+                    move |_, window, cx| {
+                        let _ = add_file_view.update(cx, |view, cx| {
+                            view.add_multipart_file_part(key, window, cx);
+                        });
+                    },
+                )),
+        )
         .into_any_element()
     }
 }

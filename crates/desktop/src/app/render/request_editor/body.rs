@@ -52,8 +52,8 @@ impl RestazyApp {
             ("Text", BodyEditorKind::Text),
             ("XML", BodyEditorKind::Xml),
             ("SPARQL", BodyEditorKind::Sparql),
-            ("Form", BodyEditorKind::Form),
-            ("Multipart", BodyEditorKind::Multipart),
+            ("URL Encoded", BodyEditorKind::Form),
+            ("Form Data", BodyEditorKind::Multipart),
             ("File", BodyEditorKind::File),
         ];
         let choice_count = choices.len();
@@ -145,14 +145,16 @@ impl RestazyApp {
                 );
             }
             Some(RequestBody::Single(Body::FormUrlEncoded(_))) => {
-                editor = editor.child(self.render_key_value_editor(
-                    key,
-                    request,
-                    KeyValueEditorKind::Form,
-                    theme,
-                    None,
-                    cx,
-                ));
+                editor = editor
+                    .child(self.render_key_value_editor(
+                        key,
+                        request,
+                        KeyValueEditorKind::Form,
+                        theme,
+                        None,
+                        cx,
+                    ))
+                    .child(self.render_form_file_hint(key, theme, cx));
             }
             Some(RequestBody::Single(Body::Multipart(parts))) => {
                 editor = editor.child(self.render_multipart_body_editor(key, parts, theme, cx));
@@ -177,5 +179,35 @@ impl RestazyApp {
             }
         }
         editor.into_any_element()
+    }
+
+    /// URL-encoded forms cannot carry files, so offer the multipart body that
+    /// can without making the user rebuild their fields.
+    fn render_form_file_hint(
+        &self,
+        key: RequestKey,
+        theme: Theme,
+        cx: &mut Context<Self>,
+    ) -> gpui_kit::AnyElement {
+        let convert_view = cx.weak_entity();
+        div()
+            .flex()
+            .items_center()
+            .gap(px(theme.metrics.spacing_2))
+            .text_size(px(theme.typography.caption_size))
+            .text_color(theme.colors.text.secondary)
+            .child("URL-encoded forms cannot carry files.")
+            .child(components::editor_action_button(
+                theme,
+                ("form-body-use-form-data", key.slot()),
+                "Use form data",
+                false,
+                move |_, _, cx| {
+                    let _ = convert_view.update(cx, |view, cx| {
+                        view.convert_form_body_to_form_data(key, cx);
+                    });
+                },
+            ))
+            .into_any_element()
     }
 }

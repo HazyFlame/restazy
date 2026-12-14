@@ -8,6 +8,8 @@ Release dates use Australia/Brisbane time (UTC+10).
 
 ### Added
 
+- Add file parts to a form data body from an "Add file" action that opens the
+  file picker and sends the chosen file.
 - Beautify JSON and XML request bodies from a button beside the body type tabs.
 - Copy a saved request as a cURL command from its sidebar context menu.
 - Import a pasted cURL command directly from the request address bar.
@@ -28,6 +30,10 @@ Release dates use Australia/Brisbane time (UTC+10).
   and switches to the Body tab so the imported payload is visible.
 - The tab bar add button creates an HTTP request directly instead of asking for a
   protocol first.
+- Body type tabs now read "URL Encoded" and "Form Data" so file uploads are found
+  under the multipart body.
+- A URL-encoded body offers "Use form data", which converts its fields into text
+  parts so the request can carry files.
 - New desktop windows open maximized by default.
 - Copied cURL commands send inline bodies with `--data`, the canonical spelling,
   instead of `--data-raw` or `--data-binary`.
