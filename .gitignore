@@ -4,3 +4,4 @@ dist/
 .tmp-gpui-component/
 **/mutants.out*/
 .*.restazy-lock
+/.workbuddy-ai/memory
