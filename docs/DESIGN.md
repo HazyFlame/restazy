@@ -167,7 +167,7 @@ on that request. Only the URL bar highlights path placeholders; other fields ign
 `:name`.
 
 A placeholder is painted by whether it would be substituted if the request ran now.
-Resolved placeholders use the syntax string color and no underline. Unresolved
+Resolved placeholders use the status success color and no underline. Unresolved
 placeholders use the status error color and a 1px underline, so the state stays
 visible without color.
 

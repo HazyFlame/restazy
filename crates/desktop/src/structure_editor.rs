@@ -181,6 +181,15 @@ impl StructureDialog {
                 if name.is_empty() {
                     return Err("Request name is required.".to_owned());
                 }
+                // New HTTP requests start with an empty JSON body so the Body
+                // editor opens ready for a payload.
+                let update =
+                    (*protocol == RequestProtocol::Http).then(|| restazy_core::RequestUpdate {
+                        body: restazy_core::FieldPatch::Set(
+                            crate::request_editor::default_http_body(),
+                        ),
+                        ..Default::default()
+                    });
                 Ok(StructureOperation::CreateRequest {
                     parent,
                     index: None,
@@ -190,7 +199,7 @@ impl StructureDialog {
                     settings: None,
                     protocol: *protocol,
                     graphql: None,
-                    update: None,
+                    update,
                 })
             }
             StructureDialogMode::CreateFolder => {
@@ -626,6 +635,10 @@ mod tests {
             dialog.name = "  New request  ".to_owned();
             assert_eq!(dialog.title(), title);
             assert_eq!(dialog.submit_label(), "Create");
+            let update = (protocol == RequestProtocol::Http).then(|| restazy_core::RequestUpdate {
+                body: restazy_core::FieldPatch::Set(crate::request_editor::default_http_body()),
+                ..Default::default()
+            });
             assert_eq!(
                 dialog.operation().unwrap(),
                 StructureOperation::CreateRequest {
@@ -637,7 +650,7 @@ mod tests {
                     settings: None,
                     protocol,
                     graphql: None,
-                    update: None,
+                    update,
                 }
             );
         }

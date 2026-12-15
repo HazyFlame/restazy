@@ -363,7 +363,8 @@ fn closing_graphql_tab_resets_unavailable_editor_section(cx: &mut TestAppContext
             assert_eq!(
                 view.request_editor
                     .section(view.shell.active_tab().unwrap()),
-                EditorSection::Path
+                EditorSection::Body,
+                "a new HTTP request opens on its Body tab"
             );
 
             view.select_request(graphql_key, cx);
@@ -374,7 +375,8 @@ fn closing_graphql_tab_resets_unavailable_editor_section(cx: &mut TestAppContext
             assert_eq!(
                 view.request_editor
                     .section(view.shell.active_tab().unwrap()),
-                EditorSection::Path
+                EditorSection::Body,
+                "a new HTTP request opens on its Body tab"
             );
         })
         .unwrap();

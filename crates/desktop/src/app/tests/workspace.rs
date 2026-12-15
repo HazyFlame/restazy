@@ -320,6 +320,74 @@ fn request_creation_dialog_uses_the_selected_protocol(cx: &mut TestAppContext) {
 }
 
 #[gpui_kit::test]
+fn new_saved_http_request_opens_on_the_body_tab_with_json(cx: &mut TestAppContext) {
+    cx.update(Theme::init);
+    let window = cx.open_window(size(px(900.0), px(640.0)), |window, cx| {
+        RestazyApp::new(window, cx)
+    });
+    let fixture = writable_structure_fixture("create-request-body-defaults");
+    let workspace = restazy_opencollection::load_workspace(&fixture).unwrap();
+    let operation = {
+        let mut dialog = crate::structure_editor::StructureDialog::create_request(
+            restazy_core::RequestProtocol::Http,
+            None,
+        );
+        dialog.name = "Created".to_owned();
+        dialog.operation().unwrap()
+    };
+    window
+        .update(cx, |view, window, cx| {
+            view.session_store = None;
+            view.set_workspace(fixture.clone(), workspace);
+            view.selected_tree_item = None;
+            view.apply_structure(operation, window, cx);
+        })
+        .unwrap();
+    cx.run_until_parked();
+
+    let saved = restazy_opencollection::load_workspace(&fixture).unwrap();
+    let created = saved
+        .requests()
+        .iter()
+        .find_map(|located| {
+            let request = saved.workspace().request(located.key())?;
+            (request.metadata.name.as_deref() == Some("Created")).then(|| request.clone())
+        })
+        .expect("the new request should be saved");
+    assert!(
+        matches!(
+            created.http_body(),
+            Some(restazy_core::RequestBody::Single(restazy_core::Body::Raw(
+                restazy_core::RawBody {
+                    kind: restazy_core::RawBodyKind::Json,
+                    ..
+                }
+            )))
+        ),
+        "the saved request should default to a JSON body: {:?}",
+        created.http_body()
+    );
+    window
+        .update(cx, |view, _, _| {
+            let loaded = view.loaded_workspace.as_ref().unwrap();
+            let key = loaded
+                .requests()
+                .iter()
+                .find_map(|located| {
+                    let request = loaded.workspace().request(located.key())?;
+                    (request.metadata.name.as_deref() == Some("Created")).then(|| located.key())
+                })
+                .expect("the created request should be open");
+            assert_eq!(
+                view.request_editor.section(key),
+                EditorSection::Body,
+                "a new saved request should open on the Body tab"
+            );
+        })
+        .unwrap();
+}
+
+#[gpui_kit::test]
 fn new_request_tabs_are_in_memory_and_editable(cx: &mut TestAppContext) {
     cx.update(Theme::init);
     let window = cx.open_window(size(px(900.0), px(640.0)), |window, cx| {
@@ -341,6 +409,23 @@ fn new_request_tabs_are_in_memory_and_editable(cx: &mut TestAppContext) {
             assert_eq!(
                 view.active_request().unwrap().url.as_deref(),
                 Some("{{host}}/")
+            );
+            assert!(
+                matches!(
+                    view.active_request().unwrap().http_body(),
+                    Some(restazy_core::RequestBody::Single(restazy_core::Body::Raw(
+                        restazy_core::RawBody {
+                            kind: restazy_core::RawBodyKind::Json,
+                            ..
+                        }
+                    )))
+                ),
+                "a new HTTP request should default to a JSON body"
+            );
+            assert_eq!(
+                view.request_editor.section(http_key),
+                EditorSection::Body,
+                "a new HTTP request should open on the Body tab"
             );
             assert!(view.request_is_dirty(http_key));
             view.edit_request(

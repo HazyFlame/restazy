@@ -861,3 +861,14 @@ fn input_tooltip_hits_follow_native_scroll_with_an_offscreen_caret(cx: &mut Test
         })
         .unwrap();
 }
+
+#[test]
+fn resolved_placeholders_stay_distinct_from_unresolved() {
+    for theme in [Theme::light(), Theme::dark()] {
+        let palette = variable_highlight_palette(theme);
+        assert_ne!(
+            palette.resolved, palette.unresolved,
+            "resolved placeholders must stay distinguishable from unresolved ones"
+        );
+    }
+}

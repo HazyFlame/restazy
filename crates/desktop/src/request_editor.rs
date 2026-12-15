@@ -553,6 +553,14 @@ fn new_body_for_kind(
     Some(RequestBody::Single(body))
 }
 
+/// Default HTTP body for a new request: an empty JSON document.
+pub(crate) fn default_http_body() -> RequestBody {
+    RequestBody::Single(Body::Raw(RawBody {
+        kind: RawBodyKind::Json,
+        data: String::new(),
+    }))
+}
+
 /// Content type kept in sync with the default header for raw body kinds.
 pub(crate) fn body_content_type(kind: BodyEditorKind) -> Option<&'static str> {
     match kind {

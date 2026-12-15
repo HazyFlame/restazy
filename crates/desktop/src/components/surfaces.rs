@@ -682,7 +682,7 @@ pub(super) fn variable_tooltip_popup(
                         .flex_none()
                         .font_family(theme.typography.monospace_family)
                         .text_size(px(theme.typography.caption_size))
-                        .text_color(theme.colors.syntax.string),
+                        .text_color(theme.colors.status.success),
                 ),
         )
         .when_some(status_text, |popup, hint| {

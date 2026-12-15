@@ -75,9 +75,9 @@ impl RestazyApp {
                 restazy_core::RequestProtocol::Graphql => {
                     restazy_core::RequestKind::Graphql { body: None }
                 }
-                restazy_core::RequestProtocol::Http => {
-                    restazy_core::RequestKind::Http { body: None }
-                }
+                restazy_core::RequestProtocol::Http => restazy_core::RequestKind::Http {
+                    body: Some(crate::request_editor::default_http_body()),
+                },
                 restazy_core::RequestProtocol::WebSocket => {
                     restazy_core::RequestKind::WebSocket { message: None }
                 }
@@ -87,7 +87,12 @@ impl RestazyApp {
         let key = loaded.add_detached_request(request);
         self.detached_requests.insert(key);
         self.selected_tree_item = None;
-        self.request_editor.ensure_available_section(key, protocol);
+        if protocol == restazy_core::RequestProtocol::Http {
+            // A new request starts where its payload is typed.
+            self.request_editor.set_section(key, EditorSection::Body);
+        } else {
+            self.request_editor.ensure_available_section(key, protocol);
+        }
         self.shell.open_request(key);
         self.response_viewer.ensure_available_tab(key);
         self.reveal_active_tab();

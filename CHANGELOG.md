@@ -8,6 +8,7 @@ Release dates use Australia/Brisbane time (UTC+10).
 
 ### Added
 
+- New HTTP requests open on the Body tab with an empty JSON body by default.
 - Add file parts to a form data body from an "Add file" action that opens the
   file picker and sends the chosen file.
 - Beautify JSON and XML request bodies from a button beside the body type tabs.
@@ -37,6 +38,8 @@ Release dates use Australia/Brisbane time (UTC+10).
 - New desktop windows open maximized by default.
 - Copied cURL commands send inline bodies with `--data`, the canonical spelling,
   instead of `--data-raw` or `--data-binary`.
+- Dark theme JSON and XML text uses light gray keys and punctuation, coral red
+  strings, and mint green numbers.
 
 ### Fixed
 

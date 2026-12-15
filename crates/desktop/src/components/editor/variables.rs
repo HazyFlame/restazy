@@ -683,7 +683,9 @@ pub(in crate::components) struct VariableHighlightPalette {
 
 pub(in crate::components) fn variable_highlight_palette(theme: Theme) -> VariableHighlightPalette {
     VariableHighlightPalette {
-        resolved: theme.colors.syntax.string.into(),
+        // Kept apart from the syntax string color so resolved placeholders stay
+        // distinct from unresolved ones when string literals are warm-colored.
+        resolved: theme.colors.status.success.into(),
         unresolved: theme.colors.status.error.into(),
         neutral: theme.colors.text.secondary.into(),
     }

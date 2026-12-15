@@ -554,13 +554,13 @@ fn graphite_honey() -> Colors {
             server_error: rgba(0xff7f7fff),  // red
         },
         syntax: SyntaxColors {
-            plain: rgba(0xe9e6e0ff),       // soft off-white
-            property: rgba(0x75c6d4ff),    // blue teal
-            string: rgba(0x79d19aff),      // jade
-            number: rgba(0xe39a32ff),      // burnt amber
+            plain: rgba(0xd9d9d9ff),       // light gray
+            property: rgba(0xd9d9d9ff),    // keys read as plain text
+            string: rgba(0xff6464ff),      // coral red
+            number: rgba(0x1cd58bff),      // mint green
             boolean: rgba(0xb89af7ff),     // violet
             null: rgba(0xa6a39eff),        // warm gray
-            punctuation: rgba(0x85817bff), // stone
+            punctuation: rgba(0xd9d9d9ff), // light gray
         },
     }
 }
