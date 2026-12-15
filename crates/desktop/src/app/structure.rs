@@ -64,7 +64,7 @@ impl RestazyApp {
                 .map_or(restazy_core::RequestProtocol::Http, |request| {
                     request.kind.protocol()
                 });
-            self.request_editor.ensure_available_section(key, protocol);
+            self.request_editor.open_request(key, protocol);
             self.selected_tree_item =
                 (!self.detached_requests.contains(&key)).then_some(WorkspaceItemRef::Request(key));
             self.shell.open_request(key);
@@ -760,13 +760,7 @@ impl RestazyApp {
                 .map_or(restazy_core::RequestProtocol::Http, |request| {
                     request.kind.protocol()
                 });
-            if matches!(operation, StructureOperation::CreateRequest { .. })
-                && protocol == restazy_core::RequestProtocol::Http
-            {
-                self.request_editor.set_section(key, EditorSection::Body);
-            } else {
-                self.request_editor.ensure_available_section(key, protocol);
-            }
+            self.request_editor.open_request(key, protocol);
             self.shell.open_request(key);
         }
         self.rebuild_visible_tree_rows();

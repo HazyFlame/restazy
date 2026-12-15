@@ -420,6 +420,20 @@ impl RequestEditorState {
         );
     }
 
+    /// Selects the section a request opens on. The first visit to an HTTP
+    /// request lands on Body, while a remembered section and other protocols
+    /// keep their usual first tab.
+    pub(crate) fn open_request(
+        &mut self,
+        key: RequestKey,
+        protocol: restazy_core::RequestProtocol,
+    ) {
+        if protocol == restazy_core::RequestProtocol::Http && !self.sections.contains_key(&key) {
+            self.set_section(key, EditorSection::Body);
+        }
+        self.ensure_available_section(key, protocol);
+    }
+
     pub(crate) fn remap_requests(&mut self, keys: &BTreeMap<RequestKey, RequestKey>) {
         *self.editors.get_mut() = std::mem::take(self.editors.get_mut())
             .into_iter()

@@ -8,7 +8,8 @@ Release dates use Australia/Brisbane time (UTC+10).
 
 ### Added
 
-- New HTTP requests open on the Body tab with an empty JSON body by default.
+- New HTTP requests open on the Body tab with an empty JSON body by default, and
+  opening a saved HTTP request starts on the Body tab too.
 - Add file parts to a form data body from an "Add file" action that opens the
   file picker and sends the chosen file.
 - Beautify JSON and XML request bodies from a button beside the body type tabs.

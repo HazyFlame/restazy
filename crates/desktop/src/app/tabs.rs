@@ -87,12 +87,7 @@ impl RestazyApp {
         let key = loaded.add_detached_request(request);
         self.detached_requests.insert(key);
         self.selected_tree_item = None;
-        if protocol == restazy_core::RequestProtocol::Http {
-            // A new request starts where its payload is typed.
-            self.request_editor.set_section(key, EditorSection::Body);
-        } else {
-            self.request_editor.ensure_available_section(key, protocol);
-        }
+        self.request_editor.open_request(key, protocol);
         self.shell.open_request(key);
         self.response_viewer.ensure_available_tab(key);
         self.reveal_active_tab();
@@ -819,7 +814,7 @@ impl RestazyApp {
             .map_or(restazy_core::RequestProtocol::Http, |request| {
                 request.kind.protocol()
             });
-        self.request_editor.ensure_available_section(key, protocol);
+        self.request_editor.open_request(key, protocol);
         if self.detached_requests.contains(&key) {
             self.selected_tree_item = None;
         } else {

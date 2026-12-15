@@ -320,6 +320,35 @@ fn request_creation_dialog_uses_the_selected_protocol(cx: &mut TestAppContext) {
 }
 
 #[gpui_kit::test]
+fn saved_http_request_opens_on_the_body_tab(cx: &mut TestAppContext) {
+    let (window, keys) = bundled_workspace_window(cx);
+    window
+        .update(cx, |view, _, cx| {
+            view.select_request(keys[0], cx);
+            assert_eq!(
+                view.request_editor.section(keys[0]),
+                EditorSection::Body,
+                "a saved HTTP request should open on the Body tab"
+            );
+            view.request_editor
+                .set_section(keys[0], EditorSection::Headers);
+            view.select_request(keys[1], cx);
+            assert_eq!(
+                view.request_editor.section(keys[1]),
+                EditorSection::Body,
+                "every saved HTTP request starts on the Body tab"
+            );
+            view.select_request(keys[0], cx);
+            assert_eq!(
+                view.request_editor.section(keys[0]),
+                EditorSection::Headers,
+                "a tab the user chose should still be remembered"
+            );
+        })
+        .unwrap();
+}
+
+#[gpui_kit::test]
 fn new_saved_http_request_opens_on_the_body_tab_with_json(cx: &mut TestAppContext) {
     cx.update(Theme::init);
     let window = cx.open_window(size(px(900.0), px(640.0)), |window, cx| {
