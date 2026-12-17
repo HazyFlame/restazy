@@ -1,5 +1,6 @@
 //! Response document preparation, pretty-printing, and image detection.
 
+use std::path::Path;
 use std::sync::Arc;
 
 use gpui_kit::{Image, ImageFormat, SharedString};
@@ -16,6 +17,37 @@ use restazy_http::HttpResponse;
 enum DetectedImage {
     Supported(ImageFormat),
     UnsupportedMediaType(String),
+}
+
+/// Common binary file formats identified from headers, names, or magic bytes.
+///
+/// These are handed to the platform's default application rather than decoded
+/// in-process, so recognizing them costs no memory beyond the response preview.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub(crate) enum BinaryFileKind {
+    Pdf,
+    Word,
+    Excel,
+    PowerPoint,
+    Office,
+    Archive,
+    Audio,
+    Video,
+}
+
+impl BinaryFileKind {
+    pub(crate) const fn label(self) -> &'static str {
+        match self {
+            Self::Pdf => "PDF document",
+            Self::Word => "Word document",
+            Self::Excel => "Excel spreadsheet",
+            Self::PowerPoint => "PowerPoint presentation",
+            Self::Office => "Office document",
+            Self::Archive => "Archive",
+            Self::Audio => "Audio file",
+            Self::Video => "Video file",
+        }
+    }
 }
 
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -39,6 +71,7 @@ fn document_from_response(response: &HttpResponse, generation: u64) -> PreparedD
         image_preview: None,
         syntax: ResponseBodySyntax::Plain,
         binary: false,
+        binary_kind: None,
         file_backed: response.body_file.is_some(),
         truncated: !response.body_complete,
         retention_notice: response.body_retention_error.clone(),
@@ -94,11 +127,13 @@ pub(crate) fn prepare_document(
         return (document_from_response(response, generation), false, false);
     }
     let file_backed = response.body_file.is_some();
-    if body_is_binary(&response.body, file_backed) {
+    let binary_kind = binary_file_kind(response);
+    if body_is_binary(&response.body, file_backed) || binary_kind.is_some() {
         let mut document = document_from_response(response, generation);
         document.pretty_notice = Some(format!("Binary response body ({} bytes).", response.size));
         document.page_body = response.body.clone();
         document.binary = true;
+        document.binary_kind = binary_kind;
         return (document, false, false);
     }
 
@@ -304,21 +339,223 @@ fn content_type(response: &HttpResponse) -> Option<&str> {
         .map(|header| header.value.as_str())
 }
 
+fn normalized_media_type(response: &HttpResponse) -> Option<String> {
+    content_type(response).map(|value| {
+        value
+            .split(';')
+            .next()
+            .unwrap_or_default()
+            .trim()
+            .to_ascii_lowercase()
+    })
+}
+
+/// Content types that do not identify a format, so magic bytes decide.
+fn is_generic_binary_media_type(media_type: &str) -> bool {
+    matches!(
+        media_type,
+        "application/octet-stream"
+            | "binary/octet-stream"
+            | "application/x-octet-stream"
+            | "application/binary"
+            | "application/download"
+            | "application/force-download"
+            | "application/x-download"
+    )
+}
+
 fn detect_response_image(response: &HttpResponse) -> Option<DetectedImage> {
-    let media_type = content_type(response)?
-        .split(';')
-        .next()
-        .unwrap_or_default()
-        .trim()
-        .to_ascii_lowercase();
-    if media_type.starts_with("image/") {
-        return Some(ImageFormat::from_mime_type(&media_type).map_or_else(
-            || DetectedImage::UnsupportedMediaType(media_type),
-            DetectedImage::Supported,
-        ));
+    let media_type = normalized_media_type(response);
+    match media_type.as_deref() {
+        Some(media_type) if media_type.starts_with("image/") => {
+            Some(ImageFormat::from_mime_type(media_type).map_or_else(
+                || DetectedImage::UnsupportedMediaType(media_type.to_owned()),
+                DetectedImage::Supported,
+            ))
+        }
+        Some(media_type) if is_generic_binary_media_type(media_type) => {
+            sniff_image_format(&response.body).map(DetectedImage::Supported)
+        }
+        // Without a declared type, only binary bodies are sniffed so a text
+        // body that happens to start with an image signature stays text.
+        None if body_is_binary(&response.body, response.body_file.is_some()) => {
+            sniff_image_format(&response.body).map(DetectedImage::Supported)
+        }
+        _ => None,
     }
-    if media_type == "application/octet-stream" {
-        sniff_image_format(&response.body).map(DetectedImage::Supported)
+}
+
+pub(crate) fn binary_file_kind(response: &HttpResponse) -> Option<BinaryFileKind> {
+    let media_type = normalized_media_type(response);
+    if let Some(media_type) = media_type.as_deref() {
+        if let Some(kind) = binary_kind_from_media_type(media_type) {
+            return Some(kind);
+        }
+        if !is_generic_binary_media_type(media_type) {
+            return None;
+        }
+    }
+    let extension = response_extension(response);
+    sniff_binary_file_kind(&response.body, extension.as_deref())
+        .or_else(|| binary_kind_from_extension(extension.as_deref()))
+}
+
+fn response_extension(response: &HttpResponse) -> Option<String> {
+    Path::new(&crate::execution::suggested_response_filename(response))
+        .extension()
+        .and_then(|extension| extension.to_str())
+        .map(str::to_ascii_lowercase)
+}
+
+fn binary_kind_from_media_type(media_type: &str) -> Option<BinaryFileKind> {
+    if media_type.starts_with("audio/") {
+        return Some(BinaryFileKind::Audio);
+    }
+    if media_type.starts_with("video/") {
+        return Some(BinaryFileKind::Video);
+    }
+    match media_type {
+        "application/pdf" | "application/x-pdf" => Some(BinaryFileKind::Pdf),
+        "application/msword"
+        | "application/vnd.ms-word"
+        | "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+        | "application/vnd.oasis.opendocument.text" => Some(BinaryFileKind::Word),
+        "application/vnd.ms-excel"
+        | "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+        | "application/vnd.oasis.opendocument.spreadsheet" => Some(BinaryFileKind::Excel),
+        "application/vnd.ms-powerpoint"
+        | "application/vnd.openxmlformats-officedocument.presentationml.presentation"
+        | "application/vnd.oasis.opendocument.presentation" => Some(BinaryFileKind::PowerPoint),
+        "application/zip"
+        | "application/x-zip-compressed"
+        | "application/x-rar-compressed"
+        | "application/vnd.rar"
+        | "application/x-7z-compressed"
+        | "application/gzip"
+        | "application/x-gzip"
+        | "application/x-tar"
+        | "application/x-bzip2"
+        | "application/x-xz"
+        | "application/zstd" => Some(BinaryFileKind::Archive),
+        _ => None,
+    }
+}
+
+fn binary_kind_from_extension(extension: Option<&str>) -> Option<BinaryFileKind> {
+    match extension? {
+        "pdf" => Some(BinaryFileKind::Pdf),
+        "doc" | "docx" | "docm" | "dot" | "dotx" => Some(BinaryFileKind::Word),
+        "xls" | "xlsx" | "xlsm" | "xlt" | "xltx" => Some(BinaryFileKind::Excel),
+        "ppt" | "pptx" | "pptm" | "pot" | "potx" => Some(BinaryFileKind::PowerPoint),
+        "odt" | "ods" | "odp" | "pages" | "numbers" | "key" => Some(BinaryFileKind::Office),
+        "zip" | "rar" | "7z" | "gz" | "tgz" | "bz2" | "xz" | "tar" | "zst" => {
+            Some(BinaryFileKind::Archive)
+        }
+        "mp3" | "wav" | "ogg" | "flac" | "m4a" | "aac" => Some(BinaryFileKind::Audio),
+        "mp4" | "webm" | "mov" | "avi" | "mkv" | "m4v" => Some(BinaryFileKind::Video),
+        _ => None,
+    }
+}
+
+const OLE_COMPOUND_MAGIC: &[u8] = &[0xD0, 0xCF, 0x11, 0xE0, 0xA1, 0xB1, 0x1A, 0xE1];
+
+fn sniff_binary_file_kind(body: &[u8], extension: Option<&str>) -> Option<BinaryFileKind> {
+    if body.starts_with(b"%PDF-") {
+        return Some(BinaryFileKind::Pdf);
+    }
+    if body.starts_with(b"PK\x03\x04")
+        || body.starts_with(b"PK\x05\x06")
+        || body.starts_with(b"PK\x07\x08")
+    {
+        return Some(match extension {
+            Some("docx") => BinaryFileKind::Word,
+            Some("xlsx") => BinaryFileKind::Excel,
+            Some("pptx") => BinaryFileKind::PowerPoint,
+            _ => BinaryFileKind::Archive,
+        });
+    }
+    if body.starts_with(OLE_COMPOUND_MAGIC) {
+        return Some(match extension {
+            Some("doc" | "docm" | "dot" | "dotx") => BinaryFileKind::Word,
+            Some("xls" | "xlsm" | "xlt" | "xltx") => BinaryFileKind::Excel,
+            Some("ppt" | "pptm" | "pot" | "potx") => BinaryFileKind::PowerPoint,
+            _ => BinaryFileKind::Office,
+        });
+    }
+    if body.starts_with(b"\x1F\x8B")
+        || body.starts_with(b"Rar!\x1A\x07")
+        || body.starts_with(b"7z\xBC\xAF\x27\x1C")
+        || body.starts_with(b"BZh")
+        || body.starts_with(b"\xFD7zXZ\0")
+        || body.starts_with(b"\x28\xB5\x2F\xFD")
+    {
+        return Some(BinaryFileKind::Archive);
+    }
+    if (body.starts_with(b"RIFF") && body.get(8..12) == Some(b"WAVE"))
+        || body.starts_with(b"ID3")
+        || body.starts_with(b"OggS")
+        || body.starts_with(b"fLaC")
+        || (body.len() >= 2 && body[0] == 0xFF && matches!(body[1], 0xFB | 0xF3 | 0xF2))
+    {
+        return Some(BinaryFileKind::Audio);
+    }
+    if (body.starts_with(b"RIFF") && body.get(8..12) == Some(b"AVI "))
+        || body.starts_with(b"\x1A\x45\xDF\xA3")
+        || (body.len() >= 12 && body.get(4..8) == Some(b"ftyp"))
+        || body.starts_with(b"\x00\x00\x01\xBA")
+        || body.starts_with(b"\x00\x00\x01\xB3")
+    {
+        return Some(BinaryFileKind::Video);
+    }
+    None
+}
+
+/// Guesses the extension for a binary body from its magic bytes.
+///
+/// Used when a response carries neither a filename extension nor a specific
+/// content type, so the temporary file still opens in the right application.
+pub(crate) fn sniff_binary_extension(body: &[u8]) -> Option<&'static str> {
+    if body.starts_with(b"%PDF-") {
+        Some("pdf")
+    } else if body.starts_with(b"PK\x03\x04")
+        || body.starts_with(b"PK\x05\x06")
+        || body.starts_with(b"PK\x07\x08")
+    {
+        Some("zip")
+    } else if body.starts_with(b"\x1F\x8B") {
+        Some("gz")
+    } else if body.starts_with(b"Rar!\x1A\x07") {
+        Some("rar")
+    } else if body.starts_with(b"7z\xBC\xAF\x27\x1C") {
+        Some("7z")
+    } else if body.starts_with(b"BZh") {
+        Some("bz2")
+    } else if body.starts_with(b"\xFD7zXZ\0") {
+        Some("xz")
+    } else if body.starts_with(b"RIFF") && body.get(8..12) == Some(b"WAVE") {
+        Some("wav")
+    } else if body.starts_with(b"RIFF") && body.get(8..12) == Some(b"AVI ") {
+        Some("avi")
+    } else if body.starts_with(b"ID3")
+        || (body.len() >= 2 && body[0] == 0xFF && matches!(body[1], 0xFB | 0xF3 | 0xF2))
+    {
+        Some("mp3")
+    } else if body.starts_with(b"OggS") {
+        Some("ogg")
+    } else if body.starts_with(b"fLaC") {
+        Some("flac")
+    } else if body.len() >= 12 && body.get(4..8) == Some(b"ftyp") {
+        Some("mp4")
+    } else if body.starts_with(b"\x1A\x45\xDF\xA3") {
+        Some("webm")
+    } else if body.starts_with(b"\x89PNG\r\n\x1A\n") {
+        Some("png")
+    } else if body.starts_with(b"\xFF\xD8\xFF") {
+        Some("jpg")
+    } else if body.starts_with(b"GIF87a") || body.starts_with(b"GIF89a") {
+        Some("gif")
+    } else if body.len() >= 12 && body.starts_with(b"RIFF") && body.get(8..12) == Some(b"WEBP") {
+        Some("webp")
     } else {
         None
     }

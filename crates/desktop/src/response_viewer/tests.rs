@@ -6,9 +6,9 @@ use restazy_http::{HttpResponse, ResponseHeader};
 use super::prepare::{body_is_binary, pretty_json_body, pretty_xml_body, response_body_syntax};
 use super::search::{join_header_lines, search_headers, search_text};
 use super::{
-    PageDirection, PreparedDocument, RESPONSE_PAGE_BYTES, RawBodyView, ResponseBodySyntax,
-    ResponseImagePreview, ResponseViewerTab, encode_base64, encode_hex, prepare_document,
-    pretty_body,
+    BinaryFileKind, PageDirection, PreparedDocument, RESPONSE_PAGE_BYTES, RawBodyView,
+    ResponseBodySyntax, ResponseImagePreview, ResponseViewerTab, encode_base64, encode_hex,
+    prepare_document, pretty_body,
 };
 
 fn response(body: &[u8], content_type: &str) -> HttpResponse {
@@ -257,6 +257,97 @@ fn magic_bytes_do_not_override_an_explicit_non_image_content_type() {
     let (document, _, _) = prepare_document(&response, 6);
 
     assert!(!document.is_image());
+}
+
+#[test]
+fn missing_or_generic_content_type_sniffs_binary_images() {
+    let mut missing = response(b"\x89PNG\r\n\x1a\nrest", "text/plain");
+    missing.headers.clear();
+    let (document, _, _) = prepare_document(&missing, 7);
+    assert!(matches!(
+        document.image_preview,
+        Some(ResponseImagePreview::Ready(ref image)) if image.format() == ImageFormat::Png
+    ));
+
+    let generic = response(b"\xff\xd8\xffrest", "binary/octet-stream");
+    let (document, _, _) = prepare_document(&generic, 8);
+    assert!(matches!(
+        document.image_preview,
+        Some(ResponseImagePreview::Ready(ref image)) if image.format() == ImageFormat::Jpeg
+    ));
+
+    // A text body without a content type keeps the text presentation.
+    let mut text = response(b"BMW is a car", "text/plain");
+    text.headers.clear();
+    let (document, _, _) = prepare_document(&text, 9);
+    assert!(!document.is_image());
+    assert!(!document.binary);
+}
+
+#[test]
+fn binary_documents_are_classified_for_system_preview() {
+    let pdf = response(b"%PDF-1.7\n1 0 obj\n", "application/pdf");
+    let (document, _, _) = prepare_document(&pdf, 10);
+    assert!(document.binary);
+    assert_eq!(document.binary_kind, Some(BinaryFileKind::Pdf));
+
+    let docx = response(
+        b"PK\x03\x04rest",
+        "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    );
+    assert_eq!(
+        prepare_document(&docx, 11).0.binary_kind,
+        Some(BinaryFileKind::Word)
+    );
+
+    let xlsx = response(
+        b"PK\x03\x04rest",
+        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    );
+    assert_eq!(
+        prepare_document(&xlsx, 12).0.binary_kind,
+        Some(BinaryFileKind::Excel)
+    );
+
+    let mut named_docx = response(b"PK\x03\x04rest", "application/octet-stream");
+    named_docx.url = "https://example.test/report.docx".to_owned();
+    assert_eq!(
+        prepare_document(&named_docx, 13).0.binary_kind,
+        Some(BinaryFileKind::Word)
+    );
+
+    let mut legacy_xls = response(
+        &[0xD0, 0xCF, 0x11, 0xE0, 0xA1, 0xB1, 0x1A, 0xE1, 0, 0],
+        "application/octet-stream",
+    );
+    legacy_xls.url = "https://example.test/sheet.xls".to_owned();
+    assert_eq!(
+        prepare_document(&legacy_xls, 14).0.binary_kind,
+        Some(BinaryFileKind::Excel)
+    );
+
+    let zip = response(b"PK\x03\x04rest", "application/octet-stream");
+    assert_eq!(
+        prepare_document(&zip, 15).0.binary_kind,
+        Some(BinaryFileKind::Archive)
+    );
+
+    let audio = response(b"ID3\x04rest", "audio/mpeg");
+    assert_eq!(
+        prepare_document(&audio, 16).0.binary_kind,
+        Some(BinaryFileKind::Audio)
+    );
+
+    let video = response(b"\x00\x00\x00\x18ftypmp42", "application/octet-stream");
+    assert_eq!(
+        prepare_document(&video, 17).0.binary_kind,
+        Some(BinaryFileKind::Video)
+    );
+
+    let unknown = response(BINARY_BODY, "application/octet-stream");
+    let (document, _, _) = prepare_document(&unknown, 18);
+    assert!(document.binary);
+    assert_eq!(document.binary_kind, None);
 }
 
 #[test]

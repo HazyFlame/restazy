@@ -8,6 +8,10 @@ Release dates use Australia/Brisbane time (UTC+10).
 
 ### Added
 
+- Binary responses such as PDF, Word, Excel, PowerPoint, archives, audio, and video
+  show a typed preview with an "Open in default app" action that streams the body
+  to a temporary file, keeping it out of memory; images are also detected when the
+  response omits `Content-Type`.
 - New HTTP requests open on the Body tab with an empty JSON body by default, and
   opening a saved HTTP request starts on the Body tab too.
 - Add file parts to a form data body from an "Add file" action that opens the

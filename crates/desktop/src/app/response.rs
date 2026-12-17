@@ -31,12 +31,34 @@ pub(crate) fn write_temporary_response(
     name: &str,
     body: &[u8],
 ) -> std::io::Result<std::path::PathBuf> {
+    let path = temporary_response_path(name)?;
+    std::fs::write(&path, body)?;
+    Ok(path)
+}
+
+/// Streams a file-backed body into a temporary file with a useful extension.
+///
+/// The copy uses a fixed buffer so opening a large binary response never loads
+/// it into memory.
+pub(crate) fn write_temporary_response_from_file(
+    source: &std::path::Path,
+    name: &str,
+) -> std::io::Result<std::path::PathBuf> {
+    let path = temporary_response_path(name)?;
+    let mut input = std::fs::File::open(source)?;
+    let mut output = std::fs::File::create(&path)?;
+    if let Err(error) = std::io::copy(&mut input, &mut output) {
+        let _ = std::fs::remove_file(&path);
+        return Err(error);
+    }
+    Ok(path)
+}
+
+fn temporary_response_path(name: &str) -> std::io::Result<std::path::PathBuf> {
     let directory = std::env::temp_dir().join("restazy-responses");
     std::fs::create_dir_all(&directory)?;
     let stamp = chrono::Local::now().format("%Y%m%d-%H%M%S-%3f");
-    let path = directory.join(format!("{stamp}-{name}"));
-    std::fs::write(&path, body)?;
-    Ok(path)
+    Ok(directory.join(format!("{stamp}-{name}")))
 }
 
 /// Builds a cURL command without the HTTP execution runtime.
@@ -308,15 +330,33 @@ impl RestazyApp {
     ///
     /// The body is never handed to the viewer: rendering a multi-megabyte body
     /// stalls the interface, so it is opened from a file instead. Bodies beyond
-    /// the in-memory bound are already spooled by the engine; smaller ones are
-    /// written to a temporary file first.
+    /// the in-memory bound are already spooled by the engine and are streamed
+    /// into a temporary file with the right extension; smaller ones are written
+    /// from the retained bytes.
     pub(super) fn open_response_body_file(&mut self, key: RequestKey, cx: &mut Context<Self>) {
         let Some(ResponseState::Complete { response, .. }) = self.execution.response(key) else {
             return;
         };
-        if let Some(file) = response.body_file.as_ref() {
-            let path = file.path().to_path_buf();
-            self.open_response_path(&path, cx);
+        if let Some(file) = response.body_file.clone() {
+            let name = temporary_response_filename(response);
+            cx.spawn(async move |view, cx| {
+                let written = cx
+                    .background_spawn(async move {
+                        write_temporary_response_from_file(file.path(), &name)
+                    })
+                    .await;
+                let _ = view.update(cx, |view, cx| match written {
+                    Ok(path) => view.open_response_path(&path, cx),
+                    Err(error) => {
+                        view.show_toast(
+                            ToastIntent::Error,
+                            format!("Could not write the response to a file: {error}"),
+                            cx,
+                        );
+                    }
+                });
+            })
+            .detach();
             return;
         }
         if !response.body_complete {

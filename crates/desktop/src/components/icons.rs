@@ -22,6 +22,7 @@ static SAVE_SVG: LazyLock<Vec<u8>> = LazyLock::new(|| icon_svg_bytes(icondata::L
 static DOWNLOAD_SVG: LazyLock<Vec<u8>> = LazyLock::new(|| icon_svg_bytes(icondata::LuDownload));
 static CLOSE_SVG: LazyLock<Vec<u8>> = LazyLock::new(|| icon_svg_bytes(icondata::LuX));
 static CLEAR_SVG: LazyLock<Vec<u8>> = LazyLock::new(|| icon_svg_bytes(icondata::LuEraser));
+static FILE_SVG: LazyLock<Vec<u8>> = LazyLock::new(|| icon_svg_bytes(icondata::LuFile));
 static TRASH_SVG: LazyLock<Vec<u8>> = LazyLock::new(|| icon_svg_bytes(icondata::LuTrash2));
 static EDIT_SVG: LazyLock<Vec<u8>> = LazyLock::new(|| icon_svg_bytes(icondata::LuPencil));
 static COPY_SVG: LazyLock<Vec<u8>> = LazyLock::new(|| icon_svg_bytes(icondata::LuCopy));
@@ -445,6 +446,16 @@ pub(crate) fn large_warning_icon(theme: Theme) -> gpui_kit::Div {
         theme.metrics.icon_standard * 2.0,
     )
     .text_color(theme.colors.status.warning)
+}
+
+/// Oversized file glyph for binary response preview cards.
+pub(crate) fn binary_file_icon(theme: Theme) -> gpui_kit::Div {
+    library_icon(
+        "lucide-file-large",
+        &FILE_SVG,
+        theme.metrics.icon_standard * 2.0,
+    )
+    .text_color(theme.colors.text.secondary)
 }
 
 pub(crate) fn certificate_validation_icon(succeeded: bool) -> gpui_kit::Div {

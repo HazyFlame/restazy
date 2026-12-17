@@ -656,13 +656,26 @@ pub(crate) fn suggested_response_filename(response: &HttpResponse) -> String {
 /// make the system ask which application to use, so the content type fills it in.
 pub(crate) fn temporary_response_filename(response: &HttpResponse) -> String {
     let name = suggested_response_filename(response);
-    if Path::new(&name).extension().is_some() {
+    let current_extension = Path::new(&name)
+        .extension()
+        .and_then(|extension| extension.to_str())
+        .map(str::to_ascii_lowercase);
+    if !matches!(current_extension.as_deref(), None | Some("bin" | "body")) {
         return name;
     }
     let extension = header_value(response, "content-type")
         .and_then(content_type_extension)
+        .or_else(|| crate::response_viewer::sniff_binary_extension(&response.body))
         .unwrap_or("bin");
-    format!("{name}.{extension}")
+    if current_extension.is_none() {
+        format!("{name}.{extension}")
+    } else {
+        let stem = Path::new(&name)
+            .file_stem()
+            .and_then(|stem| stem.to_str())
+            .unwrap_or(&name);
+        format!("{stem}.{extension}")
+    }
 }
 
 fn suggested_filename(
@@ -767,12 +780,33 @@ fn content_type_extension(value: &str) -> Option<&'static str> {
         .as_str()
     {
         "application/json" => Some("json"),
-        "application/pdf" => Some("pdf"),
-        "application/zip" => Some("zip"),
+        "application/pdf" | "application/x-pdf" => Some("pdf"),
+        "application/msword" | "application/vnd.ms-word" => Some("doc"),
+        "application/vnd.openxmlformats-officedocument.wordprocessingml.document" => Some("docx"),
+        "application/vnd.ms-excel" => Some("xls"),
+        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" => Some("xlsx"),
+        "application/vnd.ms-powerpoint" => Some("ppt"),
+        "application/vnd.openxmlformats-officedocument.presentationml.presentation" => Some("pptx"),
+        "application/zip" | "application/x-zip-compressed" => Some("zip"),
+        "application/x-rar-compressed" | "application/vnd.rar" => Some("rar"),
+        "application/x-7z-compressed" => Some("7z"),
+        "application/gzip" | "application/x-gzip" => Some("gz"),
+        "application/xml" | "text/xml" => Some("xml"),
         "image/gif" => Some("gif"),
         "image/jpeg" => Some("jpg"),
         "image/png" => Some("png"),
+        "image/svg+xml" => Some("svg"),
         "image/webp" => Some("webp"),
+        "image/avif" => Some("avif"),
+        "image/bmp" => Some("bmp"),
+        "image/tiff" => Some("tiff"),
+        "audio/mpeg" => Some("mp3"),
+        "audio/wav" | "audio/x-wav" => Some("wav"),
+        "audio/ogg" => Some("ogg"),
+        "audio/flac" => Some("flac"),
+        "video/mp4" => Some("mp4"),
+        "video/webm" => Some("webm"),
+        "video/quicktime" => Some("mov"),
         "text/csv" => Some("csv"),
         "text/html" => Some("html"),
         "text/plain" => Some("txt"),
@@ -1250,6 +1284,20 @@ mod tests {
 
         response.url = "https://example.test/report.csv".to_owned();
         assert_eq!(temporary_response_filename(&response), "report.csv");
+
+        // Binary downloads without a helpful URL or content type fall back to
+        // the signature so the system opens them with the right application.
+        response.url = "https://example.test/download".to_owned();
+        response.headers.clear();
+        response.body = b"%PDF-1.7\n".to_vec();
+        assert_eq!(temporary_response_filename(&response), "download.pdf");
+
+        response.url = "https://example.test/blob.bin".to_owned();
+        response.headers = vec![ResponseHeader {
+            name: "content-type".to_owned(),
+            value: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet".to_owned(),
+        }];
+        assert_eq!(temporary_response_filename(&response), "blob.xlsx");
     }
 
     #[test]

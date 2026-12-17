@@ -82,7 +82,7 @@ pub(crate) use buttons::{
 };
 use icons::{CHECK_SVG, CHEVRON_RIGHT_SVG, SEARCH_SVG, folder_open_icon, library_icon};
 pub(crate) use icons::{
-    RequestIcon, add_menu_button, add_menu_button_with_id, assertion_status_icon,
+    RequestIcon, add_menu_button, add_menu_button_with_id, assertion_status_icon, binary_file_icon,
     certificate_details_icon, certificate_icon, certificate_validation_icon, chevron_icon,
     clear_icon, close_icon, collection_icon, copy_icon, disconnect_severity_mark, download_icon,
     edit_icon, eye_icon, field_copy_icon, home_button, hover_fill, large_warning_icon, locate_icon,

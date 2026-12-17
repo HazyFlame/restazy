@@ -21,7 +21,10 @@ use crate::response_inspector::{
 };
 use encode::page_bytes;
 pub(crate) use encode::{encode_base64, encode_hex};
-pub(crate) use prepare::{PrettyBody, prepare_document, pretty_body, pretty_xml_text};
+pub(crate) use prepare::{
+    BinaryFileKind, PrettyBody, binary_file_kind, prepare_document, pretty_body, pretty_xml_text,
+    sniff_binary_extension,
+};
 use restazy_http::ResponseHeader;
 pub(crate) use search::join_header_lines;
 
@@ -119,6 +122,7 @@ pub(crate) struct PreparedDocument {
     pub image_preview: Option<ResponseImagePreview>,
     pub syntax: ResponseBodySyntax,
     pub binary: bool,
+    pub binary_kind: Option<BinaryFileKind>,
     pub file_backed: bool,
     pub truncated: bool,
     pub retention_notice: Option<String>,

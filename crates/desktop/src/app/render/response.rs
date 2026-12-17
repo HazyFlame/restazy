@@ -294,7 +294,14 @@ impl RestazyApp {
                         .into_any_element(),
                     match active_key {
                         Some(key) if self.large_response_pending(response.size) => {
-                            self.render_large_response_warning(theme, key, response, cx)
+                            match crate::response_viewer::binary_file_kind(response) {
+                                Some(kind) => {
+                                    self.render_binary_card(theme, key, kind.label(), None, cx)
+                                }
+                                None => {
+                                    self.render_large_response_warning(theme, key, response, cx)
+                                }
+                            }
                         }
                         _ => self.render_response_document(theme, document, cx),
                     },
@@ -385,11 +392,12 @@ impl RestazyApp {
         for (index, tab) in available_tabs.iter().copied().enumerate() {
             let tab_view = cx.weak_entity();
             let selected = self.response_viewer.tab(key) == tab;
-            let label = if tab == ResponseViewerTab::Pretty && document.is_image() {
-                "Preview".to_owned()
-            } else {
-                tab.label().to_owned()
-            };
+            let label =
+                if tab == ResponseViewerTab::Pretty && (document.is_image() || document.binary) {
+                    "Preview".to_owned()
+                } else {
+                    tab.label().to_owned()
+                };
             let debug_label = label.to_ascii_lowercase();
             tabs = tabs.child(
                 components::text_tab(
@@ -993,7 +1001,10 @@ impl RestazyApp {
             ResponseViewerTab::Headers => self.render_response_headers(theme, key, document, cx),
             ResponseViewerTab::Inspect => self.render_response_inspector(theme, key, document, cx),
             ResponseViewerTab::Pretty if document.is_image() => {
-                self.render_response_image(theme, key, document)
+                self.render_response_image(theme, key, document, cx)
+            }
+            ResponseViewerTab::Pretty if document.binary => {
+                self.render_binary_preview(theme, key, document, cx)
             }
             ResponseViewerTab::Pretty | ResponseViewerTab::Raw => {
                 self.render_response_body(theme, key, document, cx)
@@ -1029,6 +1040,7 @@ impl RestazyApp {
         theme: Theme,
         key: restazy_core::RequestKey,
         document: &PreparedDocument,
+        cx: &mut Context<Self>,
     ) -> gpui_kit::AnyElement {
         match document.image_preview.as_ref() {
             Some(ResponseImagePreview::Ready(image)) => {
@@ -1074,9 +1086,105 @@ impl RestazyApp {
                     )
                     .into_any_element()
             }
-            Some(ResponseImagePreview::Unavailable(message)) => placeholder_message(theme, message),
+            Some(ResponseImagePreview::Unavailable(message)) => self.render_binary_card(
+                theme,
+                key,
+                "Image preview unavailable",
+                Some(message.as_str()),
+                cx,
+            ),
             None => placeholder_message(theme, "Image preview is unavailable."),
         }
+    }
+
+    /// Shows a typed card for binary bodies that are not rendered in-app.
+    ///
+    /// PDF, Office, archive, audio, and video responses are handed to the
+    /// platform's default application from a temporary file, so Restazy never
+    /// decodes them or keeps another copy in memory.
+    fn render_binary_preview(
+        &self,
+        theme: Theme,
+        key: restazy_core::RequestKey,
+        document: &PreparedDocument,
+        cx: &mut Context<Self>,
+    ) -> gpui_kit::AnyElement {
+        let title = document
+            .binary_kind
+            .map_or("Binary file", |kind| kind.label());
+        self.render_binary_card(theme, key, title, None, cx)
+    }
+
+    fn render_binary_card(
+        &self,
+        theme: Theme,
+        key: restazy_core::RequestKey,
+        title: &str,
+        note: Option<&str>,
+        cx: &mut Context<Self>,
+    ) -> gpui_kit::AnyElement {
+        let Some(ResponseState::Complete { response, .. }) = self.execution.response(key) else {
+            return placeholder_message(theme, title);
+        };
+        let retained = response.body_file.is_some() || response.body_complete;
+        let filename = suggested_response_filename(response);
+        let view = cx.weak_entity();
+        let mut card = div()
+            .id("binary-response-preview")
+            .debug_selector(|| "binary-response-preview".into())
+            .flex_1()
+            .flex()
+            .flex_col()
+            .items_center()
+            .justify_center()
+            .gap(px(theme.metrics.spacing_2))
+            .p(px(theme.metrics.spacing_4))
+            .text_size(px(theme.typography.body_size))
+            .child(components::binary_file_icon(theme))
+            .child(
+                div()
+                    .font_weight(FontWeight::SEMIBOLD)
+                    .child(title.to_owned()),
+            )
+            .child(div().text_color(theme.colors.text.secondary).child(format!(
+                "{filename} · {}",
+                format_size(response.size as u64)
+            )));
+        if let Some(note) = note {
+            card = card.child(
+                div()
+                    .text_color(theme.colors.text.muted)
+                    .child(note.to_owned()),
+            );
+        }
+        if retained {
+            card = card
+                .child(
+                    div()
+                        .text_color(theme.colors.text.muted)
+                        .text_size(px(theme.typography.caption_size))
+                        .child(
+                            "Opened in your default application from a temporary file; the body is not decoded in Restazy.",
+                        ),
+                )
+                .child(components::secondary_button(
+                    theme,
+                    "binary-response-open",
+                    "Open in default app",
+                    move |_, _, cx| {
+                        let _ = view.update(cx, |view, cx| {
+                            view.open_response_body_file(key, cx);
+                        });
+                    },
+                ));
+        } else {
+            card = card.child(
+                div()
+                    .text_color(theme.colors.text.muted)
+                    .child("The complete response body was not retained."),
+            );
+        }
+        card.into_any_element()
     }
 
     pub(super) fn response_tab_content_spacing(theme: Theme) -> gpui_kit::Div {
@@ -1109,8 +1217,8 @@ impl RestazyApp {
         cx: &mut Context<Self>,
     ) -> gpui_kit::AnyElement {
         if document.binary
-            && (self.response_viewer.tab(key) == ResponseViewerTab::Pretty
-                || self.response_viewer.raw_view(key) == RawBodyView::Text)
+            && self.response_viewer.tab(key) == ResponseViewerTab::Raw
+            && self.response_viewer.raw_view(key) == RawBodyView::Text
         {
             return placeholder_message(theme, "Binary response body cannot be displayed as text.");
         }

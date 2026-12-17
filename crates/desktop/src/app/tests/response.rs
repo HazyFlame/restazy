@@ -791,6 +791,107 @@ fn image_response_replaces_pretty_with_scrollable_preview(cx: &mut TestAppContex
 }
 
 #[gpui_kit::test]
+fn binary_document_response_shows_typed_preview_card(cx: &mut TestAppContext) {
+    cx.update(Theme::init);
+    let window = cx.open_window(size(px(1180.0), px(780.0)), |window, cx| {
+        RestazyApp::new(window, cx)
+    });
+    let fixture = bundled_fixture()
+        .canonicalize()
+        .expect("fixture should exist");
+    let workspace = restazy_opencollection::load_workspace(&fixture).expect("fixture should load");
+    let request_key = workspace.requests()[0].key();
+    window
+        .update(cx, |view, _, cx| {
+            view.session_store = None;
+            view.set_workspace(fixture, workspace);
+            view.select_request(request_key, cx);
+            let (cancellation, _) = tokio::sync::oneshot::channel();
+            let generation = view.execution.begin(request_key, cancellation);
+            let body = b"%PDF-1.7\n1 0 obj\n<<>>\nendobj\n".to_vec();
+            view.complete_execution(
+                request_key,
+                generation,
+                Ok((
+                    HttpResponse {
+                        status: 200,
+                        initial_url: "https://example.com/start".to_owned(),
+                        url_changed: false,
+                        reason: "OK".to_owned(),
+                        url: "https://api.example.test/report".to_owned(),
+                        duration: Duration::from_millis(18),
+                        size: body.len(),
+                        headers: vec![ResponseHeader {
+                            name: "content-type".to_owned(),
+                            value: "application/pdf".to_owned(),
+                        }],
+                        body,
+                        body_complete: true,
+                        body_file: None,
+                        body_retention_error: None,
+                    },
+                    Vec::new(),
+                )),
+                None,
+                cx,
+            );
+            cx.notify();
+        })
+        .expect("test window should be open");
+    cx.run_until_parked();
+
+    window
+        .update(cx, |view, _, _| {
+            let document = view
+                .response_viewer
+                .document(request_key)
+                .expect("binary response should have a document");
+            assert!(document.binary);
+            assert_eq!(
+                document.binary_kind,
+                Some(crate::response_viewer::BinaryFileKind::Pdf)
+            );
+        })
+        .expect("test window should remain open");
+
+    let mut visual = VisualTestContext::from_window(window.into(), cx);
+    assert!(visual.debug_bounds("response-tab-preview").is_some());
+    assert!(visual.debug_bounds("response-tab-pretty").is_none());
+    assert!(visual.debug_bounds("binary-response-preview").is_some());
+    assert!(visual.debug_bounds("binary-response-open").is_some());
+    assert!(visual.debug_bounds("response-body").is_none());
+}
+
+#[test]
+fn temporary_response_file_streams_the_source_bytes() {
+    let directory = std::env::temp_dir().join(format!(
+        "restazy-temp-response-{}-{}",
+        std::process::id(),
+        std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .expect("clock should follow the Unix epoch")
+            .as_nanos()
+    ));
+    std::fs::create_dir_all(&directory).expect("temporary directory should be created");
+    let source = directory.join("source.body");
+    let body = [0_u8, 159, 146, 150, b'%', b'P', b'D', b'F'];
+    std::fs::write(&source, body).expect("source body should be written");
+
+    let copy = crate::app::response::write_temporary_response_from_file(&source, "report.pdf")
+        .expect("file-backed body should stream into a temporary file");
+    assert!(
+        copy.file_name()
+            .and_then(|name| name.to_str())
+            .is_some_and(|name| name.ends_with("-report.pdf"))
+    );
+    assert_eq!(std::fs::read(&copy).expect("copy should be readable"), body);
+
+    let _ = std::fs::remove_file(&source);
+    let _ = std::fs::remove_file(&copy);
+    let _ = std::fs::remove_dir(&directory);
+}
+
+#[gpui_kit::test]
 fn xml_response_inspects_values_and_keeps_syntax_after_visiting_raw(cx: &mut TestAppContext) {
     cx.update(Theme::init);
     let window = cx.open_window(size(px(1180.0), px(780.0)), |window, cx| {
