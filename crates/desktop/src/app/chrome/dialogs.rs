@@ -11,6 +11,24 @@ fn about_app_icon() -> Arc<gpui_kit::Image> {
     .clone()
 }
 
+/// Whether a Settings dialog action is unavailable.
+///
+/// Save stays enabled while either the theme or the SSL bypass switch differs
+/// from the saved configuration, so a lone SSL change can still be persisted.
+/// Cancel only becomes unavailable while a save is already running.
+pub(in crate::app) fn settings_action_disabled(
+    saving: bool,
+    action: ApplicationDialogAction,
+    saved: &UserConfig,
+    draft_theme: ThemeMode,
+    draft_verify_ssl: bool,
+) -> bool {
+    saving
+        || (action == ApplicationDialogAction::Save
+            && draft_theme == saved.theme
+            && draft_verify_ssl == saved.verify_ssl)
+}
+
 impl RestazyApp {
     pub(super) fn render_application_dialog_actions(
         &self,
@@ -19,8 +37,8 @@ impl RestazyApp {
         window: &Window,
         cx: &mut Context<Self>,
     ) -> gpui_kit::Div {
-        let settings_theme = match self.application_dialog {
-            Some(ApplicationDialog::Settings { theme, .. }) => Some(theme),
+        let settings_draft = match self.application_dialog {
+            Some(ApplicationDialog::Settings { theme, verify_ssl }) => Some((theme, verify_ssl)),
             _ => None,
         };
         let mut actions = components::dialog_actions(theme);
@@ -31,7 +49,7 @@ impl RestazyApp {
                     components::shortcut_label_for_action_in_context(
                         window,
                         &SubmitApplicationDialog,
-                        if settings_theme.is_some() {
+                        if settings_draft.is_some() {
                             "SettingsDialog"
                         } else {
                             "ApplicationDialog"
@@ -57,10 +75,14 @@ impl RestazyApp {
                 },
                 spec.style,
                 shortcut_hint,
-                settings_theme.is_some_and(|mode| {
-                    self.saving_user_config
-                        || (spec.action == ApplicationDialogAction::Save
-                            && mode == self.user_config.theme)
+                settings_draft.is_some_and(|(draft_theme, draft_verify_ssl)| {
+                    settings_action_disabled(
+                        self.saving_user_config,
+                        spec.action,
+                        &self.user_config,
+                        draft_theme,
+                        draft_verify_ssl,
+                    )
                 }),
                 move |_, window, cx| {
                     let _ = view.update(cx, |view, cx| {
@@ -70,7 +92,7 @@ impl RestazyApp {
             ));
         }
         actions
-            .when(settings_theme.is_some(), |actions| {
+            .when(settings_draft.is_some(), |actions| {
                 actions.mt(px(theme.metrics.spacing_4 * 1.5))
             })
             .when(
@@ -788,5 +810,57 @@ impl RestazyApp {
             content,
         )
         .into_any_element()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn save_is_available_when_only_the_ssl_bypass_switch_changed() {
+        let saved = UserConfig {
+            theme: ThemeMode::System,
+            verify_ssl: false,
+        };
+        // Nothing changed: Save is unavailable.
+        assert!(settings_action_disabled(
+            false,
+            ApplicationDialogAction::Save,
+            &saved,
+            ThemeMode::System,
+            false,
+        ));
+        // A lone SSL bypass toggle must still be saveable.
+        assert!(!settings_action_disabled(
+            false,
+            ApplicationDialogAction::Save,
+            &saved,
+            ThemeMode::System,
+            true,
+        ));
+        // A lone theme change stays saveable too.
+        assert!(!settings_action_disabled(
+            false,
+            ApplicationDialogAction::Save,
+            &saved,
+            ThemeMode::Dark,
+            false,
+        ));
+        // Cancel stays available unless a save is already running.
+        assert!(!settings_action_disabled(
+            false,
+            ApplicationDialogAction::Cancel,
+            &saved,
+            ThemeMode::System,
+            false,
+        ));
+        assert!(settings_action_disabled(
+            true,
+            ApplicationDialogAction::Cancel,
+            &saved,
+            ThemeMode::Dark,
+            true,
+        ));
     }
 }

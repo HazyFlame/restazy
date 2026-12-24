@@ -37,19 +37,23 @@ pub(crate) struct UserConfig {
     #[serde(default)]
     pub(crate) theme: ThemeMode,
     /// Skip TLS certificate and hostname verification when sending requests.
+    ///
+    /// Bypassing verification is the default so local self-signed endpoints
+    /// work out of the box. Set `verify_ssl = true` to verify certificates.
     #[serde(default = "default_verify_ssl")]
     pub(crate) verify_ssl: bool,
 }
 
+/// Verification is bypassed unless the config file turns it back on.
 fn default_verify_ssl() -> bool {
-    true
+    false
 }
 
 impl Default for UserConfig {
     fn default() -> Self {
         Self {
             theme: ThemeMode::System,
-            verify_ssl: true,
+            verify_ssl: false,
         }
     }
 }
@@ -622,17 +626,17 @@ mod tests {
     }
 
     #[test]
-    fn ssl_verification_defaults_to_on_and_can_be_disabled() {
+    fn ssl_bypass_is_on_by_default_and_can_be_turned_off() {
         let root = TempDir::new();
         let path = root.0.join("config.toml");
         fs::write(&path, "theme = \"system\"\n").unwrap();
         let expected = UserConfig::load_from(&path).unwrap();
-        assert!(expected.verify_ssl);
+        assert!(!expected.verify_ssl);
 
         let mut next = expected.clone();
-        next.verify_ssl = false;
+        next.verify_ssl = true;
         UserConfig::save_to(&path, expected, next).unwrap();
-        assert!(!UserConfig::load_from(&path).unwrap().verify_ssl);
+        assert!(UserConfig::load_from(&path).unwrap().verify_ssl);
     }
 
     #[test]

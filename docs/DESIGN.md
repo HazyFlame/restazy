@@ -148,11 +148,12 @@ method, status, and syntax colors remain distinct from chrome. See
 
 Settings opens from restazy → Settings on macOS or File → Settings on Windows/Linux
 (Command+, / Ctrl+,). Its Theme mode row has the label on the left and a
-System/Light/Dark dropdown on the right. Save (Command+Enter / Ctrl+Enter) applies
-and persists changes; Cancel or Escape discards them. Save is disabled until a
-change is made, and controls are disabled while saving. A failed save keeps the
-draft open and the current theme unchanged. Enter and Escape retain normal
-dropdown behavior while its list is open.
+System/Light/Dark dropdown on the right; below it, a Bypass SSL verification switch
+turns TLS certificate and hostname verification off and starts on. Save (Command+Enter /
+Ctrl+Enter) applies and persists changes; Cancel or Escape discards them. Save is
+disabled until a change is made — either the theme or the switch — and controls are
+disabled while saving. A failed save keeps the draft open and the current theme
+unchanged. Enter and Escape retain normal dropdown behavior while its list is open.
 
 Theme changes must not alter application semantics, hide required state, move commands
 unexpectedly, or replace platform-standard interaction behavior. Selection, focus,

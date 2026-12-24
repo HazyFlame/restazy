@@ -89,7 +89,7 @@ mod tests {
                 view.show_application_dialog(
                     ApplicationDialog::Settings {
                         theme: ThemeMode::System,
-                        verify_ssl: true,
+                        verify_ssl: false,
                     },
                     window,
                     cx,
@@ -160,7 +160,7 @@ mod tests {
                     view.application_dialog,
                     Some(ApplicationDialog::Settings {
                         theme: ThemeMode::Dark,
-                        verify_ssl: true,
+                        verify_ssl: false,
                     })
                 ));
             })
@@ -183,11 +183,11 @@ mod tests {
         click_settings_control(window, cx, "settings-verify-ssl");
         window
             .update(cx, |view, _, _| {
-                assert!(view.user_config.verify_ssl);
+                assert!(!view.user_config.verify_ssl);
                 assert!(matches!(
                     view.application_dialog,
                     Some(ApplicationDialog::Settings {
-                        verify_ssl: false,
+                        verify_ssl: true,
                         ..
                     })
                 ));
@@ -206,7 +206,7 @@ mod tests {
                 view.show_application_dialog(
                     ApplicationDialog::Settings {
                         theme: ThemeMode::Dark,
-                        verify_ssl: true,
+                        verify_ssl: false,
                     },
                     window,
                     cx,
@@ -218,7 +218,7 @@ mod tests {
                 view.complete_settings_save(
                     UserConfig {
                         theme: ThemeMode::Dark,
-                        verify_ssl: true,
+                        verify_ssl: false,
                     },
                     Err("Could not save settings".into()),
                     window,
@@ -230,13 +230,13 @@ mod tests {
                     view.application_dialog,
                     Some(ApplicationDialog::Settings {
                         theme: ThemeMode::Dark,
-                        verify_ssl: true,
+                        verify_ssl: false,
                     })
                 ));
                 view.complete_settings_save(
                     UserConfig {
                         theme: ThemeMode::Dark,
-                        verify_ssl: true,
+                        verify_ssl: false,
                     },
                     Ok(()),
                     window,
@@ -320,7 +320,7 @@ mod tests {
                         _ => view.show_application_dialog(
                             ApplicationDialog::Settings {
                                 theme: ThemeMode::Dark,
-                                verify_ssl: true,
+                                verify_ssl: false,
                             },
                             window,
                             cx,
@@ -350,7 +350,7 @@ mod tests {
                             view.application_dialog,
                             Some(ApplicationDialog::Settings {
                                 theme: ThemeMode::Dark,
-                                verify_ssl: true,
+                                verify_ssl: false,
                             })
                         )),
                     }

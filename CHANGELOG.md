@@ -25,8 +25,8 @@ Release dates use Australia/Brisbane time (UTC+10).
 - Import a pasted cURL command directly from the request address bar.
 - Detect JSON and XML bodies when importing cURL commands, selecting the matching
   raw body type and default `Content-Type`.
-- Optional setting to bypass SSL certificate and hostname verification for local
-  self-signed endpoints.
+- Bypass SSL certificate and hostname verification is on by default for local
+  self-signed endpoints, and can be turned off in Settings.
 
 ### Changed
 

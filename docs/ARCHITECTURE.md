@@ -364,6 +364,7 @@ externally changed theme values are not overwritten.
 
 ```toml
 theme = "system"
+verify_ssl = false
 ```
 
 `theme` selects the desktop appearance:
@@ -377,6 +378,12 @@ theme = "system"
 On macOS they also set the native window appearance, so the titlebar matches
 the theme. `system` clears that override and macOS chrome follows the OS.
 Any other value fails config parsing.
+
+`verify_ssl` controls TLS certificate and hostname verification for requests sent
+from the desktop. `false` is the default, so the **Bypass SSL verification** switch
+starts on and self-signed local endpoints work without setup. Setting `true` turns
+verification back on. The CLI does not read this file and keeps verifying by
+default.
 
 - macOS and Linux: `$XDG_CONFIG_HOME/restazy/config.toml` when `XDG_CONFIG_HOME`
   is an absolute path. An empty or relative value is ignored, and the file is
