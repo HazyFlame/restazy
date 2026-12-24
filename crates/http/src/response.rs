@@ -359,8 +359,73 @@ pub(crate) fn map_reqwest_error(error: reqwest::Error) -> HttpError {
     if error.is_timeout() {
         HttpError::Timeout
     } else if error.is_builder() {
-        HttpError::InvalidRequest(error.to_string())
+        HttpError::InvalidRequest(describe_error_chain(&error))
     } else {
-        HttpError::Transport(error.to_string())
+        HttpError::Transport(describe_error_chain(&error))
+    }
+}
+
+/// Formats an error together with its source chain.
+///
+/// `reqwest::Error`'s own `Display` stops at `error sending request for url
+/// (…)` and hides the cause (DNS, TLS handshake, proxy tunnel, connection
+/// refused), which leaves the user with no idea what actually failed.
+fn describe_error_chain(error: &dyn std::error::Error) -> String {
+    let mut message = error.to_string();
+    let mut source = error.source();
+    while let Some(cause) = source {
+        let text = cause.to_string();
+        if !text.is_empty() && !message.contains(&text) {
+            message.push_str(": ");
+            message.push_str(&text);
+        }
+        source = cause.source();
+    }
+    message
+}
+
+#[cfg(test)]
+mod tests {
+    use super::describe_error_chain;
+
+    #[derive(Debug)]
+    struct Cause(&'static str, Option<Box<Cause>>);
+
+    impl std::fmt::Display for Cause {
+        fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            formatter.write_str(self.0)
+        }
+    }
+
+    impl std::error::Error for Cause {
+        fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
+            self.1
+                .as_deref()
+                .map(|cause| cause as &(dyn std::error::Error + 'static))
+        }
+    }
+
+    #[test]
+    fn error_messages_include_the_whole_source_chain() {
+        let error = Cause(
+            "error sending request for url (https://example.test/)",
+            Some(Box::new(Cause(
+                "client error (Connect)",
+                Some(Box::new(Cause("tls handshake eof", None))),
+            ))),
+        );
+        assert_eq!(
+            describe_error_chain(&error),
+            "error sending request for url (https://example.test/): client error (Connect): tls handshake eof"
+        );
+    }
+
+    #[test]
+    fn repeated_source_text_is_not_appended_twice() {
+        let error = Cause(
+            "connection closed",
+            Some(Box::new(Cause("connection closed", None))),
+        );
+        assert_eq!(describe_error_chain(&error), "connection closed");
     }
 }
