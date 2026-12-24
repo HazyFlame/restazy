@@ -48,6 +48,7 @@ mod detached_requests;
 mod dialogs;
 mod documentation;
 mod environments;
+mod exports;
 mod imports;
 mod interactions;
 mod postman_environment_import;
@@ -151,6 +152,7 @@ gpui_kit::actions!(
         ImportPostmanExport,
         ImportYaakExport,
         ImportCurl,
+        ExportPostmanCollection,
         SaveEditor,
         SendRequest,
         SendWebSocketMessage,
@@ -832,6 +834,7 @@ fn system_menus(pane_layout: PaneLayout) -> [Menu; 5] {
                 MenuItem::action("Yaak Export…", ImportYaakExport),
                 MenuItem::action("cURL…", ImportCurl),
             ])),
+            MenuItem::action("Export as Postman Collection…", ExportPostmanCollection),
             MenuItem::separator(),
             MenuItem::action("Save", SaveEditor),
             MenuItem::separator(),

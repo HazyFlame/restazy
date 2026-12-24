@@ -1,8 +1,9 @@
-//! Postman collection and standalone environment JSON import adapter.
+//! Postman collection and standalone environment JSON import/export adapter.
 //!
-//! This crate validates exported Postman collections and environments and projects
-//! them into Restazy's serialization-independent domain model. Persistence is owned by
-//! the `OpenCollection` repository.
+//! This crate validates exported Postman collections and environments, projects
+//! them into Restazy's serialization-independent domain model, and exports domain
+//! collections as Postman Collection v2.1 JSON. Persistence is owned by the
+//! `OpenCollection` repository.
 
 #![forbid(unsafe_code)]
 
@@ -15,6 +16,7 @@ mod conversion;
 mod diagnostics;
 mod environment;
 mod errors;
+mod export;
 mod schema;
 
 #[cfg(test)]
@@ -28,6 +30,10 @@ pub use environment::{
     ImportedPostmanEnvironment, PostmanEnvironmentImportError, import_postman_environment,
 };
 pub use errors::PostmanImportError;
+pub use export::{
+    ExportedPostmanCollection, POSTMAN_COLLECTION_SCHEMA_V2_1, PostmanExportError,
+    PostmanExportWarning, export_postman_collection,
+};
 
 /// Environment used to retain Postman collection-scoped variables.
 pub const COLLECTION_VARIABLES_ENVIRONMENT: &str = "Postman Collection Variables";

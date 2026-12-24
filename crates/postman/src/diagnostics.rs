@@ -50,7 +50,9 @@ pub(super) fn nonempty_description(
     diagnostics: &mut Vec<ImportDiagnostic>,
 ) {
     if description_text(description).is_some() {
-        diagnostics.push(lossy(
+        // Leaf descriptions are auxiliary documentation; importing the request is
+        // still useful without them, so they warn instead of blocking strict import.
+        diagnostics.push(warning(
             "unsupported_description",
             resource_type,
             Some(resource_id),

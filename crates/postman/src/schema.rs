@@ -28,6 +28,11 @@ pub(super) struct PostmanInfo {
     pub(super) _schema: String,
     #[serde(default, rename = "_postman_id")]
     pub(super) postman_id: Option<String>,
+    // Official Postman export bookkeeping with no domain equivalent.
+    #[serde(default, rename = "_exporter_id")]
+    pub(super) _exporter_id: Option<Value>,
+    #[serde(default, rename = "_collection_link")]
+    pub(super) _collection_link: Option<Value>,
     #[serde(default)]
     pub(super) description: Value,
     #[serde(default)]
@@ -126,6 +131,9 @@ pub(super) struct PostmanParameter {
     pub(super) disabled: bool,
     #[serde(default)]
     pub(super) description: Value,
+    // Postman exports may annotate parameters with a UI value type such as "text".
+    #[serde(default, rename = "type")]
+    pub(super) _parameter_type: Option<String>,
     #[serde(flatten)]
     pub(super) extra: BTreeMap<String, Value>,
 }

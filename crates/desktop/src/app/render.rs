@@ -164,6 +164,13 @@ impl Render for RestazyApp {
                     view.request_import(ImportSource::Yaak, window, cx);
                 }
             }))
+            .on_action(
+                cx.listener(|view, _: &ExportPostmanCollection, window, cx| {
+                    if !view.loading && view.application_dialog.is_none() {
+                        view.choose_postman_export(window, cx);
+                    }
+                }),
+            )
             .on_action(cx.listener(|view, _: &ImportCurl, window, cx| {
                 if view.application_dialog.is_none() {
                     view.open_curl_import_dialog(window, cx);

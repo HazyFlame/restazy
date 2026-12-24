@@ -452,3 +452,74 @@ fn yaak_import_lists_multiple_workspaces_and_never_overwrites() {
     fs::remove_file(source).unwrap();
     fs::remove_file(destination).unwrap();
 }
+
+#[test]
+fn exports_postman_collection_and_round_trips_through_import() {
+    let destination = temporary_path("pets.postman_collection.json");
+    let value = run_json(&[
+        "collection",
+        "export",
+        "postman",
+        fixture("phase1-bundled.yml")
+            .to_str()
+            .expect("fixture path should be utf-8"),
+        destination.to_str().expect("temp path should be utf-8"),
+    ]);
+
+    assert_eq!(value["schemaVersion"], 1);
+    assert_eq!(value["exported"], true);
+    assert_eq!(value["format"], "postman_collection_v2_1");
+    assert_eq!(value["collection"]["name"], "Pet Store");
+    assert_eq!(value["counts"]["requests"], 2);
+    assert_eq!(value["counts"]["folders"], 1);
+    assert!(
+        value["warnings"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|warning| warning["code"] == "settings_omitted")
+    );
+    let document: Value = serde_json::from_str(&fs::read_to_string(&destination).unwrap()).unwrap();
+    assert_eq!(
+        document["info"]["schema"],
+        "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+    );
+    assert_eq!(document["info"]["name"], "Pet Store");
+    assert_eq!(document["item"][0]["name"], "Pets");
+    assert_eq!(document["item"][0]["item"][0]["request"]["method"], "GET");
+
+    let reimported = temporary_path("pets-reimport.yml");
+    let imported = run_json(&[
+        "collection",
+        "import",
+        "postman",
+        destination.to_str().expect("temp path should be utf-8"),
+        reimported.to_str().expect("temp path should be utf-8"),
+    ]);
+    assert_eq!(imported["imported"], true);
+    assert_eq!(imported["partial"], false);
+    assert_eq!(imported["counts"]["requests"], 2);
+    assert_eq!(imported["counts"]["folders"], 1);
+    fs::remove_file(destination).unwrap();
+    fs::remove_file(reimported).unwrap();
+}
+
+#[test]
+fn export_postman_refuses_to_overwrite_existing_file() {
+    let destination = temporary_path("existing-export.json");
+    fs::write(&destination, "keep me\n").unwrap();
+    let output = restazy()
+        .args(["collection", "export", "postman"])
+        .arg(fixture("phase1-bundled.yml"))
+        .arg(&destination)
+        .arg("--json")
+        .output()
+        .expect("export command should run");
+
+    assert!(!output.status.success());
+    assert_eq!(output.status.code(), Some(2));
+    let value: Value = serde_json::from_slice(&output.stdout).expect("stdout should be JSON");
+    assert_eq!(value["error"]["category"], "invalid_arguments");
+    assert_eq!(fs::read_to_string(&destination).unwrap(), "keep me\n");
+    fs::remove_file(destination).unwrap();
+}

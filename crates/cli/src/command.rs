@@ -36,6 +36,10 @@ pub(crate) enum Command {
         destination: PathBuf,
         allow_partial: bool,
     },
+    ExportPostman {
+        input: WorkspaceInput,
+        destination: PathBuf,
+    },
     ImportCurl {
         input: WorkspaceInput,
         name: String,
@@ -184,6 +188,7 @@ pub(crate) fn parse(args: Vec<String>) -> Result<Command, CliError> {
         ("agent", "skill") => parse_agent_skill(parser),
         ("collection", "create") => parse_collection_create(parser),
         ("collection", "import") => parse_import(parser),
+        ("collection", "export") => parse_export(parser),
         ("collection", "validate") => Ok(Command::Validate {
             input: workspace(parser)?,
         }),
@@ -313,6 +318,27 @@ fn parse_postman_import(mut parser: Parser) -> Result<Command, CliError> {
         source: PathBuf::from(source),
         destination: PathBuf::from(destination),
         allow_partial,
+    })
+}
+
+fn parse_export(mut parser: Parser) -> Result<Command, CliError> {
+    let format = parser.command_word()?;
+    match format.as_str() {
+        "postman" => parse_postman_export(parser),
+        _ => Err(invalid_command()),
+    }
+}
+
+fn parse_postman_export(mut parser: Parser) -> Result<Command, CliError> {
+    let mut positionals = Vec::new();
+    while let Some(argument) = parser.bump() {
+        push_positional(&mut positionals, &argument, 2)?;
+    }
+    let (source, destination) = two_paths(&positionals)?;
+    reject_stdin(&destination)?;
+    Ok(Command::ExportPostman {
+        input: input(&source),
+        destination: PathBuf::from(destination),
     })
 }
 

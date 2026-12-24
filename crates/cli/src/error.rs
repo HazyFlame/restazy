@@ -1,8 +1,9 @@
+use restazy_application::export::ExportWriteError;
 use restazy_application::imports::ImportError;
 use restazy_core::{EnvironmentResolutionError, ImportDiagnostic, RequestProtocolError};
 use restazy_http::HttpError;
 use restazy_opencollection::{CreateError, SaveError, StructureError};
-use restazy_postman::PostmanImportError;
+use restazy_postman::{PostmanExportError, PostmanImportError};
 use restazy_yaak::YaakImportError;
 use serde_json::{Value, json};
 
@@ -258,6 +259,29 @@ impl CliError {
             category,
             message: error.to_string(),
             exit_code,
+            details: None,
+        }
+    }
+
+    pub(crate) fn export(error: ExportWriteError) -> Self {
+        match error {
+            ExportWriteError::AlreadyExists(_) | ExportWriteError::IsDirectory(_) => {
+                Self::invalid_arguments(error.to_string())
+            }
+            ExportWriteError::Io { .. } => Self {
+                category: "persistence_error",
+                message: error.to_string(),
+                exit_code: PERSISTENCE_EXIT_CODE,
+                details: None,
+            },
+        }
+    }
+
+    pub(crate) fn postman_export(error: PostmanExportError) -> Self {
+        Self {
+            category: "persistence_error",
+            message: error.to_string(),
+            exit_code: PERSISTENCE_EXIT_CODE,
             details: None,
         }
     }

@@ -36,10 +36,11 @@ The application uses two interfaces over shared application and domain layers.
                        ▼           ▼
                      YAML       Network
 
-Portable import formats are inbound adapters. The Postman adapter reads official
-Collection v2.0/v2.1 JSON, while the Yaak adapter reads official export JSON or
-directory-sync models. Both produce the same domain `Collection` used by every
-interface. OpenCollection remains the only canonical persistence representation:
+Portable import formats are inbound adapters. The Postman adapter reads and writes
+official Collection v2.0/v2.1 JSON, while the Yaak adapter reads official export JSON
+or directory-sync models. Both produce or consume the same domain `Collection` used by
+every interface. OpenCollection remains the only canonical persistence
+representation:
 
     Postman JSON        Yaak export / sync directory
           ↓                         ↓
@@ -228,6 +229,13 @@ collection, provider metadata, diagnostics, partial flag, and suggested environm
 Its `create_workspace` operation delegates atomic, no-overwrite persistence to the
 OpenCollection repository. Inspection and persistence are blocking; desktop callers
 schedule every import stage on their background executor.
+
+Portable exports go the other way: `restazy_application::export::export_postman_collection`
+serializes a domain `Collection` through the Postman adapter as Collection v2.1 JSON
+with deterministic compatibility warnings, and `write_export_file` publishes it
+atomically without ever overwriting an existing file. The desktop builds the domain
+collection from the in-memory workspace with `Workspace::to_collection`, and both CLI
+and desktop schedule serialization and filesystem work away from their UI threads.
 
 Loading, listing, validation, saving, and structure edits are shared through
 `restazy-core` and `restazy-opencollection` directly.

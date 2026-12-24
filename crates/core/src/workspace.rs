@@ -1,6 +1,6 @@
 use crate::{
-    Collection, CollectionItem, CollectionMetadata, Documentation, Environment, ItemMetadata,
-    Request,
+    Collection, CollectionItem, CollectionMetadata, Documentation, Environment, Folder,
+    ItemMetadata, Request,
     arena::{Arena, ArenaKey},
 };
 use std::collections::BTreeMap;
@@ -229,6 +229,37 @@ impl Workspace {
     #[must_use]
     pub const fn metadata(&self) -> &CollectionMetadata {
         &self.metadata
+    }
+
+    /// Rebuilds the domain collection, including ordered folders and requests.
+    ///
+    /// Detached editor drafts are not part of the collection tree and are omitted.
+    #[must_use]
+    pub fn to_collection(&self) -> Collection {
+        fn items(workspace: &Workspace, references: &[WorkspaceItemRef]) -> Vec<CollectionItem> {
+            references
+                .iter()
+                .filter_map(|reference| match *reference {
+                    WorkspaceItemRef::Request(key) => {
+                        workspace.request(key).cloned().map(CollectionItem::Request)
+                    }
+                    WorkspaceItemRef::Folder(key) => workspace.folder(key).map(|folder| {
+                        CollectionItem::Folder(Folder {
+                            metadata: folder.metadata.clone(),
+                            docs: folder.docs.clone(),
+                            items: items(workspace, &folder.children),
+                        })
+                    }),
+                })
+                .collect()
+        }
+
+        Collection {
+            metadata: self.metadata.clone(),
+            items: items(self, &self.root_items),
+            environments: self.environments.clone(),
+            client_certificates: self.client_certificates.clone(),
+        }
     }
 
     /// Returns mutable collection metadata.

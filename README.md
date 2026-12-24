@@ -216,6 +216,8 @@ restazy-cli request run ./api users/list-users.yml \
   --environment development --json
 
 restazy-cli collection import postman ./postman-collection.json ./imported.yml --json
+
+restazy-cli collection export postman ./api ./api.postman_collection.json --json
 ```
 
 See [docs/CLI.md](docs/CLI.md) for the complete command surface, selectors, JSON

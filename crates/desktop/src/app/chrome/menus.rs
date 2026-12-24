@@ -203,6 +203,10 @@ impl RestazyApp {
                             ],
                         },
                     ),
+                    DesktopMenuItem::action(
+                        "Export as Postman Collection…",
+                        ExportPostmanCollection,
+                    ),
                     DesktopMenuItem::Separator,
                     DesktopMenuItem::action("Save", SaveEditor),
                     DesktopMenuItem::Separator,
@@ -295,6 +299,7 @@ impl RestazyApp {
         let import_menu_view = cx.weak_entity();
         let import_postman_view = cx.weak_entity();
         let import_yaak_view = cx.weak_entity();
+        let export_postman_view = cx.weak_entity();
         let import_trigger_focus = self.transient.workspace_import_trigger_focus.clone();
         let import_popup_focus = self.transient.workspace_import_popup_focus.clone();
         let layout_view = cx.weak_entity();
@@ -444,7 +449,23 @@ impl RestazyApp {
                     });
                 },
             ))
-            .child(import_menu);
+            .child(import_menu)
+            .child(components::menu_button_with_enabled(
+                theme,
+                "workspace-switcher-export-postman",
+                "Export as Postman Collection…",
+                None,
+                collection_open,
+                move |window, cx| {
+                    let _ = export_postman_view.update(cx, |view, cx| {
+                        view.transient.workspace_switcher_open = false;
+                        view.transient.workspace_import_submenu_open = false;
+                        if !view.loading {
+                            view.choose_postman_export(window, cx);
+                        }
+                    });
+                },
+            ));
 
         let switcher = Popover::new("workspace-switcher")
             .open(self.transient.workspace_switcher_open)

@@ -6,6 +6,7 @@
 
 #![forbid(unsafe_code)]
 
+pub mod export;
 pub mod imports;
 
 mod curl;

@@ -122,6 +122,7 @@ pub const fn help() -> &'static str {
         "  collection create <path>            Create an empty bundled collection\n",
         "  collection import postman <source> <destination>  Import a Postman collection\n",
         "  collection import yaak <source> <destination>     Import a Yaak workspace\n",
+        "  collection export postman <path|-> <destination>  Export as a Postman collection JSON\n",
         "  collection validate <path>          Validate an OpenCollection workspace\n",
         "  collection get <path>               Show collection summary and docs\n",
         "  collection set <path>               Set collection summary or docs\n",
@@ -220,6 +221,7 @@ const COLLECTION_HELP: &str = concat!(
     "  create <path> [--name <name>]  Create an empty bundled OpenCollection YAML file\n",
     "  import postman <source.json> <destination> [--allow-partial]\n",
     "  import yaak <source> <destination> [--workspace <id>] [--allow-partial]\n",
+    "  export postman <path|-> <destination.json>  Export a Postman Collection v2.1 JSON file\n",
     "  validate <path|->              Validate a bundled file, stdin (-), or unbundled directory\n",
     "  get <path|->                   Show collection name, summary, and docs\n",
     "  set <path> [--summary <text>] [--docs <text>] [--docs-json <json>]\n",
@@ -231,6 +233,8 @@ const COLLECTION_HELP: &str = concat!(
     "Postman import accepts an official Collection v2.0 or v2.1 JSON export. Yaak import\n",
     "accepts an official export JSON file or Directory Sync folder. Imports never\n",
     "overwrites an existing destination. Multi-workspace exports require --workspace.\n",
+    "export postman writes an importable Postman Collection v2.1 JSON file and refuses\n",
+    "to overwrite an existing destination.\n",
 );
 
 const REQUEST_HELP: &str = concat!(
@@ -560,6 +564,9 @@ fn execute(
             None,
             allow_partial,
         ),
+        Command::ExportPostman { input, destination } => {
+            collection::export_postman(&input, destination, stdin)
+        }
         Command::ImportCurl {
             input,
             name,

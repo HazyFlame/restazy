@@ -5,15 +5,15 @@ use std::{
 };
 
 use restazy_core::{
-    AuthenticationKind, AuthenticationValue, Body, CollectionItem, EnvironmentVariable,
-    GraphqlBody, MultipartPartKind, RequestBody, VariableValue, VariableValueSet,
-    VariableValueType, WorkspaceItemRef,
+    Assertion, AuthenticationKind, AuthenticationValue, Body, CollectionItem, Documentation,
+    Environment, EnvironmentVariable, GraphqlBody, MultipartPartKind, RequestBody, RequestKind,
+    VariableValue, VariableValueSet, VariableValueType, WorkspaceItemRef,
 };
 use restazy_opencollection::create_bundled_workspace_from_collection;
 
 use super::{
-    COLLECTION_VARIABLES_ENVIRONMENT, PostmanImportError, PostmanSourceFormat,
-    inspect_postman_source,
+    COLLECTION_VARIABLES_ENVIRONMENT, POSTMAN_COLLECTION_SCHEMA_V2_1, PostmanImportError,
+    PostmanSourceFormat, export_postman_collection, inspect_postman_source,
 };
 
 fn fixture(name: &str) -> PathBuf {
@@ -325,6 +325,180 @@ fn unsupported_raw_body_options_require_partial_import_and_preserve_text() {
         panic!("expected raw body")
     };
     assert_eq!(body.data, "a: 1");
+}
+
+#[test]
+fn exports_postman_v21_that_reimports_without_loss() {
+    for name in [
+        "collection-v2.1.json",
+        "collection-bodies-v2.1.json",
+        "collection-apikey-v2.1.json",
+        "collection-apikey-v2.json",
+    ] {
+        let imported = inspect_postman_source(fixture(name))
+            .unwrap()
+            .convert(false)
+            .unwrap();
+        let exported = export_postman_collection(&imported.collection).unwrap();
+        let document: serde_json::Value = serde_json::from_str(&exported.json).unwrap();
+        assert_eq!(
+            document["info"]["schema"], POSTMAN_COLLECTION_SCHEMA_V2_1,
+            "{name}"
+        );
+
+        let path = temporary_path(&format!("{name}-export.json"));
+        fs::write(&path, &exported.json).unwrap();
+        let reimported = inspect_postman_source(&path)
+            .unwrap()
+            .convert(false)
+            .unwrap_or_else(|error| panic!("{name}: {error:?}"));
+        assert!(!reimported.partial, "{name}: {:?}", reimported.diagnostics);
+        assert_eq!(
+            reimported.collection.metadata, imported.collection.metadata,
+            "{name}"
+        );
+        assert_eq!(
+            reimported.collection.items, imported.collection.items,
+            "{name}"
+        );
+        assert_eq!(
+            reimported.collection.environments, imported.collection.environments,
+            "{name}"
+        );
+        fs::remove_file(path).unwrap();
+    }
+}
+
+#[test]
+fn imports_official_export_metadata_and_keeps_descriptions() {
+    let path = temporary_path("official-export.json");
+    fs::write(
+        &path,
+        r#"{
+  "info": {
+    "_postman_id": "14165a60-670f-4977-a0c4-7956afb84405",
+    "name": "TMF620B",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "_exporter_id": "25266705",
+    "_collection_link": "https://go.postman.co/collection/example"
+  },
+  "item": [
+    {
+      "name": "Folder",
+      "description": "Folder docs",
+      "item": [
+        {
+          "name": "List or find DynamicMap",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "https://api.example.com/items?limit=10",
+              "protocol": "https",
+              "host": ["api", "example", "com"],
+              "path": ["items"],
+              "query": [
+                { "key": "limit", "value": "10", "description": "page size" },
+                { "key": "%40type", "value": "X", "type": "text", "disabled": true }
+              ]
+            },
+            "description": "List items"
+          },
+          "response": []
+        }
+      ]
+    }
+  ]
+}"#,
+    )
+    .unwrap();
+    let preview = inspect_postman_source(&path).unwrap();
+    let imported = preview
+        .convert(false)
+        .expect("official export metadata must not block strict import");
+    assert!(!imported.partial);
+    assert!(imported.diagnostics.iter().all(|diagnostic| {
+        diagnostic.severity == restazy_core::ImportDiagnosticSeverity::Warning
+    }));
+    assert!(
+        imported
+            .diagnostics
+            .iter()
+            .any(|diagnostic| diagnostic.code == "unsupported_description"
+                && diagnostic.resource_type == "query_parameter")
+    );
+    assert!(
+        !imported
+            .diagnostics
+            .iter()
+            .any(|diagnostic| diagnostic.code == "unknown_field")
+    );
+    let CollectionItem::Folder(folder) = &imported.collection.items[0] else {
+        panic!("first item should be a folder");
+    };
+    assert_eq!(
+        folder.metadata.description,
+        Some(Documentation::Text("Folder docs".to_owned()))
+    );
+    let CollectionItem::Request(request) = &folder.items[0] else {
+        panic!("folder should contain a request");
+    };
+    assert_eq!(
+        request.metadata.description,
+        Some(Documentation::Text("List items".to_owned()))
+    );
+    assert_eq!(request.query_parameters[0].name, "limit");
+    assert_eq!(request.query_parameters[1].name, "%40type");
+    assert!(request.query_parameters[1].disabled);
+    fs::remove_file(path).unwrap();
+}
+
+#[test]
+fn export_warns_about_features_postman_collections_cannot_hold() {
+    let mut imported = inspect_postman_source(fixture("collection-v2.1.json"))
+        .unwrap()
+        .convert(false)
+        .unwrap();
+    let CollectionItem::Folder(folder) = &mut imported.collection.items[0] else {
+        panic!("first item should be a folder");
+    };
+    let CollectionItem::Request(request) = &mut folder.items[0] else {
+        panic!("folder should contain a request");
+    };
+    request.kind = RequestKind::WebSocket { message: None };
+    request.runtime.assertions = Some(vec![Assertion {
+        expression: "status".to_owned(),
+        operator: "eq".to_owned(),
+        value: Some("200".to_owned()),
+        disabled: None,
+        description: None,
+    }]);
+    imported.collection.environments.push(Environment {
+        name: "dev".to_owned(),
+        color: None,
+        description: None,
+        extends: None,
+        dot_env_file_path: None,
+        variables: Vec::new(),
+        client_certificates: Vec::new(),
+    });
+
+    let exported = export_postman_collection(&imported.collection).unwrap();
+    for code in [
+        "websocket_exported_as_http",
+        "assertions_omitted",
+        "environments_not_exported",
+    ] {
+        assert!(
+            exported.warnings.iter().any(|warning| warning.code == code),
+            "missing warning {code}: {:?}",
+            exported.warnings
+        );
+    }
+    let document: serde_json::Value = serde_json::from_str(&exported.json).unwrap();
+    let item = &document["item"][0]["item"][0];
+    assert_eq!(item["request"]["method"], "GET");
+    assert!(item["request"].get("body").is_none());
 }
 
 #[test]

@@ -103,6 +103,46 @@ pub(crate) fn import_collection(
     })
 }
 
+pub(crate) fn export_postman(
+    input: &WorkspaceInput,
+    destination: PathBuf,
+    stdin: &mut impl Read,
+) -> Result<CommandOutput, CliError> {
+    let loaded = load(input, stdin)?;
+    let collection = loaded.workspace().to_collection();
+    let exported = restazy_application::export::export_postman_collection(&collection)
+        .map_err(CliError::postman_export)?;
+    restazy_application::export::write_export_file(&destination, &exported.json)
+        .map_err(CliError::export)?;
+    let warning_count = exported.warnings.len();
+    let name = collection.metadata.name.as_deref().unwrap_or("<unnamed>");
+    Ok(CommandOutput {
+        human: format!(
+            "Exported Postman collection\nName: {name}\nPath: {}\nRequests: {}\nFolders: {}\nWarnings: {warning_count}\n",
+            destination.display(),
+            loaded.workspace().request_count(),
+            loaded.workspace().folder_count(),
+        ),
+        json: json!({
+            "exported": true,
+            "format": exported.format,
+            "path": destination,
+            "collection": { "name": collection.metadata.name },
+            "counts": workspace_counts(&loaded),
+            "warnings": exported.warnings.iter().map(export_warning_json).collect::<Vec<_>>(),
+        }),
+    })
+}
+
+fn export_warning_json(warning: &restazy_postman::PostmanExportWarning) -> Value {
+    json!({
+        "code": warning.code,
+        "resourceType": warning.resource_type,
+        "resourceId": warning.resource_id,
+        "message": warning.message,
+    })
+}
+
 pub(crate) fn get(
     input: &WorkspaceInput,
     stdin: &mut impl Read,

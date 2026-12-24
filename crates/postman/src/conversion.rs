@@ -5,8 +5,9 @@ mod url;
 pub(crate) mod variables;
 
 use restazy_core::{
-    Collection, CollectionItem, CollectionMetadata, Folder, Header, ImportDiagnostic, ItemMetadata,
-    Request, RequestSettings, lossy_import_diagnostic_count, sort_import_diagnostics,
+    Collection, CollectionItem, CollectionMetadata, Documentation, Folder, Header,
+    ImportDiagnostic, ItemMetadata, Request, RequestSettings, lossy_import_diagnostic_count,
+    sort_import_diagnostics,
 };
 use serde::Deserialize;
 use serde_json::Value;
@@ -101,12 +102,6 @@ fn convert_items(
             let item_path = format!("{path}/{index}");
             let resource_id = item.id.as_deref().unwrap_or(&item_path);
             diagnose_extra_fields("item", Some(resource_id), &item.extra, diagnostics);
-            diagnose_nonempty_description(
-                "item",
-                resource_id,
-                &item.description,
-                diagnostics,
-            );
             diagnose_events("item", Some(resource_id), &item.event, diagnostics);
             diagnose_meaningful_value(
                 "unsupported_setting",
@@ -131,7 +126,11 @@ fn convert_items(
                 (Some(children), None) => {
                     let effective_auth = item.auth.as_ref().or(inherited_auth);
                     Ok(CollectionItem::Folder(Folder {
-                        metadata: item_metadata(item, index),
+                        metadata: item_metadata(
+                            item,
+                            index,
+                            description_text(&item.description),
+                        ),
                         docs: None,
                         items: convert_items(
                             children,
@@ -185,7 +184,7 @@ fn convert_request(
 ) -> Result<CollectionItem, PostmanImportError> {
     match request {
         PostmanRequest::Url(url) => Ok(CollectionItem::Request(Request {
-            metadata: item_metadata(item, index),
+            metadata: item_metadata(item, index, description_text(&item.description)),
             method: Some("GET".to_owned()),
             url: Some(convert_string(
                 url,
@@ -205,12 +204,6 @@ fn convert_request(
         })),
         PostmanRequest::Object(request) => {
             diagnose_extra_fields("request", Some(resource_id), &request.extra, diagnostics);
-            diagnose_nonempty_description(
-                "request",
-                resource_id,
-                &request.description,
-                diagnostics,
-            );
             diagnose_meaningful_value(
                 "unsupported_setting",
                 "request",
@@ -232,7 +225,9 @@ fn convert_request(
             let (url, query_parameters, path_parameters) =
                 convert_url(&request.url, resource_id, diagnostics)?;
             let auth = request.auth.as_ref().or(inherited_auth);
-            let metadata = item_metadata(item, index);
+            let description = description_text(&request.description)
+                .or_else(|| description_text(&item.description));
+            let metadata = item_metadata(item, index, description);
             let method = nonempty(&request.method);
             let headers = convert_headers(&request.header, resource_id, diagnostics)?;
             let authentication = convert_authentication(auth, format, resource_id, diagnostics)?;
@@ -254,11 +249,11 @@ fn convert_request(
 }
 
 #[allow(clippy::cast_precision_loss)]
-fn item_metadata(item: &PostmanItem, index: usize) -> ItemMetadata {
+fn item_metadata(item: &PostmanItem, index: usize, description: Option<String>) -> ItemMetadata {
     ItemMetadata {
         name: nonempty(&item.name),
         sequence: Some(index as f64),
-        ..ItemMetadata::default()
+        description: description.map(Documentation::Text),
     }
 }
 

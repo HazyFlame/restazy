@@ -273,6 +273,14 @@ restazy-cli collection import yaak <source> <destination>
 
 Imports are strict by default. Only use partial import when data loss or unsupported fields are explicitly acceptable.
 
+Export a collection as a Postman Collection v2.1 JSON file that Postman can import:
+
+```bash
+restazy-cli collection export postman <path> <destination.json>
+```
+
+Existing destination files are never overwritten.
+
 ## Safety rules
 
 Before executing a request:

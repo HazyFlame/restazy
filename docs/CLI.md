@@ -34,6 +34,7 @@ restazy-cli agent skill install [--force] [--json]
 restazy-cli collection create <path> [--name <name>] [--json]
 restazy-cli collection import postman <source.json> <destination> [--allow-partial] [--json]
 restazy-cli collection import yaak <source> <destination> [--workspace <id>] [--allow-partial] [--json]
+restazy-cli collection export postman <path|-> <destination.json> [--json]
 restazy-cli collection validate <path> [--json]
 restazy-cli collection get <path> [--json]
 restazy-cli collection set <path> [--summary <text>] [--docs <text>] [--docs-json <json>] [--json]
@@ -132,7 +133,11 @@ include the selectable IDs and names.
 file. It does not accept Postman environment exports, data dumps, or v3 YAML.
 Collection variables are stored in a `Postman Collection Variables` OpenCollection
 environment and the returned JSON names that environment when one was created.
-`--workspace` is Yaak-only and is rejected for Postman imports.
+`--workspace` is Yaak-only and is rejected for Postman imports. Official Postman
+export bookkeeping fields such as `_exporter_id`, `_collection_link`, and parameter
+`type` are accepted. Folder and request descriptions are preserved; descriptions on
+headers and query parameters, which the domain cannot store, are reported as
+`unsupported_description` warnings and do not block strict import.
 
 Import is strict by default. Unsupported or unknown data returns
 `unsupported_import` without creating the destination. `--allow-partial` explicitly
@@ -140,6 +145,17 @@ permits those omissions and returns every deterministic compatibility diagnostic
 `warnings`. Authentication kinds that OpenCollection can store are preserved even if
 restazy's current HTTP engine cannot execute them; those appear as warning diagnostics,
 not silent data loss.
+
+`collection export postman` loads a bundled or unbundled workspace, or a bundled
+workspace from stdin (`-`), and writes a Postman Collection v2.1 JSON file that Postman
+can import. The destination is never overwritten and must not be a directory; an
+existing destination returns `invalid_arguments` (exit 2). Features the Postman
+collection format cannot represent, such as environments other than `Postman
+Collection Variables`, scripts, assertions, request settings, client certificates,
+secret variables, variable variants, and non-selected body variants, are omitted and
+reported in `warnings` as `{code, resourceType, resourceId, message}` entries. WebSocket
+requests export as `GET` requests with a `websocket_exported_as_http` warning.
+Serialization and write failures use `persistence_error` (exit 7).
 
 `request import curl` imports one POSIX cURL command into an existing bundled or
 unbundled workspace. An explicit, nonempty `--name` is required. Read the command
@@ -689,6 +705,28 @@ change type without incrementing the version.
 
 `collection.id`, `collection.name`, `collectionVariablesEnvironment`, and `defaultEnvironment` are nullable.
 Postman v2.0 uses `postman_collection_v2_0` as `sourceFormat`.
+
+`collection export postman --json` returns:
+
+```json
+{
+  "exported": true,
+  "format": "postman_collection_v2_1",
+  "path": "/tmp/pets.postman_collection.json",
+  "collection": { "name": "Pet Store" },
+  "counts": { "environments": 1, "folders": 1, "requests": 2 },
+  "warnings": [
+    {
+      "code": "settings_omitted",
+      "resourceType": "request",
+      "resourceId": "items/0",
+      "message": "Restazy request execution settings cannot be represented in a Postman collection"
+    }
+  ]
+}
+```
+
+`counts` matches the other collection JSON contracts. `warnings` may be empty.
 `projectionWarnings` uses the same `{path, code, value}` shape as validation
 warnings for values preserved in the created OpenCollection file but unsupported
 by restazy's runtime.
@@ -941,7 +979,9 @@ Postman and Yaak compatibility failures use exit code 8 and category
 `unsupported_import`. Malformed or unsupported import schemas use `invalid_import` and
 exit code 3; a missing or ambiguous Yaak workspace selection, invalid provider-specific
 arguments, and an existing destination use exit code 2. Other destination write
-failures use the existing persistence categories and exit code 7.
+failures use the existing persistence categories and exit code 7. The same destination
+rules apply to `collection export postman`; export serialization and write failures use
+`persistence_error` and exit code 7.
 
 A completed `request run` with a failed or errored assertion uses exit code 9 and
 category `assertion_failed`. Malformed `--assert` syntax, `--expect` migration errors,

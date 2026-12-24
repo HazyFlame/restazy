@@ -8,6 +8,10 @@ Release dates use Australia/Brisbane time (UTC+10).
 
 ### Added
 
+- Export a collection as a Postman Collection v2.1 JSON file that Postman can import,
+  from the desktop File menu or workspace switcher and from
+  `restazy-cli collection export postman`. Unsupported features are reported as
+  warnings, and existing files are never overwritten.
 - Binary responses such as PDF, Word, Excel, PowerPoint, archives, audio, and video
   show a typed preview with an "Open in default app" action that streams the body
   to a temporary file, keeping it out of memory; images are also detected when the
@@ -48,6 +52,10 @@ Release dates use Australia/Brisbane time (UTC+10).
 
 ### Fixed
 
+- Import official Postman collection exports that include `_exporter_id`,
+  `_collection_link`, query parameter `type`, and request or query descriptions;
+  folder and request descriptions are kept, and remaining parameter descriptions
+  are reported as warnings instead of blocking strict import.
 - Beautify XML bodies that are already indented; the previous formatter kept the
   existing whitespace and returned the body unchanged.
 - Import multiline cURL commands pasted into the address bar by reading them
